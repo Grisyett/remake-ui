@@ -1,4 +1,3 @@
-/* src/web/shared/ui/date-field/BaseDateField.vue. */
 .base-date-field {
   height: var(--control-height-md);
   padding: 0 var(--control-padding-x);
@@ -32,4 +31,3 @@
   border-color: var(--color-border-subtle);
   color: var(--color-text-disabled);
 }
-

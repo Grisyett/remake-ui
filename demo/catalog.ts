@@ -18,6 +18,20 @@ const migrated: Record<string, Component> = {
   BaseRadio: Radio,
   BaseSlider: Slider,
   BaseComboBox: ComboBox,
+  CollectionToolbar: library.CollectionToolbar,
+  BaseColorField: library.ColorField,
+  BaseCompactSelect: library.CompactSelect,
+  BaseDateField: library.DateField,
+  BaseDateRange: library.DateRange,
+  EditorWorkspace: library.EditorWorkspace,
+  BaseFormGrid: library.FormGrid,
+  BaseFormRow: library.FormRow,
+  BaseGroupBox: library.GroupBox,
+  BaseList: library.List,
+  SettingsRow: library.SettingsRow,
+  BaseSplitter: library.Splitter,
+  BaseToolbar: library.Toolbar,
+  BaseSection: library.Section,
 };
 
 export const categories = [

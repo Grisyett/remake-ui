@@ -1,4 +1,3 @@
-/* src/web/shared/ui/color-field/BaseColorField.vue. */
 .base-color-field {
   display: inline-flex;
   align-items: center;
@@ -41,4 +40,3 @@
   outline: none;
   box-shadow: none;
 }
-
