@@ -4,14 +4,13 @@ Remake UI is a Vue 3 component library extracted from TikTools. It provides acce
 
 ## Install
 
-The previous development prerelease is available from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.1); it is not yet published to the npm registry.
+The previous development prerelease is available from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.2); it is not yet published to the npm registry.
 
 ```sh
-npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.1/remakelive-ui-0.1.0-dev.1.tgz
+npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.2/remakelive-ui-0.1.0-dev.2.tgz
 ```
 
-The release tarball's SHA-256 is `53188cc1b0d61a3c995be91d009b9981a2e24f3baaeaed358587da8364f94e7d`. Vue `^3.5.0` is a peer dependency.
-The advanced and icons entrypoints require 0.1.0-dev.2 or a source build.
+The release tarball's SHA-256 is `669987830211c45806e1d640ca3913e29f1f6ba0dfd573b98063d1a9f45f8f35`. Vue `^3.5.0` is a peer dependency.
 
 ## Usage
 
@@ -67,6 +66,10 @@ const end = ref('');
 
 Explore the [gallery](https://remakelive.github.io/remake-ui/) or open the [visual builder](https://remakelive.github.io/remake-ui/#/builder).
 
+Open the builder in the gallery to edit the travel card or start with a blank canvas from project options. Insert blocks, rearrange them by drag and drop or with `Alt` + arrow keys in Layers, and edit the selected block or canvas. Preview mode enables interaction without editing controls. Save stores a design locally; an unsaved draft is retained while navigating within the current session. Export produces validated JSON or a Vue component with the current appearance tokens. Imported JSON cannot execute HTML.
+
+The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check. Examples still provided by TikTools are not portable.
+
 Run `bun install` and `bun run dev` to explore the gallery locally. No TikTools checkout is required. The private gallery compatibility kit and advanced components are adapted from MIT-licensed TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`; see [its attribution](demo/catalog-kit/README.md). The remaining compatibility previews are not bundled into the public UI library.
 
 To reproduce the GitHub Pages build, run:
@@ -89,17 +92,49 @@ import '@remakelive/ui/styles.css';
 import '@remakelive/ui/advanced.css';
 ```
 
-These entrypoints require 0.1.0-dev.2 or a source build;
-the install example above predates them. Advanced components use English by
+Advanced components use English by
 default. Hosts can provide `uiLocaleKey` with a reactive locale, translation and
 number-formatting functions, and a localized-text resolver. `SchemaForm` accepts
 an `openMediaPicker` callback; hosts handle file selection and map application
 specific schema hints and options to the generic `custom-search` field.
 File-drop paste is scoped to the drop zone or its enclosing import dialog.
 
-Open the builder in the gallery to edit the travel card or start with a blank canvas from project options. Insert blocks, rearrange them by drag and drop or with `Alt` + arrow keys in Layers, and edit the selected block or canvas. Preview mode enables interaction without editing controls. Save stores a design locally; an unsaved draft is retained while navigating within the current session. Export produces validated JSON or a Vue component with the current appearance tokens. Imported JSON cannot execute HTML.
+## Optional design inspector
 
-The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check. Examples still provided by TikTools are not portable.
+The optional `@remakelive/ui/devtools` entry requires 0.1.0-dev.3 or a source
+build. Load it lazily only in development; the host owns the development gate.
+Provide `designAdapterKey` with the required components, a translation
+function, reactive route and field lookup. Optionally provide `root` when the
+host does not mount to `#app`. Register `useDesignProps` with `presentationKey`
+before mounting the app so components created before the inspector expose
+their fields:
+
+```ts
+import { createApp } from 'vue';
+import { presentationKey } from '@remakelive/ui';
+import App from './App.vue';
+
+const app = createApp(App);
+if (import.meta.env.DEV) {
+  const { useDesignProps } = await import('@remakelive/ui/devtools');
+  app.provide(presentationKey, useDesignProps);
+}
+app.mount('#app');
+```
+
+Keep the inspector UI lazy as well. For example, a host's root component can
+create a development-only `defineAsyncComponent(() => import('./DesignHost.vue'))`;
+`DesignHost.vue` provides the adapter and renders `DesignDevtools`. Neither the
+inspector module nor the host should load in production.
+
+The inspector relies on Vue's development component metadata and does not
+depend on a particular router or localization library.
+
+Import `@remakelive/ui/devtools.css` for the inspector's utility styles, or
+generate compatible utilities by scanning the packaged
+`packages/devtools/*.vue` files. The supplied stylesheet contains global utility
+classes and a reset, so hosts with conflicting utilities should prefer their own
+scoped build. Its controls use the host's theme tokens and component styles.
 
 `packages/tokens`, `packages/icons`, `packages/themes` and `packages/devtools` are private source packages used by this repository; they are not separate published npm packages. Icons are also exported from the UI package's `/icons` entrypoint. The development inspector needs an adapter for UI controls, translations, routes and property lookup; the gallery provides one.
 

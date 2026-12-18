@@ -2,6 +2,8 @@ import type { ComponentInternalInstance } from 'vue';
 import { designFields, type DesignField } from './design-props';
 type FieldLookup = (owner: ComponentInternalInstance) => DesignField[];
 
+let previewSequence = 0;
+
 export interface DesignTarget {
   element: HTMLElement;
   label: string;
@@ -17,9 +19,14 @@ function ownerOf(element: HTMLElement): ComponentInternalInstance | null {
 function component(owner: ComponentInternalInstance, element: HTMLElement, fields: FieldLookup): DesignTarget | undefined {
   const file = owner.type.__file?.replaceAll('\\', '/').replace(/^.*\/src\/web\//, 'src/web/');
   const root = owner.vnode.el;
-  if (!file || !(root instanceof HTMLElement) || !root.contains(element)) return;
-  const label = file.split('/').pop()?.replace(/\.vue$/, '') ?? file;
-  return { element: root, label, file, uid: owner.uid, fields: fields(owner) };
+  if (!(root instanceof HTMLElement) || !root.contains(element)) return;
+  const editable = fields(owner);
+  const name = '__name' in owner.type && typeof owner.type.__name === 'string'
+    ? owner.type.__name
+    : owner.type.name;
+  if (!file && (!name || !editable.length)) return;
+  const label = file ? (file.split('/').pop()?.replace(/\.vue$/, '') ?? file) : (name ?? root.localName);
+  return { element: root, label, file, uid: owner.uid, fields: editable };
 }
 
 export function designTargets(element: HTMLElement, fields: FieldLookup = designFields): DesignTarget[] {
@@ -75,7 +82,11 @@ export function findComponents(app: HTMLElement, fields: FieldLookup = designFie
 
 export function createStylePreview(element: HTMLElement): { style: CSSStyleDeclaration; dispose: () => void } | undefined {
   const marker = 'data-design-preview';
-  const id = crypto.randomUUID();
+  const document = element.ownerDocument;
+  let id: string;
+  do {
+    id = `rm-preview-${++previewSequence}`;
+  } while (document.querySelector(`[${marker}="${id}"]`));
   const stylesheet = document.createElement('style');
   document.head.append(stylesheet);
   const sheet = stylesheet.sheet;
@@ -84,7 +95,8 @@ export function createStylePreview(element: HTMLElement): { style: CSSStyleDecla
     return;
   }
   const rule = sheet.cssRules[sheet.insertRule(`[${marker}="${id}"] {}`)];
-  if (!(rule instanceof CSSStyleRule)) {
+  const StyleRule = document.defaultView?.CSSStyleRule;
+  if (!StyleRule || !(rule instanceof StyleRule)) {
     stylesheet.remove();
     return;
   }

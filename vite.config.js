@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => ({
         index: resolve(root, 'src/index.ts'),
         advanced: resolve(root, 'src/advanced/index.ts'),
         icons: resolve(root, 'packages/icons/index.ts'),
+        devtools: resolve(root, 'packages/devtools/index.ts'),
       },
       formats: ['es'],
       fileName: (_format, name) => `${name}.js`,

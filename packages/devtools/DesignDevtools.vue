@@ -5,10 +5,10 @@ import { useMediaQuery } from './media-query';
 import DesignEditor from './DesignEditor.vue';
 import DesignFinder from './DesignFinder.vue';
 import DesignResizeHandles from './DesignResizeHandles.vue';
-import { designTargets, type DesignTarget } from './selection.ts';
-import { useDesignHistory } from './use-design-history.ts';
+import { designTargets, type DesignTarget } from './selection';
+import { useDesignHistory } from './use-design-history';
 
-const { t, route, fields, components } = useDesignAdapter();
+const { t, route, fields, components, root: appRoot } = useDesignAdapter();
 const { BaseButton, BaseIconButton, IconArrowUpRight, IconChevronRight, IconClose, IconColumns, IconGrip, IconInspect, IconRedo, IconRefresh, IconRows, IconSliders, IconTree, IconUndo } = components;
 const open = ref(false);
 const picking = ref(false);
@@ -85,7 +85,8 @@ function inspectable(node: EventTarget | null): HTMLElement | undefined {
   if (!(node instanceof Element) || node.closest('[data-design-devtools]')) return;
   let element: Element | null = node;
   while (element && !(element instanceof HTMLElement)) element = element.parentElement;
-  if (element instanceof HTMLElement && element.closest('#app')) return element;
+  const app = appRoot ?? document.getElementById('app');
+  if (element instanceof HTMLElement && app?.contains(element)) return element;
 }
 
 function hover(event: PointerEvent) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useDesignAdapter } from './adapter';
-import { colorSwatch, lengthUnits, parseLength, type Editor } from './design-properties.ts';
+import { colorSwatch, lengthUnits, parseLength, type Editor } from './design-properties';
 
 const props = defineProps<{ editor: Editor; property: string; label: string; changed: boolean; measured?: string }>();
 const value = defineModel<string>({ required: true });

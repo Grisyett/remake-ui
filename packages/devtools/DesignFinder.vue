@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { useDesignAdapter } from './adapter';
-import { findComponents, type DesignTarget, type FinderRow } from './selection.ts';
+import { findComponents, type DesignTarget, type FinderRow } from './selection';
 
 const props = defineProps<{ selected?: DesignTarget }>();
 const list = useTemplateRef('list');
 const emit = defineEmits<{ choose: [target: DesignTarget]; hover: [target?: DesignTarget] }>();
 const query = defineModel<string>({ required: true });
-const { t, fields, components } = useDesignAdapter();
+const { t, fields, components, root: appRoot } = useDesignAdapter();
 const { BaseTextField, IconSearch, IconLayers, IconCode, BaseButton } = components;
 const rows = shallowRef<FinderRow[]>([]);
 const limit = ref(80);
 const matches = computed(() => {
   const words = query.value.toLowerCase().trim().split(/\s+/);
   return rows.value.filter(({ target, caption }) => {
-    const text = [target.file, caption].join(' ').toLowerCase();
+    const text = [target.file ?? target.label, caption].join(' ').toLowerCase();
     return words.every(word => text.includes(word));
   }).sort((a, b) => Number(b.screen) - Number(a.screen));
 });
@@ -26,7 +26,7 @@ const groups = computed(() => {
 let frame = 0;
 let observer: MutationObserver | undefined;
 onMounted(() => {
-  const app = document.getElementById('app');
+  const app = appRoot ?? document.getElementById('app');
   if (!app) return;
   function refresh() {
     frame = 0;
@@ -89,7 +89,7 @@ function chooseFirst() {
           border-0 pr-[var(--space-3)] text-left text-inherit [font:inherit]"
         :class="target.uid === selected?.uid ? 'bg-[var(--color-bg-selected)]' : 'bg-transparent hover:bg-[var(--color-bg-hover)]'"
         :style="{ paddingLeft: (query ? 4 : 4 + Math.min(depth, 6) * 9) + 'px' }"
-        :title="[target.file, caption].join(' ')"
+        :title="[target.file ?? target.label, caption].join(' ')"
         :aria-pressed="target.uid === selected?.uid"
         @keydown.up.prevent="move($event, -1)"
         @keydown.down.prevent="move($event, 1)"

@@ -1,8 +1,5 @@
 import { getCurrentInstance, onBeforeUpdate, shallowReactive, shallowRef, type ComponentInternalInstance } from 'vue';
 
-// A local shell can export NODE_ENV=development even when Vite builds in production mode.
-export const designEnabled = import.meta.env?.DEV === true && import.meta.env?.MODE !== 'production';
-
 export type DesignValue = string | boolean;
 export interface DesignField {
   name: string;
@@ -11,11 +8,7 @@ export interface DesignField {
   preview: (value?: DesignValue) => void;
 }
 
-type Controls<P> = {
-  [K in keyof P]?: NonNullable<P[K]> extends boolean ? 'switch'
-    : NonNullable<P[K]> extends string ? (string extends P[K] ? 'text' : readonly NonNullable<P[K]>[])
-    : never;
-};
+type Controls<P> = Partial<Record<keyof P, 'text' | 'switch' | readonly string[]>>;
 
 const fields = new WeakMap<ComponentInternalInstance, DesignField[]>();
 

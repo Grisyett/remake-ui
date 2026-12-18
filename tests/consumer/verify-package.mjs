@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import * as root from '@remakelive/ui';
 import * as advanced from '@remakelive/ui/advanced';
 import * as icons from '@remakelive/ui/icons';
+import * as devtools from '@remakelive/ui/devtools';
 
 for (const name of ['Button', 'Radio', 'ComboBox', 'List', 'DateRange']) {
   assert.ok(root[name], `Missing root export ${name}`);
@@ -23,9 +24,16 @@ for (const name of components) assert.ok(advanced[name], `Missing advanced expor
 assert.ok(icons.BaseIcon);
 assert.ok(icons.IconClose);
 assert.equal(Object.keys(icons).filter(name => name.startsWith('Icon')).length, 106);
+const inspectorComponents = [
+  'DesignDevtools', 'DesignChanges', 'DesignEditor', 'DesignFinder', 'DesignPropsEditor',
+  'DesignResizeHandles', 'DesignStyles', 'DesignValueEditor',
+];
+for (const name of [...inspectorComponents, 'designAdapterKey', 'designFields', 'useDesignProps', 'designProperties', 'designTargets', 'useDesignHistory']) {
+  assert.ok(devtools[name], `Missing devtools export ${name}`);
+}
 
 const require = createRequire(import.meta.url);
-const cssRoots = ['@remakelive/ui/styles.css', '@remakelive/ui/advanced.css'];
+const cssRoots = ['@remakelive/ui/styles.css', '@remakelive/ui/advanced.css', '@remakelive/ui/devtools.css'];
 const seen = new Set();
 function checkCss(file) {
   if (seen.has(file)) return;
@@ -39,8 +47,14 @@ function checkCss(file) {
 }
 for (const path of cssRoots) checkCss(require.resolve(path));
 assert.ok(seen.size >= 45);
+assert.doesNotMatch(readFileSync(require.resolve('@remakelive/ui/devtools.css'), 'utf8'), /@import|url\s*\(/i);
 
 const dist = dirname(fileURLToPath(import.meta.resolve('@remakelive/ui/advanced')));
+const packageRoot = dirname(dist);
+for (const name of inspectorComponents) {
+  assert.ok(existsSync(resolve(packageRoot, 'packages/devtools', `${name}.vue`)), `Missing inspector source ${name}`);
+}
+assert.ok(existsSync(resolve(packageRoot, 'packages/devtools/LICENSE')));
 const rootEntry = readFileSync(fileURLToPath(import.meta.resolve('@remakelive/ui')), 'utf8');
 assert.doesNotMatch(rootEntry, /from\s*['"]\.\/(?:advanced|icons)\.js['"]/);
 for (const entry of readdirSync(dist, { withFileTypes: true })) {
@@ -48,4 +62,53 @@ for (const entry of readdirSync(dist, { withFileTypes: true })) {
   const source = readFileSync(resolve(dist, entry.name), 'utf8');
   assert.doesNotMatch(source, /vue-i18n|demo\/catalog-kit|@\/shared/);
 }
-console.log(`Verified ${components.length} advanced exports, 106 icons, and ${seen.size} stylesheets.`);
+
+function staticGraph(entry) {
+  const visited = new Set();
+  function visit(file) {
+    if (visited.has(file)) return;
+    visited.add(file);
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/\b(?:import|export)\s+(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]/g)) {
+      const dependency = match[1];
+      if (dependency.startsWith('.')) visit(resolve(dirname(file), dependency));
+      else assert.equal(dependency, 'vue', `Unexpected runtime dependency ${dependency}`);
+    }
+  }
+  visit(entry);
+  return visited;
+}
+const inspectorEntry = fileURLToPath(import.meta.resolve('@remakelive/ui/devtools'));
+const inspectorGraph = staticGraph(inspectorEntry);
+assert.ok([...inspectorGraph].some(file => readFileSync(file, 'utf8').includes('remake-design-adapter')));
+for (const entry of ['@remakelive/ui', '@remakelive/ui/advanced', '@remakelive/ui/icons']) {
+  const graph = staticGraph(fileURLToPath(import.meta.resolve(entry)));
+  assert.ok(!graph.has(inspectorEntry), `${entry} statically imports devtools`);
+  for (const file of graph) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /remake-design-adapter|data-design-devtools/, `${entry} includes inspector code`);
+  }
+}
+
+function checkDeclarations(directory) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const file = resolve(directory, entry.name);
+    if (entry.isDirectory()) {
+      checkDeclarations(file);
+      continue;
+    }
+    if (!entry.name.endsWith('.d.ts')) continue;
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]/g)) {
+      const dependency = match[1];
+      if (!dependency.startsWith('.')) {
+        assert.equal(dependency, 'vue', `Unexpected declaration dependency ${dependency}`);
+        continue;
+      }
+      assert.ok(dependency.endsWith('.js'), `Declaration import lacks .js: ${dependency} from ${file}`);
+      const target = resolve(dirname(file), dependency.slice(0, -3));
+      assert.ok(existsSync(`${target}.d.ts`), `Missing declaration ${dependency} from ${file}`);
+    }
+  }
+}
+checkDeclarations(dist);
+console.log(`Verified ${components.length} advanced exports, 106 icons, ${inspectorComponents.length} inspector components, and ${seen.size} stylesheets.`);

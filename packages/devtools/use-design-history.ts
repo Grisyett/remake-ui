@@ -1,6 +1,6 @@
 import { computed, shallowReactive, shallowRef } from 'vue';
 import type { DesignField, DesignValue } from './design-props';
-import { createStylePreview, type DesignTarget } from './selection.ts';
+import { createStylePreview, type DesignTarget } from './selection';
 
 interface Change {
   key: DesignField | string;

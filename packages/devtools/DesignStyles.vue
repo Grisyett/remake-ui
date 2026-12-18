@@ -2,7 +2,7 @@
 import { computed, shallowRef, watch, watchEffect } from 'vue';
 import { useDesignAdapter } from './adapter';
 import type { DesignField, DesignValue } from './design-props';
-import { designProperties, type PropertyGroup } from './design-properties.ts';
+import { designProperties, type PropertyGroup } from './design-properties';
 import DesignValueEditor from './DesignValueEditor.vue';
 
 const props = defineProps<{

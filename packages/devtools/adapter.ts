@@ -2,7 +2,17 @@ import { inject, type Component, type ComponentInternalInstance, type InjectionK
 import type { DesignField } from './design-props';
 
 export interface DesignAdapter {
-  components: Record<string, Component>;
+  root?: HTMLElement;
+  components: Record<
+    | 'BaseButton' | 'BaseIconButton' | 'BaseCompactSelect' | 'BaseColorField'
+    | 'BaseSpinBox' | 'BaseSwitch' | 'BaseTabs' | 'BaseTextField'
+    | 'IconArrowUpRight' | 'IconChevronRight' | 'IconClose' | 'IconColumns'
+    | 'IconGrip' | 'IconInspect' | 'IconRedo' | 'IconRefresh' | 'IconRows'
+    | 'IconSliders' | 'IconTree' | 'IconUndo' | 'IconSearch' | 'IconLayers'
+    | 'IconCode' | 'IconCopy' | 'IconDistributeX' | 'IconGrid' | 'IconImage'
+    | 'IconPencil' | 'IconResize',
+    Component
+  >;
   t: (key: string) => string;
   route: { fullPath: string };
   fields: (owner: ComponentInternalInstance) => DesignField[];
