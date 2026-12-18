@@ -1,76 +1,63 @@
-# Paquetes internos y constructor
-
-Abre **Constructor** en la galería para editar la tarjeta de viaje de ejemplo o empezar en blanco desde **Opciones del proyecto**. Inserta bloques desde la biblioteca y reordénalos arrastrando o con `Alt` + `↑` / `↓` en **Capas**. **Propiedades** modifica el bloque seleccionado y **Lienzo** ajusta su distribución. Usa **Vista previa** para interactuar con el diseño sin los paneles de edición.
-
-**Guardar** escribe el diseño en el navegador; hasta entonces los cambios se conservan al volver a la galería durante la sesión. **Exportar** ofrece JSON editable y un componente Vue con los bloques portables y los tokens de apariencia actuales. La importación valida los datos y no ejecuta HTML.
-
-`packages/tokens`, `packages/icons`, `packages/themes` y `packages/devtools` son paquetes privados consumidos como fuente. El inspector necesita un adaptador Vue con controles, traducción, ruta y búsqueda de propiedades, además de estilos compatibles; la galería proporciona su adaptador de desarrollo.
-
-# Componentes adicionales
-
-La biblioteca incluye componentes portables de formularios, navegación, superposiciones, estados y datos, por ejemplo `Dropdown`, `Drawer`, `PasswordInput`, `DataTable`, `ColorPicker`, `Disclosure` y `Landscape`. Se exportan desde `@remakelive/ui`; sus estilos se incluyen en `@remakelive/ui/styles.css`. La galería conserva los ejemplos de TikTools que aún no se han migrado.
-
-# Temas y laboratorio
-
-`packages/themes` (`@remakelive/themes`, fuente privada TypeScript) valida, importa y genera tokens de apariencia. La galería guarda los ajustes y preajustes en el almacenamiento local cuando está disponible; el modo sistema sigue la preferencia del dispositivo. Los CSS importados deben proceder de la exportación de la propia galería y coincidir con sus tokens; no se ejecutan reglas arbitrarias. Los colores de superficie personalizados pueden requerir una revisión manual de contraste de los colores semánticos.
-
-En la ficha de un componente, el laboratorio permite variar el ancho, comparar temas, consultar eventos sin valores, revisar posibles etiquetas ausentes y copiar ejemplos. Los ejemplos de componentes que aún pertenecen a TikTools no son portables y solo muestran las propiedades. La revisión de accesibilidad es orientativa y no sustituye una auditoría.
-
 # Remake UI
 
-A small, framework-native collection of Vue primitives extracted from TikTools.
-The examples below use `Button`, `Alert`, `EmptyState`, `Notification`, `JsonEditor`, `Card`, `SearchInput`, and `NavigationList`.
+Remake UI is a Vue 3 component library extracted from TikTools. It provides accessible, themeable controls, layout primitives, overlays, feedback components and data displays. The gallery also includes a visual constructor for composing portable components.
+
+## Install
+
+The current development prerelease is available from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.0); it is not yet published to the npm registry.
+
+```sh
+npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.0/remakelive-ui-0.1.0-dev.0.tgz
+```
+
+The release tarball's SHA-256 is `a8cc13e6f314b97ab0fbc3fa6b59abaea98e9ed54ec6d7da1aa668c3ebdf5da3`. Vue `^3.5.0` is a peer dependency.
+
+## Usage
+
+Import the component stylesheet and wrap your interface in `.rm-theme`. Add `data-theme="light"` for the light palette; dark is the default.
 
 ```vue
 <script setup>
 import { ref } from 'vue';
-import { Button, Alert, EmptyState, Notification, Card, SearchInput, NavigationList } from '@remakelive/ui';
+import { Button, SearchInput, Card } from '@remakelive/ui';
 import '@remakelive/ui/styles.css';
+
 const query = ref('');
-const section = ref('projects');
-const items = [{ id: 'projects', label: 'Projects', count: 3 }, { id: 'shared', label: 'Shared' }];
 </script>
 
 <template>
-  <div class="rm-theme">
-    <Button variant="primary">Create project</Button>
-    <Alert tone="info" title="Ready">Your workspace is ready.</Alert>
-    <EmptyState title="Nothing here yet" description="Create your first item." />
-    <Notification title="Saved" message="Your changes are ready." tone="ok" dismiss-label="Dismiss" />
-    <SearchInput v-model="query" label="Search" clear-label="Clear search" placeholder="Search projects" />
-    <NavigationList v-model="section" label="Sections" :items="items" />
-    <Card><template #header>Project</template>Your work, in one place.<template #footer><Button>Open</Button></template></Card>
+  <div class="rm-theme" data-theme="light">
+    <Card>
+      <template #header>Projects</template>
+      <SearchInput v-model="query" label="Search projects" clear-label="Clear search" />
+      <Button variant="primary">Create project</Button>
+    </Card>
   </div>
 </template>
 ```
 
-The `.rm-theme` wrapper supplies the dark design tokens. Add `data-theme="light"`
-to that wrapper for the light palette. Tokens are scoped to the wrapper, so the
-package does not set theme variables or `color-scheme` on the document root.
-The component recipes are also available as `@remakelive/ui/recipes.css`
-and the theme tokens as `@remakelive/ui/tokens.css`.
+The public package exports components such as `Button`, `Disclosure`, `Landscape`, `Dropdown`, `Drawer`, `DataTable`, and `ColorPicker`. Recipes and tokens can also be imported separately as `@remakelive/ui/recipes.css` and `@remakelive/ui/tokens.css`.
 
-For the local interactive gallery, run `bun install` and `bun run dev`.
-Run `bun run build` to build the library and its Vue declarations.
+## Gallery and constructor
 
-The development gallery also requires a TikTools checkout with its dependencies
-installed. The gallery's `node_modules` must resolve `pinia`, `vue-i18n`, and `vue-router`
-alongside Vue and Vite; for local development it can be linked to that
-checkout's `node_modules` instead of installing another copy. It uses
-`../tt-remake-pilot/src/web` when available, otherwise
-`../TikTools-app/src/web`. Set `TIKTOOLS_WEB_ROOT` to use another checkout.
-The gallery uses that checkout's shared components and its Vue, Pinia, vue-i18n,
-and vue-router development dependencies; they are not bundled into the UI library.
-`bun run build:demo` builds the gallery separately into `dist-demo`.
-Preview size metadata lets wide and full-width examples adapt to the gallery's
-available space. The gallery's language selector is a local proposal: it changes
-only its own sample sentence, not the catalog language.
+Run `bun run dev` to explore the local gallery. The development gallery requires a TikTools checkout with its dependencies installed; it looks for `../tt-remake-pilot/src/web`, then `../TikTools-app/src/web`. Set `TIKTOOLS_WEB_ROOT` to choose another checkout. Vue, Pinia, vue-i18n and vue-router must resolve alongside Vite. TikTools components used by the gallery are not bundled into the public UI library.
 
-The gallery's Apariencia controls customize gallery and preview tokens and save
-local preferences. In development only, the design inspector can inspect presentation
-props; the optional `presentationKey` adapter keeps the library independent of
-TikTools. JSON example data, validation, and formatting controls are gallery-only;
-`JsonEditor` itself exposes a raw text model and optional bounded highlighting.
-The detail panel edits props locally for each preview and copies only changes as JSON.
+Open the builder in the gallery to edit the travel card or start with a blank canvas from project options. Insert blocks, rearrange them by drag and drop or with `Alt` + arrow keys in Layers, and edit the selected block or canvas. Preview mode enables interaction without editing controls. Save stores a design locally; an unsaved draft is retained while navigating within the current session. Export produces validated JSON or a Vue component with the current appearance tokens. Imported JSON cannot execute HTML.
 
-MIT licensed. The pilot components and tokens originate in TikTools.
+The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check. Examples still provided by TikTools are not portable.
+
+`packages/tokens`, `packages/icons`, `packages/themes` and `packages/devtools` are private source packages used by this repository; they are not separate published npm packages. The development inspector needs an adapter for UI controls, translations, routes and property lookup; the gallery provides one.
+
+## Development
+
+```sh
+bun install
+bun test tests
+bun run build
+```
+
+`bun run build` builds the standalone library and TypeScript declarations. `bun run build:demo` builds the gallery separately and requires the TikTools checkout described above.
+
+## License
+
+[MIT](LICENSE). The original components and tokens were extracted from TikTools.
