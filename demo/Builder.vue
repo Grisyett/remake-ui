@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Button, Drawer } from '../src';
 import BaseTextField from '@catalog-ui/text-field/BaseTextField.vue';
 import IconChevronLeft from '../packages/icons/icons/IconChevronLeft.vue';
@@ -30,6 +31,7 @@ import type { Appearance } from './appearance';
 import type { PropValue } from './previewProps';
 import './builder/studio.css';
 
+const { t } = useI18n();
 const storageKey = 'remake-ui:builder:v1';
 const props = defineProps<{ draft?: StudioDraft; appearance: Appearance; theme: 'dark' | 'light' }>();
 const emit = defineEmits<{ cacheDraft: [draft: StudioDraft] }>();
@@ -65,7 +67,7 @@ const narrowTools = ref(!desktopTools.matches);
 const viewport = ref<HTMLElement | null>(null);
 const stageWidth = ref(0);
 const device = ref<'desktop' | 'tablet' | 'phone'>('desktop');
-const devices = [{ id: 'desktop', label: 'Escritorio', icon: IconMonitor }, { id: 'tablet', label: 'Tableta', icon: IconTablet }, { id: 'phone', label: 'Teléfono', icon: IconPhone }] as const;
+const devices = computed(() => [{ id: 'desktop', label: t('builder.devices.desktop'), icon: IconMonitor }, { id: 'tablet', label: t('builder.devices.tablet'), icon: IconTablet }, { id: 'phone', label: t('builder.devices.phone'), icon: IconPhone }] as const);
 const requestedZoom = ref<number | null>(null);
 const boardWidth = computed(() => Math.min(layout.value.width ?? layoutDefaults.width, device.value === 'phone' ? 360 : device.value === 'tablet' ? 768 : Infinity));
 const fitWidth = computed(() => Math.max(220, stageWidth.value - (narrowLibrary.value ? 36 : 80)));
@@ -138,17 +140,17 @@ function changeLayout(key: 'columns' | 'gap' | 'padding' | 'width', value: numbe
 function rename(value: string) { checkpoint('name'); layout.value.name = value.slice(0, 80); }
 function replace(next: Layout) { checkpoint(); layout.value = next; ids.value = next.blocks.map(() => ++nextId); selected.value = ids.value[0] ?? null; }
 function save() {
-  try { const json = JSON.stringify(parseLayout(layout.value)); localStorage.setItem(storageKey, json); saved.value = json; status.value = 'Guardado en este dispositivo'; panel.value = null; }
-  catch { status.value = 'No se pudo guardar'; }
+  try { const json = JSON.stringify(parseLayout(layout.value)); localStorage.setItem(storageKey, json); saved.value = json; status.value = t('builder.status.saved'); panel.value = null; }
+  catch { status.value = t('builder.status.saveFailed'); }
 }
 function load() {
   try {
-    const raw = localStorage.getItem(storageKey); if (!raw) { status.value = 'Aún no hay un diseño guardado'; return; }
-    const next = parseLayout(JSON.parse(raw)); replace(next); saved.value = JSON.stringify(next); status.value = 'Diseño cargado'; panel.value = null;
-  } catch { status.value = 'No se pudo cargar el diseño'; }
+    const raw = localStorage.getItem(storageKey); if (!raw) { status.value = t('builder.status.noSavedDesign'); return; }
+    const next = parseLayout(JSON.parse(raw)); replace(next); saved.value = JSON.stringify(next); status.value = t('builder.status.designLoaded'); panel.value = null;
+  } catch { status.value = t('builder.status.designLoadFailed'); }
 }
-function startBlank() { replace({ ...layout.value, name: 'Sin título', blocks: [] }); status.value = 'Lienzo en blanco'; panel.value = null; }
-function importLayout(next: Layout) { replace(next); status.value = 'Diseño importado'; }
+function startBlank() { replace({ ...layout.value, name: 'Sin título', blocks: [] }); status.value = t('builder.status.blankCanvas'); panel.value = null; }
+function importLayout(next: Layout) { replace(next); status.value = t('builder.status.designImported'); }
 function showLibrary(tab: 'insert' | 'layers') { libraryTab.value = tab; if (narrowLibrary.value) panel.value = 'library'; }
 function handleToolClick(event: MouseEvent) {
   if (event.target instanceof Element && event.target.closest('.design-action button')) panel.value = null;
@@ -218,42 +220,42 @@ onBeforeUnmount(() => {
     <component :is="'style'">{{ artboardCss }}</component>
     <header class="studio-header">
       <div class="studio-header__left">
-        <a class="studio-back" href="#componentes" aria-label="Volver al catálogo" title="Volver al catálogo"><IconChevronLeft /><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h11l3 5 3-5h9v24h-9V16l-4 6-4-6v12H3V4Z" fill="currentColor" /></svg></a>
-        <div class="studio-project" :style="{ '--studio-name-width': `${Math.min(26, Math.max(12, (layout.name ?? layoutDefaults.name).length + 3))}ch` }"><BaseTextField :model-value="layout.name ?? layoutDefaults.name" aria-label="Nombre del proyecto" maxlength="80" @update:model-value="rename" /><span class="studio-save-dot" :class="{ 'studio-save-dot--saved': isSaved }" :title="isSaved ? 'Guardado' : 'Sin guardar'" role="img" :aria-label="isSaved ? 'Guardado' : 'Sin guardar'"></span></div>
+        <a class="studio-back" href="#componentes" :aria-label="$t('builder.backToCatalog')" :title="$t('builder.backToCatalog')"><IconChevronLeft /><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h11l3 5 3-5h9v24h-9V16l-4 6-4-6v12H3V4Z" fill="currentColor" /></svg></a>
+        <div class="studio-project" :style="{ '--studio-name-width': `${Math.min(26, Math.max(12, (layout.name ?? layoutDefaults.name).length + 3))}ch` }"><BaseTextField :model-value="layout.name ?? layoutDefaults.name" :aria-label="$t('builder.projectName')" maxlength="80" @update:model-value="rename" /><span class="studio-save-dot" :class="{ 'studio-save-dot--saved': isSaved }" :title="isSaved ? $t('builder.saved') : $t('builder.unsaved')" role="img" :aria-label="isSaved ? $t('builder.saved') : $t('builder.unsaved')"></span></div>
       </div>
       <div class="studio-header__center">
         <div class="studio-history">
-          <Button class="studio-icon-button" size="sm" variant="ghost" aria-label="Deshacer" title="Deshacer" :disabled="!past.length || preview" @click="travel(false)"><template #icon><IconUndo /></template></Button>
-          <Button class="studio-icon-button" size="sm" variant="ghost" aria-label="Rehacer" title="Rehacer" :disabled="!future.length || preview" @click="travel(true)"><template #icon><IconRedo /></template></Button>
+          <Button class="studio-icon-button" size="sm" variant="ghost" :aria-label="$t('builder.undo')" :title="$t('builder.undo')" :disabled="!past.length || preview" @click="travel(false)"><template #icon><IconUndo /></template></Button>
+          <Button class="studio-icon-button" size="sm" variant="ghost" :aria-label="$t('builder.redo')" :title="$t('builder.redo')" :disabled="!future.length || preview" @click="travel(true)"><template #icon><IconRedo /></template></Button>
         </div>
-        <Button class="studio-preview-toggle" size="sm" variant="ghost" :pressed="preview" :aria-label="preview ? 'Salir de la vista previa' : 'Vista previa'" :title="preview ? 'Salir de la vista previa' : 'Vista previa'" @click="togglePreview"><template #icon><component :is="preview ? IconEyeOff : IconEye" /></template><span>Vista previa</span></Button>
+        <Button class="studio-preview-toggle" size="sm" variant="ghost" :pressed="preview" :aria-label="preview ? $t('builder.exitPreview') : $t('builder.preview')" :title="preview ? $t('builder.exitPreview') : $t('builder.preview')" @click="togglePreview"><template #icon><component :is="preview ? IconEyeOff : IconEye" /></template><span>{{ $t('builder.preview') }}</span></Button>
       </div>
       <div class="studio-header__right">
         <div v-if="!narrowTools" class="studio-tools"><slot name="tools" /></div>
-        <Button v-if="!narrowTools" class="studio-icon-button" variant="ghost" size="sm" aria-label="Guardar diseño" title="Guardar diseño" @click="save"><template #icon><IconSave /></template></Button>
-        <Button class="studio-icon-button" size="sm" variant="ghost" aria-label="Opciones del proyecto" title="Opciones del proyecto" @click="panel = 'tools'"><template #icon><IconMoreVertical /></template></Button>
-        <Button class="studio-export-trigger" variant="primary" size="sm" aria-label="Exportar diseño" title="Exportar diseño" @click="exporting = true"><template #icon><IconCode /></template><span>Exportar</span></Button>
+        <Button v-if="!narrowTools" class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.saveDesign')" :title="$t('builder.saveDesign')" @click="save"><template #icon><IconSave /></template></Button>
+        <Button class="studio-icon-button" size="sm" variant="ghost" :aria-label="$t('builder.projectOptions')" :title="$t('builder.projectOptions')" @click="panel = 'tools'"><template #icon><IconMoreVertical /></template></Button>
+        <Button class="studio-export-trigger" variant="primary" size="sm" :aria-label="$t('builder.exportDesign')" :title="$t('builder.exportDesign')" @click="exporting = true"><template #icon><IconCode /></template><span>{{ $t('builder.export') }}</span></Button>
       </div>
     </header>
 
     <div class="studio-workspace">
-      <aside v-if="!narrowLibrary" class="studio-sidebar studio-sidebar--left" aria-label="Biblioteca de bloques">
+      <aside v-if="!narrowLibrary" class="studio-sidebar studio-sidebar--left" :aria-label="$t('builder.library')">
         <StudioLibrary v-model="libraryTab" v-model:query="libraryQuery" :blocks="layout.blocks" :ids="ids" :selected="selected" :insertion="dropArea === 'layers' ? dropIndex : null" @insert="add" @select="selectLayer" @drag-insert="(event, id) => startDrag(event, { id })" @drag-block="(event, index) => startDrag(event, { index })" @drag-over="(event, at) => hoverDrop(event, at, 'layers')" @drop="dropAt" @end-drag="endDrag" @move="(at, offset) => move(at, at + offset)" />
       </aside>
-      <section class="studio-stage" aria-label="Lienzo de diseño">
+      <section class="studio-stage" :aria-label="$t('builder.canvas')">
         <div class="studio-stage__top">
           <div class="studio-viewbar">
-            <div class="studio-devices" role="group" aria-label="Dispositivo">
+            <div class="studio-devices" role="group" :aria-label="$t('builder.device')">
               <Button v-for="item in devices" :key="item.id" class="studio-icon-button" variant="ghost" size="sm" :pressed="device === item.id" :aria-label="item.label" :title="item.label" @click="device = item.id"><template #icon><component :is="item.icon" /></template></Button>
             </div>
             <span class="studio-width">{{ boardWidth }} px</span>
             <div class="studio-zoom" role="group" aria-label="Zoom">
-              <Button class="studio-icon-button" variant="ghost" size="sm" aria-label="Alejar" title="Alejar" @click="adjustment(-.1)"><template #icon><IconMinus /></template></Button>
+              <Button class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.zoomOut')" :title="$t('builder.zoomOut')" @click="adjustment(-.1)"><template #icon><IconMinus /></template></Button>
               <output>{{ Math.round(zoom * 100) }}%</output>
-              <Button class="studio-icon-button" variant="ghost" size="sm" aria-label="Acercar" title="Acercar" @click="adjustment(.1)"><template #icon><IconPlus /></template></Button>
-              <Button class="studio-icon-button" variant="ghost" size="sm" aria-label="Ajustar al lienzo" title="Ajustar al lienzo" @click="requestedZoom = null"><template #icon><IconResize /></template></Button>
+              <Button class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.zoomIn')" :title="$t('builder.zoomIn')" @click="adjustment(.1)"><template #icon><IconPlus /></template></Button>
+              <Button class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.fitToCanvas')" :title="$t('builder.fitToCanvas')" @click="requestedZoom = null"><template #icon><IconResize /></template></Button>
             </div>
-            <Button v-if="narrowInspector && !narrowLibrary && !preview" class="studio-icon-button" variant="ghost" size="sm" aria-label="Abrir propiedades" title="Abrir propiedades" @click="panel = 'properties'"><template #icon><IconSliders /></template></Button>
+            <Button v-if="narrowInspector && !narrowLibrary && !preview" class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.openProperties')" :title="$t('builder.openProperties')" @click="panel = 'properties'"><template #icon><IconSliders /></template></Button>
           </div>
         </div>
         <div ref="viewport" class="studio-viewport">
@@ -261,37 +263,37 @@ onBeforeUnmount(() => {
             <div class="artboard studio-artboard" :data-selection-label="layout.gap >= 14" :style="{ ...artboardVariables(layout), '--art-width': `${boardWidth}px` }" @dragover="hoverDrop($event, null, 'canvas')" @drop.prevent="drop(layout.blocks.length)">
               <div v-for="(item, at) in layout.blocks" :key="ids[at]" class="artboard-block" :data-block-key="ids[at]" :class="[`artboard-block--${item.align ?? 'left'}`, { 'studio-edit-block': !preview, 'studio-edit-block--selected': !preview && selected === ids[at], 'studio-drop-before': dropArea === 'canvas' && dropIndex === at, 'studio-drop-after': dropArea === 'canvas' && dropIndex === layout.blocks.length && at === layout.blocks.length - 1 }]" :style="{ '--art-span': Math.min(item.span, layout.columns) }" @dragover.stop="hoverDrop($event, at, 'canvas')" @drop.prevent.stop="dropAt($event, at)">
                 <div :inert="!preview"><StudioBlock :block="item" /></div>
-                <button v-if="!preview" class="studio-hit" type="button" :aria-label="`Seleccionar ${blockName(item).slice(0, 100)}`" :aria-pressed="selected === ids[at]" draggable="true" @click="select(ids[at])" @dragstart="startDrag($event, { index: at })" @dragend="endDrag"></button>
-                <span v-if="!preview && selected === ids[at]" class="studio-selection-tag" aria-hidden="true">{{ definitionFor(item.id).label }}</span>
+                <button v-if="!preview" class="studio-hit" type="button" :aria-label="$t('builder.selectBlock', { name: blockName(item).slice(0, 100) })" :aria-pressed="selected === ids[at]" draggable="true" @click="select(ids[at])" @dragstart="startDrag($event, { index: at })" @dragend="endDrag"></button>
+                <span v-if="!preview && selected === ids[at]" class="studio-selection-tag" aria-hidden="true">{{ $t('builder.blocks.' + item.id) }}</span>
                 <i v-if="!preview && selected === ids[at]" class="studio-selection-corners" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
               </div>
               <div v-if="!layout.blocks.length" class="studio-empty" :class="{ 'studio-empty--drop': dropArea === 'canvas' }">
-                <IconGrid :size="24" /><strong>Lienzo en blanco</strong><p v-if="!preview">Añade un bloque para comenzar.</p>
-                <Button v-if="!preview" size="sm" @click="narrowLibrary ? showLibrary('insert') : add('Heading')"><template #icon><IconPlus /></template>{{ narrowLibrary ? 'Insertar bloque' : 'Añadir título' }}</Button>
+                <IconGrid :size="24" /><strong>{{ $t('builder.blankCanvas') }}</strong><p v-if="!preview">{{ $t('builder.emptyHint') }}</p>
+                <Button v-if="!preview" size="sm" @click="narrowLibrary ? showLibrary('insert') : add('Heading')"><template #icon><IconPlus /></template>{{ narrowLibrary ? $t('builder.insertBlock') : $t('builder.addHeading') }}</Button>
               </div>
             </div>
           </div>
         </div>
-        <footer class="studio-stage__footer" :class="{ 'studio-stage__footer--notice': status }"><span>Lienzo · {{ layout.blocks.length }} {{ layout.blocks.length === 1 ? 'bloque' : 'bloques' }}</span><span role="status">{{ status }}</span></footer>
+        <footer class="studio-stage__footer" :class="{ 'studio-stage__footer--notice': status }"><span>{{ $t(layout.blocks.length === 0 ? 'builder.canvasStatus0' : layout.blocks.length === 1 ? 'builder.canvasStatus1' : 'builder.canvasStatusMany', { count: layout.blocks.length }) }}</span><span role="status">{{ status }}</span></footer>
       </section>
-      <aside v-if="!narrowInspector" class="studio-sidebar studio-sidebar--right" aria-label="Inspector de diseño">
+      <aside v-if="!narrowInspector" class="studio-sidebar studio-sidebar--right" :aria-label="$t('builder.inspector')">
         <StudioInspector v-model="inspectorTab" :block="block" :layout="layout" :index="index" @block="changeBlock" @prop="changeProp" @layout="changeLayout" @move="move(index, index + $event)" @duplicate="duplicate" @remove="remove" />
       </aside>
     </div>
-    <nav v-if="narrowLibrary" class="studio-bottom" aria-label="Paneles del constructor">
-      <Button variant="ghost" @click="showLibrary('insert')"><template #icon><IconPlus /></template>Insertar</Button>
-      <Button variant="ghost" @click="showLibrary('layers')"><template #icon><IconLayers /></template>Capas</Button>
-      <Button variant="ghost" @click="panel = 'properties'"><template #icon><IconSliders /></template>Propiedades</Button>
+    <nav v-if="narrowLibrary" class="studio-bottom" :aria-label="$t('builder.panels')">
+      <Button variant="ghost" @click="showLibrary('insert')"><template #icon><IconPlus /></template>{{ $t('builder.insert') }}</Button>
+      <Button variant="ghost" @click="showLibrary('layers')"><template #icon><IconLayers /></template>{{ $t('builder.layers') }}</Button>
+      <Button variant="ghost" @click="panel = 'properties'"><template #icon><IconSliders /></template>{{ $t('builder.properties') }}</Button>
     </nav>
 
-    <Drawer v-if="narrowLibrary" v-model="libraryOpen" title="Biblioteca de bloques" side="left" class="studio-drawer"><StudioLibrary v-if="libraryOpen" v-model="libraryTab" v-model:query="libraryQuery" :blocks="layout.blocks" :ids="ids" :selected="selected" :insertion="dropArea === 'layers' ? dropIndex : null" @insert="add" @select="selectLayer" @drag-insert="(event, id) => startDrag(event, { id })" @drag-block="(event, index) => startDrag(event, { index })" @drag-over="(event, at) => hoverDrop(event, at, 'layers')" @drop="dropAt" @end-drag="endDrag" @move="(at, offset) => move(at, at + offset)" /></Drawer>
-    <Drawer v-if="narrowInspector" v-model="propsOpen" title="Inspector de diseño" class="studio-drawer"><StudioInspector v-if="propsOpen" v-model="inspectorTab" :block="block" :layout="layout" :index="index" @block="changeBlock" @prop="changeProp" @layout="changeLayout" @move="move(index, index + $event)" @duplicate="duplicate" @remove="remove" /></Drawer>
-    <Drawer v-model="toolsOpen" title="Opciones del proyecto" class="studio-drawer studio-drawer--tools">
+    <Drawer v-if="narrowLibrary" v-model="libraryOpen" :title="$t('builder.library')" side="left" class="studio-drawer"><StudioLibrary v-if="libraryOpen" v-model="libraryTab" v-model:query="libraryQuery" :blocks="layout.blocks" :ids="ids" :selected="selected" :insertion="dropArea === 'layers' ? dropIndex : null" @insert="add" @select="selectLayer" @drag-insert="(event, id) => startDrag(event, { id })" @drag-block="(event, index) => startDrag(event, { index })" @drag-over="(event, at) => hoverDrop(event, at, 'layers')" @drop="dropAt" @end-drag="endDrag" @move="(at, offset) => move(at, at + offset)" /></Drawer>
+    <Drawer v-if="narrowInspector" v-model="propsOpen" :title="$t('builder.inspector')" class="studio-drawer"><StudioInspector v-if="propsOpen" v-model="inspectorTab" :block="block" :layout="layout" :index="index" @block="changeBlock" @prop="changeProp" @layout="changeLayout" @move="move(index, index + $event)" @duplicate="duplicate" @remove="remove" /></Drawer>
+    <Drawer v-model="toolsOpen" :title="$t('builder.projectOptions')" class="studio-drawer studio-drawer--tools">
       <div class="studio-tool-list">
         <div v-if="narrowTools" class="studio-tools" @click="handleToolClick"><slot name="tools" /></div>
-        <Button @click="save"><template #icon><IconSave /></template>Guardar diseño</Button>
-        <Button @click="load"><template #icon><IconFolder /></template>Cargar diseño guardado</Button>
-        <Button :disabled="preview" @click="startBlank"><template #icon><IconFile /></template>Empezar en blanco</Button>
+        <Button @click="save"><template #icon><IconSave /></template>{{ $t('builder.saveDesign') }}</Button>
+        <Button @click="load"><template #icon><IconFolder /></template>{{ $t('builder.loadDesign') }}</Button>
+        <Button :disabled="preview" @click="startBlank"><template #icon><IconFile /></template>{{ $t('builder.startBlank') }}</Button>
         <p role="status" class="studio-muted">{{ status }}</p>
       </div>
     </Drawer>

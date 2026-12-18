@@ -25,7 +25,7 @@ export const blockIcons = {
   BaseTextField: IconType, BaseTextArea: IconParagraph, BaseSwitch: IconButton, BaseCheckbox: IconCheck, BaseSlider: IconRows,
 };
 export const groups: { label: string; items: BlockId[] }[] = [
-  { label: 'Texto y contenido', items: ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'Avatar'] },
-  { label: 'Controles', items: ['BaseButton', 'SearchInput', 'BaseTextField', 'BaseTextArea', 'BaseSwitch', 'BaseCheckbox', 'BaseSlider', 'CopyButton', 'Kbd'] },
-  { label: 'Indicadores', items: ['Badge', 'Progress', 'BaseAlert', 'BaseEmptyState', 'Skeleton', 'Spinner'] },
+  { label: 'builder.groups.text', items: ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'Avatar'] },
+  { label: 'builder.groups.controls', items: ['BaseButton', 'SearchInput', 'BaseTextField', 'BaseTextArea', 'BaseSwitch', 'BaseCheckbox', 'BaseSlider', 'CopyButton', 'Kbd'] },
+  { label: 'builder.groups.indicators', items: ['Badge', 'Progress', 'BaseAlert', 'BaseEmptyState', 'Skeleton', 'Spinner'] },
 ];

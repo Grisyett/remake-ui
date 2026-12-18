@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router';
 import { Button, Card, CommandPalette, EmptyState, Kbd, NavigationList, SearchInput } from '../src';
 import Preview from './Preview.vue';
@@ -15,6 +16,8 @@ import { encodeSharedConfig, parseComponentHash } from './navigation';
 import { attachPopupThemes } from './popupThemes';
 import type { StudioDraft } from './builder';
 
+const { t, te } = useI18n();
+const entryLabel = (entry: { label: string; labelKey?: string }) => entry.labelKey && te(entry.labelKey) ? t(entry.labelKey) : entry.label;
 const Builder = defineAsyncComponent(() => import('./Builder.vue'));
 
 const search = ref('');
@@ -79,12 +82,12 @@ const shareStatus = ref('');
 const overrides = ref<Record<string, PropValue>>({});
 const previewOverrides = computed(() => allowedOverrides(selectedId.value, overrides.value));
 const counts = computed(() => Object.fromEntries(categories.map(item => [item.id, entries.filter(entry => entry.category === item.id).length])));
-const navigation = computed(() => [{ id: 'all', label: 'Todos', count: entries.length }, { id: 'favorites', label: 'Favoritos', count: favorites.value.length }, { id: 'recent', label: 'Recientes', count: recent.value.length }, ...categories.map(item => ({ id: item.id, label: item.label, count: counts.value[item.id] }))]);
+const navigation = computed(() => [{ id: 'all', label: t('shell.all'), count: entries.length }, { id: 'favorites', label: t('shell.favorites'), count: favorites.value.length }, { id: 'recent', label: t('shell.recent'), count: recent.value.length }, ...categories.map(item => ({ id: item.id, label: t('catalog.categories.' + item.id), count: counts.value[item.id] }))]);
 const filtered = computed(() => {
   const query = search.value.trim().toLocaleLowerCase('es');
   const list = entries.filter(entry => (category.value === 'all' || (category.value === 'favorites' ? favorites.value.includes(entry.id) : category.value === 'recent' ? recent.value.includes(entry.id) : entry.category === category.value))
     && (source.value === 'all' || source.value === entry.source)
-    && (!query || `${entry.id} ${entry.label} ${entry.id.replace(/^Base/, '')}`.toLocaleLowerCase('es').includes(query)));
+    && (!query || `${entry.id} ${entryLabel(entry)} ${entry.label} ${entry.id.replace(/^Base/, '')}`.toLocaleLowerCase('es').includes(query)));
   return category.value === 'recent' ? list.sort((a, b) => recent.value.indexOf(a.id) - recent.value.indexOf(b.id)) : list;
 });
 const pageSize = computed(() => category.value === 'icons' ? 36 : 12);
@@ -106,7 +109,7 @@ const neighbours = computed(() => {
   const index = list.findIndex(entry => entry.id === selectedId.value);
   return index < 0 ? {} : { previous: list[index - 1], next: list[index + 1] };
 });
-const currentCategory = computed(() => category.value === 'all' ? 'Componentes' : navigation.value.find(item => item.id === category.value)?.label ?? 'Componentes');
+const currentCategory = computed(() => category.value === 'all' ? t('shell.components') : navigation.value.find(item => item.id === category.value)?.label ?? t('shell.components'));
 const route = reactive({ fullPath: '' });
 provide(routeLocationKey, route as RouteLocationNormalizedLoaded);
 watch([hash, category, page, search, resetKey], () => { route.fullPath = `${hash.value}|${category.value}|${page.value}|${search.value}|${resetKey.value}`; }, { immediate: true });
@@ -119,8 +122,8 @@ function resetPreview() {
 async function share() {
   try {
     const path = encodeSharedConfig(selectedId.value, { appearance: activeAppearance.value, width: playgroundWidth.value, compare: compare.value, overrides: previewOverrides.value });
-    await navigator.clipboard.writeText(`${location.href.split('#')[0]}${path}`); shareStatus.value = 'Enlace copiado';
-  } catch { shareStatus.value = 'No se pudo copiar el enlace'; }
+    await navigator.clipboard.writeText(`${location.href.split('#')[0]}${path}`); shareStatus.value = t('shell.linkCopied');
+  } catch { shareStatus.value = t('shell.linkCopyFailed'); }
 }
 function openPalette() { paletteMounted.value = true; paletteOpen.value = true; }
 function choosePalette(id: string) { mobileMenu.value = false; location.hash = `#/component/${encodeURIComponent(id)}`; }
@@ -206,30 +209,30 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
 
 <template>
   <div class="rm-theme explorer" :data-theme="theme" :data-motion="activeAppearance.motion" :style="previewStyle">
-    <aside v-if="!building" class="rail" :class="{ 'rail--open': mobileMenu }" :inert="isMobile && !mobileMenu" aria-label="Navegación de componentes">
+    <aside v-if="!building" class="rail" :class="{ 'rail--open': mobileMenu }" :inert="isMobile && !mobileMenu" :aria-label="$t('shell.navigation')">
       <div class="rail__brand">
-        <a href="#componentes" class="brand" aria-label="Remake UI, inicio">
+        <a href="#componentes" class="brand" :aria-label="$t('shell.home')">
           <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 4h11l3 5 3-5h9v24h-9V16l-4 6-4-6v12H3V4Z" fill="currentColor" /><path d="M14 4h6l-3 5-3-5Z" fill="var(--color-text-on-accent)" /></svg>
           <span>remake<span>ui</span></span>
         </a>
-        <Button class="rail__close" variant="ghost" aria-label="Cerrar navegación" @click="closeMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></template></Button>
+        <Button class="rail__close" variant="ghost" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></template></Button>
       </div>
-      <SearchInput ref="searchInput" v-model="search" class="rail__search" label="Buscar componente" clear-label="Borrar búsqueda" placeholder="Buscar componente..." shortcut="/" @keydown.enter="submitSearch" />
-      <NavigationList :model-value="category" class="rail__nav" :items="navigation" label="Categorías" @select="selectCategory" />
-      <a href="#/builder" class="rail__builder" @click="mobileMenu = false"><IconGrid />Constructor</a>
+      <SearchInput ref="searchInput" v-model="search" class="rail__search" :label="$t('shell.searchComponent')" :clear-label="$t('shell.clearSearch')" :placeholder="$t('shell.searchComponentPlaceholder')" shortcut="/" @keydown.enter="submitSearch" />
+      <NavigationList :model-value="category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
+      <a href="#/builder" class="rail__builder" @click="mobileMenu = false"><IconGrid />{{ $t('shell.builder') }}</a>
     </aside>
-    <button v-if="!building && mobileMenu" class="rail-backdrop" type="button" aria-label="Cerrar navegación" @click="closeMenu"></button>
+    <button v-if="!building && mobileMenu" class="rail-backdrop" type="button" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"></button>
 
     <div class="catalog-workspace" :class="{ 'catalog-workspace--studio': building }">
       <header v-if="!building" class="topbar">
         <div class="topbar__title">
-          <Button ref="menuButton" class="mobile-menu" variant="ghost" aria-label="Abrir navegación" @click="openMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /></svg></template></Button>
+          <Button ref="menuButton" class="mobile-menu" variant="ghost" :aria-label="$t('shell.openNavigation')" @click="openMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /></svg></template></Button>
           <h1 v-if="!selected && !selectedId" ref="heading" tabindex="-1">{{ currentCategory }}</h1><span v-else>{{ currentCategory }}</span>
           <span v-if="!selectedId" class="topbar__count">{{ filtered.length }}</span>
         </div>
         <div class="topbar__right">
           <GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme">
-          <Button class="palette-trigger" size="sm" aria-label="Buscar comandos" @click="openPalette"><span class="palette-trigger__label">Buscar</span><svg class="palette-trigger__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg><Kbd>⌘ K</Kbd></Button>
+          <Button class="palette-trigger" size="sm" :aria-label="$t('shell.searchCommands')" @click="openPalette"><span class="palette-trigger__label">{{ $t('shell.search') }}</span><svg class="palette-trigger__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg><Kbd>⌘ K</Kbd></Button>
           </GalleryTools>
         </div>
       </header>
@@ -237,55 +240,55 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
       <main ref="content" class="content" :class="{ 'content--studio': building }">
         <Builder v-if="building" :draft="studioDraft" :appearance="activeAppearance" :theme="theme" @cache-draft="studioDraft = $event"><template #tools><GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme" /></template></Builder>
         <template v-else-if="selected">
-          <a class="back-link" href="#componentes">← &nbsp; Volver a componentes</a>
+          <a class="back-link" href="#componentes">← &nbsp; {{ $t('shell.backToComponents') }}</a>
           <div class="detail-heading">
-            <div><h1>{{ selected.label }}</h1>
+            <div><h1>{{ entryLabel(selected) }}</h1>
               <p><code>{{ selected.id }}</code> <span v-if="activeAppearance.source" class="source-pill" :class="{ 'source-pill--remake': selected.source === 'Remake UI' }">{{ selected.source }}</span></p>
             </div>
-            <Button size="sm" :aria-label="`${favorites.includes(selected.id) ? 'Quitar de' : 'Añadir a'} favoritos`" :aria-pressed="favorites.includes(selected.id)" @click="favorite(selected.id)">★</Button>
-            <Button size="sm" @click="share">Copiar enlace</Button>
-            <Button class="quiet-button" size="sm" @click="resetPreview">Reiniciar muestra</Button>
+            <Button size="sm" :aria-label="favorites.includes(selected.id) ? $t('shell.removeFromFavorites') : $t('shell.addToFavorites')" :aria-pressed="favorites.includes(selected.id)" @click="favorite(selected.id)">★</Button>
+            <Button size="sm" @click="share">{{ $t('shell.copyLink') }}</Button>
+            <Button class="quiet-button" size="sm" @click="resetPreview">{{ $t('shell.resetPreview') }}</Button>
           </div>
           <span role="status">{{ shareStatus }}</span>
-          <Card as="section" flush class="detail-card" aria-label="Vista previa del componente">
+          <Card as="section" flush class="detail-card" :aria-label="$t('shell.componentPreview')">
             <Playground :key="`${selected.id}-${resetKey}`" v-model:width="playgroundWidth" v-model:compare="compare" :entry="selected" :overrides="previewOverrides" :appearance="activeAppearance" :theme="theme" />
           </Card>
           <PreviewProperties :id="selected.id" :values="previewOverrides" @update="updateOverride" />
           <div class="detail-nav">
-            <a v-if="neighbours.previous" :href="`#/component/${neighbours.previous.id}`">← &nbsp; {{ neighbours.previous.label }}</a><span v-else></span>
-            <a v-if="neighbours.next" :href="`#/component/${neighbours.next.id}`">{{ neighbours.next.label }} &nbsp; →</a>
+            <a v-if="neighbours.previous" :href="`#/component/${neighbours.previous.id}`">← &nbsp; {{ entryLabel(neighbours.previous) }}</a><span v-else></span>
+            <a v-if="neighbours.next" :href="`#/component/${neighbours.next.id}`">{{ entryLabel(neighbours.next) }} &nbsp; →</a>
           </div>
         </template>
         <template v-else-if="selectedId">
-          <h1>Componente no encontrado</h1>
-          <a class="back-link" href="#componentes">← Volver a componentes</a>
+          <h1>{{ $t('shell.componentNotFound') }}</h1>
+          <a class="back-link" href="#componentes">← {{ $t('shell.backToComponents') }}</a>
         </template>
         <template v-else>
-          <div class="catalog-filters"><label>Origen <select v-model="source"><option value="all">Todos</option><option value="Remake UI">Remake UI</option><option value="Propuesta">Propuesta</option><option value="TikTools">TikTools</option></select></label><Button size="sm" :pressed="view === 'grid'" @click="view = 'grid'">Cuadrícula</Button><Button size="sm" :pressed="view === 'list'" @click="view = 'list'">Lista</Button></div>
+          <div class="catalog-filters"><label>{{ $t('shell.source') }} <select v-model="source"><option value="all">{{ $t('shell.all') }}</option><option value="Remake UI">Remake UI</option><option value="Propuesta">{{ $t('shell.proposal') }}</option><option value="TikTools">TikTools</option></select></label><Button size="sm" :pressed="view === 'grid'" @click="view = 'grid'">{{ $t('shell.grid') }}</Button><Button size="sm" :pressed="view === 'list'" @click="view = 'list'">{{ $t('shell.list') }}</Button></div>
           <div v-if="visibleEntries.length" class="cards" :class="{ 'cards--icons': iconGrid }" :style="iconGrid ? undefined : { gridTemplateColumns: `repeat(${view === 'list' ? 1 : columns}, minmax(0, 1fr))` }">
             <Card v-for="{ entry, span } in packedEntries" :key="entry.id" flush class="card" :data-size="entry.size" :style="iconGrid || view === 'list' ? undefined : { gridColumn: `span ${span}` }">
               <div v-if="view === 'grid'" class="card-stage" :data-dots="activeAppearance.dots"><Preview :entry="entry" /></div>
               <template #footer>
                 <div class="card-footer">
-                <a :href="`#/component/${entry.id}`" :data-entry="entry.id" :aria-label="`Ver ${entry.label}`" class="card-link">
-                  <span class="card-link__copy"><strong>{{ entry.label }}</strong><small>{{ entry.id }}</small></span>
+                <a :href="`#/component/${entry.id}`" :data-entry="entry.id" :aria-label="$t('shell.viewComponent', { label: entryLabel(entry) })" class="card-link">
+                  <span class="card-link__copy"><strong>{{ entryLabel(entry) }}</strong><small>{{ entry.id }}</small></span>
                   <span v-if="activeAppearance.source" class="card-source" :class="{ 'card-source--remake': entry.source === 'Remake UI' }">{{ entry.source }}</span>
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8" /></svg>
                 </a>
-                <Button size="sm" :aria-label="`${favorites.includes(entry.id) ? 'Quitar' : 'Añadir'} ${entry.label} ${favorites.includes(entry.id) ? 'de' : 'a'} favoritos`" :aria-pressed="favorites.includes(entry.id)" @click="favorite(entry.id)">★</Button>
+                <Button size="sm" :aria-label="favorites.includes(entry.id) ? $t('shell.removeFavorite', { label: entryLabel(entry) }) : $t('shell.addFavorite', { label: entryLabel(entry) })" :aria-pressed="favorites.includes(entry.id)" @click="favorite(entry.id)">★</Button>
                 </div>
               </template>
             </Card>
           </div>
-          <EmptyState v-else class="no-results" title="Sin resultados" :description="`No hay componentes para «${search}».`" />
-          <div class="pagination"><span>Mostrando {{ visibleEntries.length }} de {{ filtered.length }}</span><div>
-            <Button size="sm" :disabled="page <= 1" aria-label="Página anterior" @click="page--"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg></template></Button>
+          <EmptyState v-else class="no-results" :title="$t('shell.noResults')" :description="$t('shell.noResultsFor', { query: search })" />
+          <div class="pagination"><span>{{ $t('shell.showing', { shown: visibleEntries.length, total: filtered.length }) }}</span><div>
+            <Button size="sm" :disabled="page <= 1" :aria-label="$t('shell.previousPage')" @click="page--"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg></template></Button>
             <span>{{ page }} / {{ pages }}</span>
-            <Button size="sm" :disabled="page >= pages" aria-label="Página siguiente" @click="page++"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg></template></Button>
+            <Button size="sm" :disabled="page >= pages" :aria-label="$t('shell.nextPage')" @click="page++"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg></template></Button>
           </div></div>
         </template>
       </main>
     </div>
-    <CommandPalette v-if="paletteMounted" v-model="paletteOpen" label="Buscar componente" :items="entries.map(entry => ({ id: entry.id, label: `${entry.label} · ${entry.id}` }))" @select="choosePalette" />
+    <CommandPalette v-if="paletteMounted" v-model="paletteOpen" :label="$t('shell.searchComponent')" :items="entries.map(entry => ({ id: entry.id, label: `${entryLabel(entry)} · ${entry.id}` }))" @select="choosePalette" />
   </div>
 </template>

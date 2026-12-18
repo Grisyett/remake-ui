@@ -39,6 +39,7 @@ button, input, select, textarea { font: inherit; }
 .topbar__right { flex: none; gap: 8px; }
 .topbar__right .base-button { height: var(--control-height-md); min-height: var(--control-height-md); }
 .theme-toggle { width: var(--control-height-md); padding: 0; }
+.locale-select { height: var(--control-height-md); padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-panel); color: var(--color-text); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
 .theme-toggle svg, .mobile-menu svg, .rail__close svg { width: 18px; height: 18px; }
 .content { container-type: inline-size; container-name: catalog; max-width: 1480px; min-width: 0; min-height: calc(100vh - 64px); margin: 0 auto; padding: 24px 38px 55px; }
 .detail-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; }

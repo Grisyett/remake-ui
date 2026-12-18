@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Button, Disclosure } from '../src';
 import Preview from './Preview.vue';
 import { appearanceTokens, exportAppearanceCss, type Appearance } from './appearance';
@@ -7,6 +8,7 @@ import { exampleCode } from './codegen';
 import { controlsFor, type PropValue } from './previewProps';
 import type { CatalogEntry } from './catalog';
 
+const { t } = useI18n();
 const props = defineProps<{ entry: CatalogEntry; overrides: Record<string, PropValue>; appearance: Appearance; theme: 'dark' | 'light' }>();
 const root = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLElement | null>(null);
@@ -22,7 +24,7 @@ const events = ref<string[]>([]);
 const report = ref({ focusable: 0, unlabeled: 0, missingAlt: 0 });
 const copied = ref('');
 const code = computed(() => exampleCode(props.entry.id, props.overrides));
-const stateLabels: Record<string, string> = { normal: 'Normal', hover: 'Al pasar el cursor', focus: 'Enfocado', active: 'Activo', disabled: 'Desactivado', loading: 'Cargando', error: 'Error' };
+const stateLabels: Record<string, string> = { normal: 'playground.states.normal', hover: 'playground.states.hover', focus: 'playground.states.focus', active: 'playground.states.active', disabled: 'playground.states.disabled', loading: 'playground.states.loading', error: 'playground.states.error' };
 const controls = computed(() => controlsFor(props.entry.id));
 const variantControls = computed(() => controls.value.filter(control => control.kind === 'select' && ['variant', 'tone', 'size'].includes(control.key)));
 const statesSupported = computed(() => variantControls.value.length > 0 || ['BaseButton', 'BaseTextField', 'BasePasswordField', 'BaseTextArea', 'BaseEmptyState', 'BaseNotification'].includes(props.entry.id));
@@ -100,8 +102,8 @@ async function selectTab(value: typeof tab.value) {
   if (value === 'accessibility') { await nextTick(); inspect(); }
 }
 async function copy(value: string) {
-  try { await navigator.clipboard.writeText(value); copied.value = 'Copiado'; }
-  catch { copied.value = 'No se pudo copiar'; }
+  try { await navigator.clipboard.writeText(value); copied.value = t('playground.copied'); }
+  catch { copied.value = t('playground.copyFailed'); }
 }
 watch(() => props.overrides, () => { copied.value = ''; if (tab.value === 'accessibility') void nextTick(inspect); }, { deep: true });
 let observer: MutationObserver | undefined;
@@ -118,60 +120,60 @@ onBeforeUnmount(() => { endDrag(); observer?.disconnect(); document.removeEventL
 <template>
   <div ref="root" class="playground" :class="{ 'playground--fullscreen': fallbackFull }">
     <div class="playground__toolbar">
-      <div class="playground__widths" aria-label="Ancho de la muestra">
-        <Button v-for="item in [{ label: 'Auto', width: null }, { label: 'Móvil 390', width: 390 }, { label: 'Tablet 768', width: 768 }, { label: 'Escritorio 1280', width: 1280 }]" :key="item.label" size="sm" :pressed="width === item.width" @click="setWidth(item.width)">{{ item.label }}</Button>
-        <label>Ancho <input :value="customWidth" type="number" min="280" max="1600" @change="inputWidth" /> px</label>
+      <div class="playground__widths" :aria-label="$t('playground.sampleWidth')">
+        <Button v-for="item in [{ label: $t('playground.auto'), width: null }, { label: $t('playground.mobile390'), width: 390 }, { label: $t('playground.tablet768'), width: 768 }, { label: $t('playground.desktop1280'), width: 1280 }]" :key="item.label" size="sm" :pressed="width === item.width" @click="setWidth(item.width)">{{ item.label }}</Button>
+        <label>{{ $t('playground.width') }} <input :value="customWidth" type="number" min="280" max="1600" @change="inputWidth" /> px</label>
       </div>
       <div class="playground__widths">
-        <Button size="sm" :pressed="bothThemes" @click="bothThemes = !bothThemes">Claro y oscuro</Button>
-        <Button size="sm" :aria-pressed="fullscreen" @click="toggleFullscreen">{{ fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa' }}</Button>
+        <Button size="sm" :pressed="bothThemes" @click="bothThemes = !bothThemes">{{ $t('playground.lightAndDark') }}</Button>
+        <Button size="sm" :aria-pressed="fullscreen" @click="toggleFullscreen">{{ fullscreen ? $t('playground.exitFullscreen') : $t('playground.fullscreen') }}</Button>
       </div>
     </div>
-    <div class="playground__tabs" role="tablist" aria-label="Herramientas de la muestra" @keydown="tabKey">
-      <button v-for="item in [{ id: 'preview', label: 'Vista previa' }, { id: 'code', label: 'Código' }, { id: 'events', label: 'Eventos' }, { id: 'accessibility', label: 'Accesibilidad' }] as const" :id="`playground-tab-${item.id}`" :key="item.id" type="button" role="tab" :aria-selected="tab === item.id" :aria-controls="`playground-panel-${item.id}`" :tabindex="tab === item.id ? 0 : -1" @click="selectTab(item.id)">{{ item.label }}</button>
+    <div class="playground__tabs" role="tablist" :aria-label="$t('playground.sampleTools')" @keydown="tabKey">
+      <button v-for="item in [{ id: 'preview', label: $t('playground.previewTab') }, { id: 'code', label: $t('playground.codeTab') }, { id: 'events', label: $t('playground.eventsTab') }, { id: 'accessibility', label: $t('playground.accessibilityTab') }] as const" :id="`playground-tab-${item.id}`" :key="item.id" type="button" role="tab" :aria-selected="tab === item.id" :aria-controls="`playground-panel-${item.id}`" :tabindex="tab === item.id ? 0 : -1" @click="selectTab(item.id)">{{ item.label }}</button>
     </div>
     <div id="playground-panel-preview" v-show="tab === 'preview' || tab === 'accessibility'" role="tabpanel" aria-labelledby="playground-tab-preview" class="playground__scroll">
       <div ref="canvas" class="playground__canvases" @click.capture="record" @input.capture="record" @change.capture="record" @focus.capture="record">
         <div class="playground__canvas-wrap" :style="{ width: width === null ? '100%' : `${width}px` }">
           <div class="rm-theme playground__pane" :data-theme="theme" :style="paneStyle(theme)">
-            <div v-if="bothThemes" class="playground__pane-label">{{ theme === 'dark' ? 'Oscuro' : 'Claro' }}</div>
+            <div v-if="bothThemes" class="playground__pane-label">{{ theme === 'dark' ? $t('playground.dark') : $t('playground.light') }}</div>
             <div class="detail-stage" :data-dots="appearance.dots"><Preview :entry="entry" :data-size="entry.size" :overrides="overrides" detail /></div>
           </div>
-          <div class="playground__grip" role="separator" tabindex="0" aria-label="Cambiar ancho de vista previa" aria-orientation="vertical" :aria-valuemin="280" :aria-valuemax="1600" :aria-valuenow="width ?? Math.round(canvas?.clientWidth ?? 768)" @pointerdown="drag" @keydown="resizeKey"><span></span></div>
+          <div class="playground__grip" role="separator" tabindex="0" :aria-label="$t('playground.resizePreview')" aria-orientation="vertical" :aria-valuemin="280" :aria-valuemax="1600" :aria-valuenow="width ?? Math.round(canvas?.clientWidth ?? 768)" @pointerdown="drag" @keydown="resizeKey"><span></span></div>
         </div>
         <div v-if="bothThemes" class="playground__canvas-wrap" :style="{ width: width === null ? '100%' : `${width}px` }">
           <div class="rm-theme playground__pane" :data-theme="theme === 'dark' ? 'light' : 'dark'" :style="paneStyle(theme === 'dark' ? 'light' : 'dark')">
-            <div class="playground__pane-label">{{ theme === 'dark' ? 'Claro' : 'Oscuro' }}</div>
+            <div class="playground__pane-label">{{ theme === 'dark' ? $t('playground.light') : $t('playground.dark') }}</div>
             <div class="detail-stage" :data-dots="appearance.dots"><Preview :entry="entry" :data-size="entry.size" :overrides="overrides" detail /></div>
           </div>
         </div>
       </div>
     </div>
     <section v-show="tab === 'accessibility'" id="playground-panel-accessibility" role="tabpanel" aria-labelledby="playground-tab-accessibility" class="playground__panel" aria-live="polite">
-      <h2>Revisión orientativa</h2><p>Elementos enfocables visibles: {{ report.focusable }}. Posiblemente sin nombre: {{ report.unlabeled }}. Imágenes sin atributo alt: {{ report.missingAlt }}.</p>
-      <p>No sustituye una auditoría: no comprueba contraste, orden de lectura, contenido teleportado ni el significado de las etiquetas.</p><Button size="sm" @click="inspect">Actualizar revisión</Button>
+      <h2>{{ $t('playground.accessibilityTitle') }}</h2><p>{{ $t('playground.accessibilityReport', report) }}</p>
+      <p>{{ $t('playground.accessibilityNote') }}</p><Button size="sm" @click="inspect">{{ $t('playground.refreshReview') }}</Button>
     </section>
     <section v-show="tab === 'code'" id="playground-panel-code" role="tabpanel" aria-labelledby="playground-tab-code" class="playground__panel">
-      <p v-if="!code.portable">Este componente pertenece a TikTools o es una propuesta; se muestran solo las propiedades de la muestra, no una importación portable.</p>
-      <template v-for="item in [{ label: 'Etiqueta', value: code.tag }, { label: 'Propiedades JSON', value: code.props }, { label: 'Tokens CSS', value: exportAppearanceCss(appearance, theme) }, { label: 'Componente Vue', value: code.vue }]" :key="item.label">
-        <div v-if="item.value" class="playground__code"><div><strong>{{ item.label }}</strong><Button size="sm" @click="copy(item.value)">Copiar</Button></div><pre>{{ item.value }}</pre></div>
+      <p v-if="!code.portable">{{ $t('playground.nonPortableNote') }}</p>
+      <template v-for="item in [{ label: $t('playground.tagLabel'), value: code.tag }, { label: $t('playground.jsonPropsLabel'), value: code.props }, { label: $t('playground.cssTokensLabel'), value: exportAppearanceCss(appearance, theme) }, { label: $t('playground.vueComponentLabel'), value: code.vue }]" :key="item.label">
+        <div v-if="item.value" class="playground__code"><div><strong>{{ item.label }}</strong><Button size="sm" @click="copy(item.value)">{{ $t('playground.copy') }}</Button></div><pre>{{ item.value }}</pre></div>
       </template><span role="status">{{ copied }}</span>
     </section>
-    <section v-show="tab === 'events'" id="playground-panel-events" role="tabpanel" aria-labelledby="playground-tab-events" class="playground__panel"><div class="playground__panel-heading"><h2>Eventos</h2><Button size="sm" @click="events = []">Borrar</Button></div><p>Últimos 100 eventos de la vista previa; no se registran valores.</p><ol><li v-for="(event, index) in events" :key="index">{{ event }}</li></ol></section>
-    <Disclosure v-if="statesSupported" v-model:open="statesOpen" class="playground__states" title="Estados y variantes">
+    <section v-show="tab === 'events'" id="playground-panel-events" role="tabpanel" aria-labelledby="playground-tab-events" class="playground__panel"><div class="playground__panel-heading"><h2>{{ $t('playground.eventsTitle') }}</h2><Button size="sm" @click="events = []">{{ $t('playground.clear') }}</Button></div><p>{{ $t('playground.eventsHint') }}</p><ol><li v-for="(event, index) in events" :key="index">{{ event }}</li></ol></section>
+    <Disclosure v-if="statesSupported" v-model:open="statesOpen" class="playground__states" :title="$t('playground.statesTitle')">
       <template v-if="statesOpen">
-      <p>Ejemplos independientes; los controles disponibles en Propiedades modifican la muestra principal.</p>
+      <p>{{ $t('playground.statesHint') }}</p>
       <div class="playground__state-grid">
         <template v-if="entry.id === 'BaseButton'">
-          <div v-for="state in ['normal', 'hover', 'focus', 'active', 'disabled', 'loading']" :key="state"><small>{{ stateLabels[state] }}</small><Button :class="`playground-force--${state}`" variant="primary" :disabled="state === 'disabled' || state === 'loading'" :aria-busy="state === 'loading' || undefined">{{ state === 'loading' ? 'Cargando…' : 'Crear proyecto' }}</Button></div>
-          <div><small>Texto largo</small><Button variant="primary">Crear un proyecto con nombre largo</Button></div>
+          <div v-for="state in ['normal', 'hover', 'focus', 'active', 'disabled', 'loading']" :key="state"><small>{{ $t(stateLabels[state]) }}</small><Button :class="`playground-force--${state}`" variant="primary" :disabled="state === 'disabled' || state === 'loading'" :aria-busy="state === 'loading' || undefined">{{ state === 'loading' ? $t('playground.loadingButton') : $t('playground.createProject') }}</Button></div>
+          <div><small>{{ $t('playground.longText') }}</small><Button variant="primary">Crear un proyecto con nombre largo</Button></div>
         </template>
         <template v-else-if="['BaseTextField', 'BasePasswordField', 'BaseTextArea'].includes(entry.id)">
-          <div v-for="state in ['normal', 'focus', 'disabled', 'error']" :key="state" :class="`playground-force--${state}`"><small>{{ stateLabels[state] }}</small><Preview :entry="entry" :overrides="{ ...overrides, disabled: state === 'disabled', invalid: state === 'error' }" detail /></div>
+          <div v-for="state in ['normal', 'focus', 'disabled', 'error']" :key="state" :class="`playground-force--${state}`"><small>{{ $t(stateLabels[state]) }}</small><Preview :entry="entry" :overrides="{ ...overrides, disabled: state === 'disabled', invalid: state === 'error' }" detail /></div>
         </template>
-        <template v-else-if="['BaseEmptyState', 'BaseNotification'].includes(entry.id)"><div><small>Normal</small><Preview :entry="entry" :overrides="overrides" detail /></div><div><small>{{ entry.id === 'BaseEmptyState' ? 'Texto largo' : 'Error' }}</small><Preview :entry="entry" :overrides="entry.id === 'BaseEmptyState' ? { title: 'Aún no hay proyectos disponibles en este espacio' } : { tone: 'error' }" detail /></div></template>
+        <template v-else-if="['BaseEmptyState', 'BaseNotification'].includes(entry.id)"><div><small>{{ $t('playground.normal') }}</small><Preview :entry="entry" :overrides="overrides" detail /></div><div><small>{{ entry.id === 'BaseEmptyState' ? $t('playground.longText') : $t('playground.states.error') }}</small><Preview :entry="entry" :overrides="entry.id === 'BaseEmptyState' ? { title: 'Aún no hay proyectos disponibles en este espacio' } : { tone: 'error' }" detail /></div></template>
       </div>
-      <template v-for="control in variantControls" :key="control.key"><h3>{{ control.label }}</h3><div class="playground__state-grid"><div v-for="option in control.options" :key="option.value"><small>{{ option.label }}</small><Preview :entry="entry" :overrides="{ ...overrides, [control.key]: option.value }" detail /></div></div></template>
+      <template v-for="control in variantControls" :key="control.key"><h3>{{ $t(control.label) }}</h3><div class="playground__state-grid"><div v-for="option in control.options" :key="option.value"><small>{{ $t(option.label) }}</small><Preview :entry="entry" :overrides="{ ...overrides, [control.key]: option.value }" detail /></div></div></template>
       </template>
     </Disclosure>
   </div>

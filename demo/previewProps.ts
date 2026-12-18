@@ -13,86 +13,86 @@ const text = (key: string, label: string, defaultValue: string): Control => ({ k
 const toggle = (key: string, label: string, defaultValue = false): Control => ({ key, label, kind: 'boolean', defaultValue });
 const number = (key: string, label: string, defaultValue: number, min: number, max: number): Control => ({ key, label, kind: 'number', defaultValue, min, max });
 const choice = (key: string, label: string, defaultValue: string, options: readonly { value: string; label: string }[]): Control => ({ key, label, kind: 'select', defaultValue, options });
-const disabled = () => toggle('disabled', 'Desactivado');
-const size = () => choice('size', 'Tamaño', 'md', [{ value: 'sm', label: 'Pequeño' }, { value: 'md', label: 'Mediano' }]);
-const placeholder = (value: string) => text('placeholder', 'Marcador (si está vacío)', value);
-const toneOptions = [{ value: 'info', label: 'Información' }, { value: 'ok', label: 'Éxito' }, { value: 'warning', label: 'Aviso' }, { value: 'error', label: 'Error' }];
-const statusOptions = [{ value: 'neutral', label: 'Neutro' }, { value: 'info', label: 'Información' }, { value: 'success', label: 'Éxito' }, { value: 'warning', label: 'Aviso' }, { value: 'error', label: 'Error' }];
-const title = (value: string) => text('title', 'Título', value);
-const description = (value: string) => text('description', 'Descripción', value);
-const fieldLabel = (value = 'Nombre') => text('fieldLabel', 'Etiqueta del campo', value);
-const schemaLayout = () => [disabled(), toggle('compact', 'Compacto'), toggle('switches', 'Usar interruptores'), fieldLabel()];
+const disabled = () => toggle('disabled', 'props.disabled');
+const size = () => choice('size', 'props.size', 'md', [{ value: 'sm', label: 'props.small' }, { value: 'md', label: 'props.medium' }]);
+const placeholder = (value: string) => text('placeholder', 'props.placeholder', value);
+const toneOptions = [{ value: 'info', label: 'props.info' }, { value: 'ok', label: 'props.ok' }, { value: 'warning', label: 'props.warning' }, { value: 'error', label: 'props.error' }];
+const statusOptions = [{ value: 'neutral', label: 'props.neutral' }, { value: 'info', label: 'props.info' }, { value: 'success', label: 'props.success' }, { value: 'warning', label: 'props.warning' }, { value: 'error', label: 'props.error' }];
+const title = (value: string) => text('title', 'props.title', value);
+const description = (value: string) => text('description', 'props.description', value);
+const fieldLabel = (value = 'Nombre') => text('fieldLabel', 'props.fieldLabel', value);
+const schemaLayout = () => [disabled(), toggle('compact', 'props.compact'), toggle('switches', 'props.switches'), fieldLabel()];
 
 const definitions: Record<string, () => Control[]> = {
-  Popover: () => [text('label', 'Etiqueta', 'Más información')],
-  Dropdown: () => [text('label', 'Etiqueta', 'Acciones')],
-  Drawer: () => [title('Detalles'), choice('side', 'Lado', 'right', [{ value: 'left', label: 'Izquierda' }, { value: 'right', label: 'Derecha' }])],
-  ToastProvider: () => [number('duration', 'Duración (ms)', 5000, 0, 30000)],
-  FormField: () => [text('label', 'Etiqueta', 'Nombre'), text('hint', 'Ayuda', 'Puedes cambiarlo después.'), text('error', 'Error', '')],
-  PasswordInput: () => [text('label', 'Etiqueta', 'Contraseña'), placeholder('Contraseña'), disabled()],
-  NumberInput: () => [text('label', 'Etiqueta', 'Cantidad'), number('min', 'Mínimo', 0, 0, 99), number('max', 'Máximo', 100, 1, 1000), number('step', 'Incremento', 1, 1, 10), disabled()],
-  Skeleton: () => [number('lines', 'Líneas', 3, 1, 10)],
-  Spinner: () => [text('label', 'Etiqueta', 'Cargando')],
-  Progress: () => [text('label', 'Etiqueta', 'Progreso'), number('value', 'Valor', 65, 0, 100), number('max', 'Máximo', 100, 1, 1000)],
-  Badge: () => [choice('tone', 'Tono', 'info', toneOptions)],
-  Pagination: () => [number('pages', 'Páginas', 5, 1, 100)],
-  Separator: () => [toggle('vertical', 'Vertical')],
-  CommandPalette: () => [text('label', 'Etiqueta', 'Buscar acción')],
-  Avatar: () => [text('name', 'Nombre', 'Ana García'), number('size', 'Tamaño', 36, 16, 160)],
-  AvatarGroup: () => [number('limit', 'Límite', 4, 0, 10)],
-  CopyButton: () => [text('text', 'Contenido', 'Proyecto Norte'), text('label', 'Etiqueta', 'Copiar')],
-  VirtualList: () => [number('height', 'Altura', 160, 80, 400), number('rowHeight', 'Altura de fila', 32, 24, 80)],
-  ColorPicker: () => [text('label', 'Etiqueta', 'Color')],
-  BaseButton: () => [choice('variant', 'Variante', 'primary', [{ value: 'primary', label: 'Principal' }, { value: 'default', label: 'Normal' }, { value: 'danger', label: 'Peligro' }, { value: 'ghost', label: 'Sin fondo' }]), size(), disabled(), toggle('block', 'Ancho completo')],
-  BaseAlert: () => [choice('tone', 'Tono', 'info', toneOptions), toggle('compact', 'Compacta')],
-  BaseNotification: () => [choice('tone', 'Tono', 'ok', toneOptions)],
+  Popover: () => [text('label', 'props.label', 'Más información')],
+  Dropdown: () => [text('label', 'props.label', 'Acciones')],
+  Drawer: () => [title('Detalles'), choice('side', 'props.side', 'right', [{ value: 'left', label: 'props.left' }, { value: 'right', label: 'props.right' }])],
+  ToastProvider: () => [number('duration', 'props.duration', 5000, 0, 30000)],
+  FormField: () => [text('label', 'props.label', 'Nombre'), text('hint', 'props.hint', 'Puedes cambiarlo después.'), text('error', 'props.error', '')],
+  PasswordInput: () => [text('label', 'props.label', 'Contraseña'), placeholder('Contraseña'), disabled()],
+  NumberInput: () => [text('label', 'props.label', 'Cantidad'), number('min', 'props.min', 0, 0, 99), number('max', 'props.max', 100, 1, 1000), number('step', 'props.step', 1, 1, 10), disabled()],
+  Skeleton: () => [number('lines', 'props.lines', 3, 1, 10)],
+  Spinner: () => [text('label', 'props.label', 'Cargando')],
+  Progress: () => [text('label', 'props.label', 'Progreso'), number('value', 'props.value', 65, 0, 100), number('max', 'props.max', 100, 1, 1000)],
+  Badge: () => [choice('tone', 'props.tone', 'info', toneOptions)],
+  Pagination: () => [number('pages', 'props.pages', 5, 1, 100)],
+  Separator: () => [toggle('vertical', 'props.vertical')],
+  CommandPalette: () => [text('label', 'props.label', 'Buscar acción')],
+  Avatar: () => [text('name', 'props.name', 'Ana García'), number('size', 'props.size', 36, 16, 160)],
+  AvatarGroup: () => [number('limit', 'props.limit', 4, 0, 10)],
+  CopyButton: () => [text('text', 'props.content', 'Proyecto Norte'), text('label', 'props.label', 'Copiar')],
+  VirtualList: () => [number('height', 'props.height', 160, 80, 400), number('rowHeight', 'props.rowHeight', 32, 24, 80)],
+  ColorPicker: () => [text('label', 'props.label', 'Color')],
+  BaseButton: () => [choice('variant', 'props.variant', 'primary', [{ value: 'primary', label: 'props.primary' }, { value: 'default', label: 'props.normal' }, { value: 'danger', label: 'props.danger' }, { value: 'ghost', label: 'props.ghost' }]), size(), disabled(), toggle('block', 'props.block')],
+  BaseAlert: () => [choice('tone', 'props.tone', 'info', toneOptions), toggle('compact', 'props.compact')],
+  BaseNotification: () => [choice('tone', 'props.tone', 'ok', toneOptions)],
   BaseEmptyState: () => [title('Aún no hay proyectos'), description('Todo comienza con una idea.')],
-  Card: () => [toggle('flush', 'Sin relleno')],
+  Card: () => [toggle('flush', 'props.flush')],
   SearchInput: () => [placeholder('Buscar proyectos'), disabled()],
-  BaseTextField: () => [placeholder('Escribe aquí…'), size(), disabled(), toggle('readonly', 'Solo lectura'), toggle('invalid', 'Inválido')],
-  BasePasswordField: () => [placeholder('Contraseña'), size(), disabled(), toggle('readonly', 'Solo lectura'), toggle('invalid', 'Inválido')],
-  BaseTextArea: () => [placeholder('Escribe una nota…'), number('rows', 'Filas', 3, 2, 12), toggle('monospace', 'Monoespaciado'), disabled(), toggle('readonly', 'Solo lectura'), toggle('invalid', 'Inválido')],
+  BaseTextField: () => [placeholder('Escribe aquí…'), size(), disabled(), toggle('readonly', 'props.readonly'), toggle('invalid', 'props.invalid')],
+  BasePasswordField: () => [placeholder('Contraseña'), size(), disabled(), toggle('readonly', 'props.readonly'), toggle('invalid', 'props.invalid')],
+  BaseTextArea: () => [placeholder('Escribe una nota…'), number('rows', 'props.rows', 3, 2, 12), toggle('monospace', 'props.monospace'), disabled(), toggle('readonly', 'props.readonly'), toggle('invalid', 'props.invalid')],
   BaseTagsInput: () => [placeholder('Añadir etiqueta'), disabled()],
-  BaseSearchSelect: () => [placeholder('Buscar opción'), disabled(), toggle('invalid', 'Inválido')],
+  BaseSearchSelect: () => [placeholder('Buscar opción'), disabled(), toggle('invalid', 'props.invalid')],
   BaseComboBox: () => [placeholder('Selecciona una opción'), size(), disabled()],
   BaseDateField: () => [size(), disabled()],
   BaseDateRange: () => [size(), disabled()],
   BaseSegmented: () => [size(), disabled()],
-  BaseSpinBox: () => [size(), disabled(), number('step', 'Incremento', 1, 1, 10)],
-  BaseSlider: () => [disabled(), number('step', 'Incremento', 1, 1, 10)],
-  BaseCheckbox: () => [disabled(), toggle('indeterminate', 'Indeterminado')],
+  BaseSpinBox: () => [size(), disabled(), number('step', 'props.step', 1, 1, 10)],
+  BaseSlider: () => [disabled(), number('step', 'props.step', 1, 1, 10)],
+  BaseCheckbox: () => [disabled(), toggle('indeterminate', 'props.indeterminate')],
   BaseSwitch: () => [disabled()],
   BaseRadio: () => [disabled()],
   BaseFileDrop: () => [disabled()],
   BaseFileUpload: () => [disabled()],
   BaseKeyValueEditor: () => [disabled()],
   BaseColorField: () => [disabled()],
-  BaseFormRow: () => [text('label', 'Etiqueta', 'Nombre'), text('hint', 'Ayuda', 'Puedes cambiarlo después.'), toggle('stacked', 'Apilado', true)],
-  BasePanel: () => [title('Panel de ejemplo'), text('subtitle', 'Subtítulo', 'Todo en un lugar'), toggle('flush', 'Sin relleno')],
+  BaseFormRow: () => [text('label', 'props.label', 'Nombre'), text('hint', 'props.hint', 'Puedes cambiarlo después.'), toggle('stacked', 'props.stacked', true)],
+  BasePanel: () => [title('Panel de ejemplo'), text('subtitle', 'props.subtitle', 'Todo en un lugar'), toggle('flush', 'props.flush')],
   BaseSection: () => [title('Preferencias'), description('Configura los detalles.')],
   BaseGroupBox: () => [title('Preferencias'), description('Ajusta tu espacio de trabajo.')],
-  Disclosure: () => [title('Más información'), toggle('dense', 'Compacto'), disabled()],
-  Landscape: () => [choice('palette', 'Paleta', 'mountain', [{ value: 'mountain', label: 'Amanecer' }, { value: 'sunset', label: 'Atardecer' }, { value: 'forest', label: 'Bosque' }]), text('label', 'Texto alternativo', 'Montañas al amanecer')],
-  SettingsRow: () => [text('label', 'Etiqueta', 'Notificaciones'), description('Recibe novedades importantes.')],
+  Disclosure: () => [title('Más información'), toggle('dense', 'props.compact'), disabled()],
+  Landscape: () => [choice('palette', 'props.palette', 'mountain', [{ value: 'mountain', label: 'props.mountain' }, { value: 'sunset', label: 'props.sunset' }, { value: 'forest', label: 'props.forest' }]), text('label', 'props.altText', 'Montañas al amanecer')],
+  SettingsRow: () => [text('label', 'props.label', 'Notificaciones'), description('Recibe novedades importantes.')],
   SettingsDisclosure: () => [title('Opciones avanzadas')],
-  BaseDialog: () => [title('Un momento para decidir'), toggle('closable', 'Cierre con X o Escape', true)],
-  BaseConfirmDialog: () => [title('Confirmar acción'), text('message', 'Mensaje', '¿Quieres continuar con esta acción?'), text('confirmLabel', 'Confirmar', 'Confirmar'), toggle('danger', 'Acción peligrosa')],
+  BaseDialog: () => [title('Un momento para decidir'), toggle('closable', 'props.closable', true)],
+  BaseConfirmDialog: () => [title('Confirmar acción'), text('message', 'props.message', '¿Quieres continuar con esta acción?'), text('confirmLabel', 'props.confirm', 'Confirmar'), toggle('danger', 'props.dangerAction')],
   BaseImportDialog: () => [title('Importar elementos')],
   BaseFloatingPanel: () => [title('Panel flotante')],
-  BaseStatus: () => [text('label', 'Etiqueta', 'Conectado'), choice('tone', 'Tono', 'success', statusOptions)],
-  BaseStatusAction: () => [text('label', 'Etiqueta', 'Conexión lista'), text('actionLabel', 'Acción', 'Ver detalles'), choice('tone', 'Tono', 'info', statusOptions), disabled()],
+  BaseStatus: () => [text('label', 'props.label', 'Conectado'), choice('tone', 'props.tone', 'success', statusOptions)],
+  BaseStatusAction: () => [text('label', 'props.label', 'Conexión lista'), text('actionLabel', 'props.action', 'Ver detalles'), choice('tone', 'props.tone', 'info', statusOptions), disabled()],
   BaseSchemaForm: schemaLayout,
   SchemaFieldRows: schemaLayout,
   SchemaFieldControl: () => [fieldLabel(), disabled()],
   SchemaOptionControl: () => [fieldLabel('Visibilidad'), disabled()],
   SchemaMediaControl: () => [fieldLabel('Archivo'), placeholder('Ruta del archivo'), disabled()],
   SchemaTextControl: () => [fieldLabel('Mensaje'), placeholder('Nombre del proyecto'), disabled()],
-  BaseJsonEditor: () => [number('rows', 'Filas', 9, 2, 12)],
+  BaseJsonEditor: () => [number('rows', 'props.rows', 9, 2, 12)],
 };
 
 export function controlsFor(id: string): readonly Control[] {
   const controls = id === 'BaseIcon' || id.startsWith('Icon')
-    ? [number('size', 'Tamaño', 52, 12, 96)]
+    ? [number('size', 'props.size', 52, 12, 96)]
     : Object.hasOwn(definitions, id) ? definitions[id]() : [];
   return controls.map(control => ({ ...control, options: control.options?.map(option => ({ ...option })) }));
 }
