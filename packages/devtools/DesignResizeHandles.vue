@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, shallowRef, watch } from 'vue';
 import { useDesignAdapter } from './adapter';
-import type { DesignTarget } from './selection.ts';
-import type { useDesignHistory } from './use-design-history.ts';
+import type { DesignTarget } from './selection';
+import type { useDesignHistory } from './use-design-history';
 
 type BeginResize = ReturnType<typeof useDesignHistory>['beginResize'];
 type Axis = 'width' | 'height' | 'both';

@@ -5,8 +5,8 @@ import { useMediaQuery } from './media-query';
 import DesignEditor from './DesignEditor.vue';
 import DesignFinder from './DesignFinder.vue';
 import DesignResizeHandles from './DesignResizeHandles.vue';
-import { designTargets, type DesignTarget } from './selection.ts';
-import { useDesignHistory } from './use-design-history.ts';
+import { designTargets, type DesignTarget } from './selection';
+import { useDesignHistory } from './use-design-history';
 
 const { t, route, fields, components } = useDesignAdapter();
 const { BaseButton, BaseIconButton, IconArrowUpRight, IconChevronRight, IconClose, IconColumns, IconGrip, IconInspect, IconRedo, IconRefresh, IconRows, IconSliders, IconTree, IconUndo } = components;

@@ -1,3 +1,13 @@
 export { default as DesignDevtools } from './DesignDevtools.vue';
+export { default as DesignChanges } from './DesignChanges.vue';
+export { default as DesignEditor } from './DesignEditor.vue';
+export { default as DesignFinder } from './DesignFinder.vue';
+export { default as DesignPropsEditor } from './DesignPropsEditor.vue';
+export { default as DesignResizeHandles } from './DesignResizeHandles.vue';
+export { default as DesignStyles } from './DesignStyles.vue';
+export { default as DesignValueEditor } from './DesignValueEditor.vue';
 export { designAdapterKey, type DesignAdapter } from './adapter';
-export { designFields, useDesignProps, type DesignField } from './design-props';
+export { designFields, useDesignProps, type DesignField, type DesignValue } from './design-props';
+export * from './design-properties';
+export * from './selection';
+export * from './use-design-history';

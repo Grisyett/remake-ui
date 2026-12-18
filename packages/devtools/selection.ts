@@ -17,9 +17,14 @@ function ownerOf(element: HTMLElement): ComponentInternalInstance | null {
 function component(owner: ComponentInternalInstance, element: HTMLElement, fields: FieldLookup): DesignTarget | undefined {
   const file = owner.type.__file?.replaceAll('\\', '/').replace(/^.*\/src\/web\//, 'src/web/');
   const root = owner.vnode.el;
-  if (!file || !(root instanceof HTMLElement) || !root.contains(element)) return;
-  const label = file.split('/').pop()?.replace(/\.vue$/, '') ?? file;
-  return { element: root, label, file, uid: owner.uid, fields: fields(owner) };
+  if (!(root instanceof HTMLElement) || !root.contains(element)) return;
+  const editable = fields(owner);
+  const name = '__name' in owner.type && typeof owner.type.__name === 'string'
+    ? owner.type.__name
+    : owner.type.name;
+  if (!file && (!name || !editable.length)) return;
+  const label = file ? (file.split('/').pop()?.replace(/\.vue$/, '') ?? file) : (name ?? root.localName);
+  return { element: root, label, file, uid: owner.uid, fields: editable };
 }
 
 export function designTargets(element: HTMLElement, fields: FieldLookup = designFields): DesignTarget[] {

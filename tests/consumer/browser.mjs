@@ -110,6 +110,27 @@ try {
   assert.equal(await paste('.base-import-dialog', 'import contents'), false);
   assert.equal(await page.getByTestId('import-result').textContent(), 'import contents');
   assert.equal(await page.getByTestId('import-count').textContent(), '4');
+  await importDialog.locator('.base-dialog__header').getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('button', { name: 'Load inspector' }).click();
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  const inspector = page.getByRole('region', { name: 'Design inspector' });
+  assert.equal(await inspector.count(), 1);
+  await inspector.getByRole('button', { name: 'Inspect component' }).click();
+  await page.getByTestId('inspect-target').click();
+  const title = inspector.getByRole('textbox', { name: 'Title' });
+  await title.fill('Preview title');
+  assert.equal(await page.getByTestId('inspect-target').textContent(), 'Preview title');
+  await inspector.getByRole('button', { name: 'Close', exact: true }).click();
+  assert.equal(await inspector.count(), 0);
+  assert.equal(await page.getByTestId('inspect-target').textContent(), 'Original title');
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await inspector.getByRole('button', { name: 'Inspect component' }).click();
+  const libraryTarget = page.getByTestId('library-inspect-target');
+  await libraryTarget.click();
+  await inspector.getByRole('combobox', { name: 'Variant' }).selectOption('danger');
+  assert.match(await libraryTarget.getAttribute('class'), /base-button--danger/);
+  await inspector.getByRole('button', { name: 'Close', exact: true }).click();
+  assert.match(await libraryTarget.getAttribute('class'), /base-button--primary/);
   assert.deepEqual(errors, []);
   console.log('Packaged Chromium interaction smoke passed.');
 } finally {

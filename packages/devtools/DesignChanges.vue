@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useDesignAdapter } from './adapter';
 import type { DesignField, DesignValue } from './design-props';
-import type { DesignTarget } from './selection.ts';
+import type { DesignTarget } from './selection';
 
 const props = defineProps<{ target: DesignTarget; draft?: Map<DesignField | string, DesignValue> }>();
 defineEmits<{ remove: [key: DesignField | string] }>();

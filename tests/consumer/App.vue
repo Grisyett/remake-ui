@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { provide, ref } from 'vue';
+import { defineAsyncComponent, provide, ref } from 'vue';
 import { ColorField, FormRow } from '@remakelive/ui';
 import { Dialog, Disclosure, FileDrop, ImportDialog, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
 import { IconClose } from '@remakelive/ui/icons';
@@ -18,6 +18,8 @@ const importTab = ref('manual');
 const imported = ref('');
 const importCount = ref(0);
 const color = ref('#123456');
+const showInspector = ref(false);
+const InspectorHost = defineAsyncComponent(() => import('./InspectorHost.vue'));
 
 function onImported(text: string): void {
   imported.value = text;
@@ -59,6 +61,8 @@ const pasted = ref('');
     <button type="button" @click="dialog = true">Open dialog</button>
     <button type="button" @click="importOpen = true">Open import</button>
     <button type="button" @click="locale = 'es'">Spanish</button>
+    <button type="button" @click="showInspector = !showInspector">Load inspector</button>
+    <InspectorHost v-if="showInspector" />
     <Dialog v-model:open="dialog" title="Example dialog">
       <Tabs v-model="tab" :tabs="tabs" label="Example tabs">
         <p>{{ tab }}</p>

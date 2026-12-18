@@ -5,8 +5,8 @@ import type { DesignField, DesignValue } from './design-props';
 import DesignChanges from './DesignChanges.vue';
 import DesignPropsEditor from './DesignPropsEditor.vue';
 import DesignStyles from './DesignStyles.vue';
-import { propertyGroups, type PropertyGroup } from './design-properties.ts';
-import type { DesignTarget } from './selection.ts';
+import { propertyGroups, type PropertyGroup } from './design-properties';
+import type { DesignTarget } from './selection';
 
 const props = defineProps<{ target: DesignTarget; draft?: Map<DesignField | string, DesignValue> }>();
 defineEmits<{ edit: [key: DesignField | string, value?: DesignValue] }>();

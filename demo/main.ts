@@ -1,7 +1,7 @@
 import { createApp } from 'vue';
 import { i18n, localizedText } from '@/shared/i18n/i18n.ts';
 import { activateLocale, initialLocale } from './locale';
-import { presentationKey, type PresentationAdapter } from '../src';
+import { presentationKey } from '../src';
 import { uiLocaleKey } from '../src/advanced';
 import App from './App.vue';
 import '../src/styles.css';
@@ -9,7 +9,7 @@ import '../src/advanced.css';
 import './catalog-kit/styles/tokens.css';
 import './catalog-kit/styles/base.css';
 import './catalog-kit/styles/motion.css';
-import './catalog-kit/styles/devtools.css';
+import '../packages/devtools/devtools.css';
 import './demo.css';
 
 import.meta.glob('./catalog-kit/shared/ui/**/*.css', { eager: true });
@@ -22,5 +22,5 @@ app.provide(uiLocaleKey, {
   localizedText,
 });
 const { useDesignProps } = await import('../packages/devtools/design-props');
-app.provide(presentationKey, ((props, controls, visible) => useDesignProps(props, controls as never, visible)) as PresentationAdapter);
+app.provide(presentationKey, useDesignProps);
 app.mount('#app');
