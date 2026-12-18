@@ -124,7 +124,7 @@ onBeforeUnmount(() => { resizeObserver?.disconnect(); mutationObserver?.disconne
         <button v-for="tab in editorTabs" :id="`${panelId}-${tab.id}`" :key="tab.id" type="button" role="tab" :tabindex="editorTab === tab.id ? 0 : -1" :aria-selected="editorTab === tab.id" :aria-controls="panelId" @click="editorTab = tab.id">{{ tab.label }}</button>
       </div>
       <component
-        :is="entry.component" storage-key="remake-ui-gallery-editor" sidebar-resize-label="Redimensionar archivos" inspector-resize-label="Redimensionar propiedades"
+        :is="entry.component" storage-key="remake-ui-gallery-editor" storage-prefix="tiktools.editor-workspace" sidebar-resize-label="Redimensionar archivos" inspector-resize-label="Redimensionar propiedades"
         :initial-left-width="180" :initial-right-width="280"
         :sidebar-open="!compactEditor || editorTab === 'files'" :center-open="!compactEditor || editorTab === 'canvas'" :inspector-open="!compactEditor || editorTab === 'properties'"
         :id="compactEditor ? panelId : undefined" :role="compactEditor ? 'tabpanel' : undefined" :aria-labelledby="compactEditor ? `${panelId}-${editorTab}` : undefined"

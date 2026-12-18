@@ -1,5 +1,1 @@
-<template>
-  <div class="base-form-grid">
-    <slot />
-  </div>
-</template>
+<script lang="ts">export { default } from '../../../../../src/primitives/FormGrid.vue';</script>

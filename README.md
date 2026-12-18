@@ -4,13 +4,14 @@ Remake UI is a Vue 3 component library extracted from TikTools. It provides acce
 
 ## Install
 
-The current development prerelease is available from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.0); it is not yet published to the npm registry.
+The first development prerelease is available from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.0); it is not yet published to the npm registry.
 
 ```sh
 npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.0/remakelive-ui-0.1.0-dev.0.tgz
 ```
 
 The release tarball's SHA-256 is `a8cc13e6f314b97ab0fbc3fa6b59abaea98e9ed54ec6d7da1aa668c3ebdf5da3`. Vue `^3.5.0` is a peer dependency.
+The installation example pins the first preview. For the new primitives, use the [GitHub Releases page](https://github.com/RemakeLive/remake-ui/releases) to select 0.1.0-dev.1 or later, or build from source.
 
 ## Usage
 
@@ -37,6 +38,30 @@ const query = ref('');
 ```
 
 The public package exports components such as `Button`, `Disclosure`, `Landscape`, `Dropdown`, `Drawer`, `DataTable`, and `ColorPicker`. Recipes and tokens can also be imported separately as `@remakelive/ui/recipes.css` and `@remakelive/ui/tokens.css`.
+
+The `0.1.0-dev.1` library also exports `CollectionToolbar`, `ColorField`,
+`CompactSelect`, `DateField`, `DateRange`, `EditorWorkspace`, `FormGrid`,
+`FormRow`, `GroupBox`, `List`, `SettingsRow`, `Splitter`, `Toolbar`, and
+`Section`. Their styles are included in `styles.css`, or can be imported as
+`@remakelive/ui/primitives.css`; field styles are also available separately as
+`@remakelive/ui/fields.css`. `EditorWorkspace` accepts `storageKey` and an
+optional `storagePrefix` (default `remake.editor-workspace`) for saved widths.
+
+```vue
+<script setup>
+import { ref } from 'vue';
+import { DateRange } from '@remakelive/ui';
+import '@remakelive/ui/styles.css';
+const start = ref('');
+const end = ref('');
+</script>
+
+<template>
+  <div class="rm-theme">
+    <DateRange v-model:start="start" v-model:end="end" from-label="Start" to-label="End" />
+  </div>
+</template>
+```
 
 ## Gallery and constructor
 

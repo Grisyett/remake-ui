@@ -132,6 +132,41 @@ test('portable field examples compile with accessible controls', () => {
   }
 });
 
+test('portable layout and form primitive examples compile with public imports', () => {
+  const examples = {
+    CollectionToolbar: 'CollectionToolbar', BaseColorField: 'ColorField', BaseCompactSelect: 'CompactSelect',
+    BaseDateField: 'DateField', BaseDateRange: 'DateRange', EditorWorkspace: 'EditorWorkspace',
+    BaseFormGrid: 'FormGrid', BaseFormRow: 'FormRow', BaseGroupBox: 'GroupBox', BaseList: 'List',
+    SettingsRow: 'SettingsRow', BaseSplitter: 'Splitter', BaseToolbar: 'Toolbar', BaseSection: 'Section',
+  };
+  for (const [id, name] of Object.entries(examples)) {
+    const example = exampleCode(id, {});
+    expect(example.portable).toBe(true);
+    expect(example.vue).toContain(`import { ${name} } from '@remakelive/ui';`);
+    const { descriptor, errors } = parse(example.vue, { filename: `${id}.vue` });
+    expect(errors).toEqual([]);
+    compileScript(descriptor, { id });
+    expect(compileTemplate({ source: descriptor.template?.content ?? '', filename: `${id}.vue`, id }).errors).toEqual([]);
+  }
+  const dateRange = exampleCode('BaseDateRange', {}).vue;
+  expect(dateRange).toContain('v-model:start="start" v-model:end="end"');
+  expect(dateRange).toContain("const start = ref('');\nconst end = ref('');");
+  const list = exampleCode('BaseList', {}).vue;
+  expect(list).toContain(':items="items" :item-key="itemKey" aria-label="Projects"');
+  expect(list).toContain('const itemKey = (item: string) => item;');
+  const workspace = exampleCode('EditorWorkspace', {}).vue;
+  for (const name of ['sidebar', 'canvas', 'inspector']) expect(workspace).toContain(`#${name}`);
+});
+
+test('form row examples keep exactly one stacked attribute with overrides', () => {
+  const defaultTag = exampleCode('BaseFormRow', {}).tag;
+  expect(defaultTag.match(/:?stacked=/g)).toHaveLength(1);
+  expect(defaultTag).toContain(':stacked="true"');
+  const unstackedTag = exampleCode('BaseFormRow', { stacked: false }).tag;
+  expect(unstackedTag.match(/:?stacked=/g)).toHaveLength(1);
+  expect(unstackedTag).toContain(':stacked="false"');
+});
+
 test('builder exports typed field models and preserves legacy layouts', () => {
   const ids = ['BaseTextField', 'BaseTextArea', 'BaseSwitch', 'BaseCheckbox', 'BaseSlider'] as const;
   const layout = { columns: 2, gap: 8, blocks: ids.map(id => newBlock(id)) };

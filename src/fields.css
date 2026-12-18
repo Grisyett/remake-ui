@@ -1,4 +1,3 @@
-/* src/web/shared/ui/text-field/BaseTextField.vue. */
 .base-text-field {
   display: inline-flex;
   align-items: center;
@@ -88,7 +87,6 @@
 }
 
 
-/* src/web/shared/ui/text-area/BaseTextArea.vue. */
 .base-text-area {
   display: flex;
   flex-direction: column;
@@ -150,7 +148,6 @@
 }
 
 
-/* src/web/shared/ui/checkbox/BaseCheckbox.vue. */
 .base-checkbox {
   display: inline-flex;
   align-items: center;
@@ -224,7 +221,6 @@
 }
 
 
-/* src/web/shared/ui/switch/BaseSwitch.vue. */
 .base-switch { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--control-height-sm); cursor: pointer; color: var(--color-text); }
 .base-switch__input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .base-switch__track { display: inline-flex; align-items: center; flex: none; width: 32px; height: 18px; padding: 2px; border: var(--border-width) solid var(--color-border-strong); border-radius: 999px; background: var(--color-bg-field); }
@@ -236,7 +232,6 @@
 @media (prefers-reduced-motion: reduce) { .base-switch__thumb { transition: none; } }
 
 
-/* src/web/shared/ui/radio/BaseRadio.vue. */
 .base-radio {
   display: inline-flex;
   align-items: center;
@@ -293,7 +288,6 @@
 }
 
 
-/* src/web/shared/ui/slider/BaseSlider.vue. */
 .base-slider {
   --slider-track: var(--color-bg-field);
   --slider-progress: var(--color-accent);
@@ -366,7 +360,6 @@
   background: var(--slider-thumb);
 }
 
-/* src/web/shared/ui/combo-box/BaseComboBox.vue. */
 .base-combo-box {
   display: inline-flex;
   min-width: 0;
@@ -510,4 +503,3 @@
   color: var(--color-text-disabled);
   cursor: default;
 }
-

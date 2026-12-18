@@ -1,4 +1,3 @@
-/* src/web/shared/ui/combo-box/BaseCompactSelect.vue. */
 .compact-select {
   position: relative;
   display: inline-flex;
@@ -26,4 +25,3 @@
   cursor: pointer;
 }
 .compact-select:focus-within { outline: 2px solid var(--vp-c-brand-1, var(--color-border-focus, currentColor)); outline-offset: 2px; }
-

@@ -12,6 +12,7 @@ const props = withDefaults(
   defineProps<{
     options: readonly SelectOption<T>[];
     placeholder?: string;
+    popupClass?: string;
     size?: ControlSize;
     disabled?: boolean;
   }>(),
@@ -181,6 +182,7 @@ defineExpose({ focus: () => trigger.value?.focus() });
         :id="`${id}-listbox`"
         ref="listbox"
         class="base-combo-box__listbox"
+        :class="popupClass"
         role="listbox"
         tabindex="-1"
         :style="{ ...style, ...popupVariables }"
