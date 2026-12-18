@@ -4,14 +4,14 @@ Remake UI is a Vue 3 component library extracted from TikTools. It provides acce
 
 ## Install
 
-The first development prerelease is available from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.0); it is not yet published to the npm registry.
+The previous development prerelease is available from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.1); it is not yet published to the npm registry.
 
 ```sh
-npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.0/remakelive-ui-0.1.0-dev.0.tgz
+npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.1/remakelive-ui-0.1.0-dev.1.tgz
 ```
 
-The release tarball's SHA-256 is `a8cc13e6f314b97ab0fbc3fa6b59abaea98e9ed54ec6d7da1aa668c3ebdf5da3`. Vue `^3.5.0` is a peer dependency.
-The installation example pins the first preview. For the new primitives, use the [GitHub Releases page](https://github.com/RemakeLive/remake-ui/releases) to select 0.1.0-dev.1 or later, or build from source.
+The release tarball's SHA-256 is `53188cc1b0d61a3c995be91d009b9981a2e24f3baaeaed358587da8364f94e7d`. Vue `^3.5.0` is a peer dependency.
+The advanced and icons entrypoints require 0.1.0-dev.2 or a source build.
 
 ## Usage
 
@@ -67,7 +67,7 @@ const end = ref('');
 
 Explore the [gallery](https://remakelive.github.io/remake-ui/) or open the [visual builder](https://remakelive.github.io/remake-ui/#/builder).
 
-Run `bun install` and `bun run dev` to explore the gallery locally. No TikTools checkout is required. The private gallery compatibility kit is adapted from MIT-licensed TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`; see [its attribution](demo/catalog-kit/README.md). Compatibility previews are not bundled into the public UI library.
+Run `bun install` and `bun run dev` to explore the gallery locally. No TikTools checkout is required. The private gallery compatibility kit and advanced components are adapted from MIT-licensed TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`; see [its attribution](demo/catalog-kit/README.md). The remaining compatibility previews are not bundled into the public UI library.
 
 To reproduce the GitHub Pages build, run:
 
@@ -77,11 +77,31 @@ bun run build:demo --base=/remake-ui/
 
 The base path applies only to the Pages build, not the library or local development.
 
+## Advanced components and icons
+
+The source tree provides advanced, app-compatible components separately from
+the root primitives. Import their styles explicitly:
+
+```ts
+import { Dialog, Tabs, SchemaForm } from '@remakelive/ui/advanced';
+import { IconClose } from '@remakelive/ui/icons';
+import '@remakelive/ui/styles.css';
+import '@remakelive/ui/advanced.css';
+```
+
+These entrypoints require 0.1.0-dev.2 or a source build;
+the install example above predates them. Advanced components use English by
+default. Hosts can provide `uiLocaleKey` with a reactive locale, translation and
+number-formatting functions, and a localized-text resolver. `SchemaForm` accepts
+an `openMediaPicker` callback; hosts handle file selection and map application
+specific schema hints and options to the generic `custom-search` field.
+File-drop paste is scoped to the drop zone or its enclosing import dialog.
+
 Open the builder in the gallery to edit the travel card or start with a blank canvas from project options. Insert blocks, rearrange them by drag and drop or with `Alt` + arrow keys in Layers, and edit the selected block or canvas. Preview mode enables interaction without editing controls. Save stores a design locally; an unsaved draft is retained while navigating within the current session. Export produces validated JSON or a Vue component with the current appearance tokens. Imported JSON cannot execute HTML.
 
 The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check. Examples still provided by TikTools are not portable.
 
-`packages/tokens`, `packages/icons`, `packages/themes` and `packages/devtools` are private source packages used by this repository; they are not separate published npm packages. The development inspector needs an adapter for UI controls, translations, routes and property lookup; the gallery provides one.
+`packages/tokens`, `packages/icons`, `packages/themes` and `packages/devtools` are private source packages used by this repository; they are not separate published npm packages. Icons are also exported from the UI package's `/icons` entrypoint. The development inspector needs an adapter for UI controls, translations, routes and property lookup; the gallery provides one.
 
 ## Development
 
@@ -92,6 +112,11 @@ bun run build
 ```
 
 `bun run build` builds the standalone library and TypeScript declarations. `bun run build:demo` builds the standalone gallery separately.
+The `tests/consumer` fixture can be copied to a clean directory and installed
+with a packed UI tarball (`npm install /path/to/remakelive-ui.tgz`). Run
+`npm run typecheck` and `npm run verify` there; start
+`npm run dev -- --port 4399 --strictPort` and run `npm run browser` for the
+Chromium interaction smoke.
 
 ## License
 

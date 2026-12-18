@@ -2,6 +2,7 @@ import { defineAsyncComponent, type Component } from 'vue';
 import { Alert, Button, Card, Checkbox, ComboBox, EmptyState, JsonEditor, NavigationList, Notification, Radio, SearchInput, Slider, Switch, TextArea, TextField } from '../src';
 import LanguagePicker from './examples/LanguagePicker.vue';
 import * as library from '../src';
+import * as advanced from '../src/advanced';
 import { libraryExamples } from './libraryExamples';
 
 const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue', '!@catalog-ui/disclosure/BaseDisclosure.vue', '../packages/icons/**/*.vue']);
@@ -32,6 +33,47 @@ const migrated: Record<string, Component> = {
   BaseSplitter: library.Splitter,
   BaseToolbar: library.Toolbar,
   BaseSection: library.Section,
+  BaseBackButton: advanced.BackButton,
+  BaseIconButton: advanced.IconButton,
+  BaseDateText: advanced.DateText,
+  BaseConfirmDialog: advanced.ConfirmDialog,
+  BaseDialog: advanced.Dialog,
+  DialogRefreshBar: advanced.DialogRefreshBar,
+  EditorDocumentBar: advanced.EditorDocumentBar,
+  EditorHistoryControls: advanced.EditorHistoryControls,
+  BaseFileDrop: advanced.FileDrop,
+  BaseFileUpload: advanced.FileUpload,
+  BaseFloatingPanel: advanced.FloatingPanel,
+  BaseImportDialog: advanced.ImportDialog,
+  BaseJsonDiff: advanced.JsonDiff,
+  BaseJsonView: advanced.JsonView,
+  JsonDiffRows: advanced.JsonDiffRows,
+  JsonTreeView: advanced.JsonTreeView,
+  BaseKeyValueEditor: advanced.KeyValueEditor,
+  MasterDetailLayout: advanced.MasterDetailLayout,
+  BaseMarkdown: advanced.Markdown,
+  MarkdownSpan: advanced.MarkdownSpan,
+  BaseContextMenu: advanced.ContextMenu,
+  BaseIconSelect: advanced.IconSelect,
+  BaseMenu: advanced.Menu,
+  BaseMenuBar: advanced.MenuBar,
+  MenuList: advanced.MenuList,
+  BasePanel: advanced.Panel,
+  BaseSchemaForm: advanced.SchemaForm,
+  SchemaFieldControl: advanced.SchemaFieldControl,
+  SchemaFieldRows: advanced.SchemaFieldRows,
+  SchemaMediaControl: advanced.SchemaMediaControl,
+  SchemaOptionControl: advanced.SchemaOptionControl,
+  SchemaTextControl: advanced.SchemaTextControl,
+  BaseSearchSelect: advanced.SearchSelect,
+  BaseSegmented: advanced.Segmented,
+  SettingsDisclosure: advanced.SettingsDisclosure,
+  BaseSpinBox: advanced.SpinBox,
+  BaseStatus: advanced.Status,
+  BaseTable: advanced.Table,
+  BaseTabs: advanced.Tabs,
+  BaseTagsInput: advanced.TagsInput,
+  BasePasswordField: advanced.PasswordField,
 };
 
 export const categories = [
@@ -123,7 +165,7 @@ export const entries: CatalogEntry[] = Object.entries(modules).map(([path, loade
     component: id === 'LanguageSwitcher' ? LanguagePicker : migrated[id] ?? defineAsyncComponent(loader as () => Promise<{ default: Component }>),
   };
 });
-entries.push({ id: 'v-tooltip', label: labels['v-tooltip'], labelKey: 'catalog.components.v-tooltip', category: 'overlays', source: 'TikTools', size: 'normal' });
+entries.push({ id: 'v-tooltip', label: labels['v-tooltip'], labelKey: 'catalog.components.v-tooltip', category: 'overlays', source: 'Remake UI', size: 'normal' });
 entries.push(
   { id: 'Card', label: 'Tarjeta', labelKey: 'catalog.components.Card', category: 'layout', source: 'Remake UI', size: 'normal', component: Card },
   { id: 'SearchInput', label: 'Búsqueda', labelKey: 'catalog.components.SearchInput', category: 'inputs', source: 'Remake UI', size: 'normal', component: SearchInput },

@@ -1,5 +1,1 @@
-export interface SchemaSuggestion {
-  value: string;
-  label: string;
-  detail?: string;
-}
+export * from '../../../../../../src/advanced/ui/schema-form/lib/schema-suggestion';

@@ -29,9 +29,13 @@ export default defineConfig(({ mode }) => ({
   },
   build: mode === 'demo' ? { outDir: 'dist-demo' } : {
     lib: {
-      entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+      entry: {
+        index: resolve(root, 'src/index.ts'),
+        advanced: resolve(root, 'src/advanced/index.ts'),
+        icons: resolve(root, 'packages/icons/index.ts'),
+      },
       formats: ['es'],
-      fileName: 'index',
+      fileName: (_format, name) => `${name}.js`,
     },
     rollupOptions: { external: ['vue'] },
   },

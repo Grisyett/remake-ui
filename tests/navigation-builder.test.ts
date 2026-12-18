@@ -114,7 +114,7 @@ test('local icon examples use the icon package', () => {
     const example = exampleCode(id, { size: 24 });
     expect(example.portable).toBe(true);
     expect(example.vue).toContain('<div class="rm-theme">');
-    expect(example.vue).toContain(`@remakelive/icons/${id}`);
+    expect(example.vue).toContain(`import { ${id} } from '@remakelive/ui/icons';`);
     const parsed = parse(example.vue, { filename: `${id}.vue` });
     expect(parsed.errors).toEqual([]);
     expect(compileTemplate({ source: parsed.descriptor.template?.content ?? '', filename: `${id}.vue`, id }).errors).toEqual([]);
