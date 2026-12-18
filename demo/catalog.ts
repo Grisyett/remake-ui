@@ -1,0 +1,105 @@
+import { defineAsyncComponent, type Component } from 'vue';
+import { Alert, Button, EmptyState, JsonEditor, Notification } from '../src';
+import LanguagePicker from './examples/LanguagePicker.vue';
+
+const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue']);
+const migrated: Record<string, Component> = {
+  BaseButton: Button,
+  BaseAlert: Alert,
+  BaseEmptyState: EmptyState,
+  BaseNotification: Notification,
+  BaseJsonEditor: JsonEditor,
+};
+
+export const categories = [
+  { id: 'actions', label: 'Acciones', icon: '↗' },
+  { id: 'inputs', label: 'Controles', icon: '◉' },
+  { id: 'feedback', label: 'Notificaciones', icon: '◇' },
+  { id: 'layout', label: 'Estructura', icon: '▤' },
+  { id: 'navigation', label: 'Navegación', icon: '⌘' },
+  { id: 'data', label: 'Datos', icon: '≡' },
+  { id: 'overlays', label: 'Superposiciones', icon: '▣' },
+  { id: 'icons', label: 'Iconos', icon: '✳' },
+] as const;
+
+const categoryForDirectory: Record<string, string> = {
+  alert: 'feedback', button: 'actions', checkbox: 'inputs', 'collection-toolbar': 'actions',
+  'color-field': 'inputs', 'combo-box': 'inputs', 'date-field': 'inputs', 'date-range': 'inputs',
+  'date-text': 'data', dialog: 'overlays', disclosure: 'layout', editor: 'layout',
+  'empty-state': 'feedback', 'file-drop': 'inputs', 'file-upload': 'inputs',
+  'floating-panel': 'overlays', form: 'inputs', 'group-box': 'layout', icon: 'icons',
+  'import-dialog': 'overlays', json: 'data', 'key-value': 'data', 'language-switcher': 'navigation',
+  layout: 'layout', list: 'data', markdown: 'data', menu: 'navigation', notification: 'feedback',
+  panel: 'layout', radio: 'inputs', 'schema-form': 'inputs', 'search-select': 'inputs',
+  section: 'layout', segmented: 'inputs', 'settings-disclosure': 'layout', 'settings-row': 'layout',
+  slider: 'inputs', 'spin-box': 'inputs', splitter: 'layout', status: 'feedback', switch: 'inputs',
+  table: 'data', tabs: 'navigation', 'tags-input': 'inputs', 'text-area': 'inputs',
+  'text-field': 'inputs', toolbar: 'actions', tooltip: 'overlays',
+};
+
+const labels: Record<string, string> = {
+  BaseButton: 'Botón', BaseSwitch: 'Interruptor', BaseAlert: 'Alerta', BaseSlider: 'Deslizador',
+  BaseStatus: 'Estado', BaseCheckbox: 'Casilla', BaseEmptyState: 'Estado vacío',
+  BaseIconButton: 'Botón de icono', BaseBackButton: 'Volver', BaseTextField: 'Campo de texto',
+  BaseTextArea: 'Área de texto', BasePasswordField: 'Contraseña', BaseRadio: 'Opción',
+  BaseComboBox: 'Lista desplegable',
+  BaseDateField: 'Fecha', BaseDateRange: 'Intervalo de fechas', BaseDateText: 'Fecha legible',
+  BaseColorField: 'Color', BaseSpinBox: 'Campo numérico', BaseSegmented: 'Control segmentado',
+  BaseTagsInput: 'Etiquetas', BaseDialog: 'Diálogo', BaseConfirmDialog: 'Confirmación',
+  BaseImportDialog: 'Importación', BaseFloatingPanel: 'Panel flotante',
+  SessionRecoveryDialog: 'Recuperar sesión', DialogRefreshBar: 'Barra de actualización',
+  BasePanel: 'Panel', BaseSection: 'Sección', BaseGroupBox: 'Grupo', BaseDisclosure: 'Desplegable',
+  BaseFormGrid: 'Cuadrícula de formulario', BaseFormRow: 'Fila de formulario',
+  EditorDocumentBar: 'Barra de documento', EditorHistoryControls: 'Historial de edición',
+  EditorWorkspace: 'Espacio de edición', MasterDetailLayout: 'Lista y detalle',
+  BaseSplitter: 'Paneles divisibles', SettingsRow: 'Fila de ajustes', SettingsDisclosure: 'Ajustes desplegables',
+  BaseTable: 'Tabla', BaseList: 'Lista', BaseJsonView: 'Visor JSON', BaseJsonDiff: 'Diferencias JSON',
+  BaseJsonEditor: 'Editor JSON', JsonDiffRows: 'Filas de diferencias', JsonTreeView: 'Árbol JSON',
+  BaseMarkdown: 'Markdown', MarkdownSpan: 'Fragmento Markdown', BaseKeyValueEditor: 'Clave y valor',
+  BaseNotification: 'Notificación', BaseStatusAction: 'Estado con acción', BaseMenu: 'Menú',
+  BaseMenuBar: 'Barra de menú', BaseContextMenu: 'Menú contextual', MenuList: 'Lista de menú',
+  BaseIconSelect: 'Selector con iconos', BaseTabs: 'Pestañas', BaseSearchSelect: 'Búsqueda',
+  LanguageSwitcher: 'Idioma', BaseToolbar: 'Barra de herramientas', BaseFileDrop: 'Área de archivo',
+  BaseFileUpload: 'Carga de archivo', BaseSchemaForm: 'Formulario de esquema', BaseIcon: 'Icono',
+  'v-tooltip': 'Información emergente',
+};
+
+const featured = ['BaseButton', 'BaseSwitch', 'BaseAlert', 'BaseSlider', 'BaseStatus', 'BaseCheckbox', 'BaseEmptyState', 'BaseTextField', 'BaseComboBox', 'BaseDialog', 'BaseTabs', 'BasePanel'];
+
+export type PreviewSize = 'normal' | 'wide' | 'full';
+const previewSizes: Partial<Record<string, PreviewSize>> = {
+  BaseSplitter: 'wide', EditorDocumentBar: 'wide', MasterDetailLayout: 'full', EditorWorkspace: 'full',
+  BaseTable: 'wide', BaseSchemaForm: 'wide', BaseJsonDiff: 'wide', BaseJsonEditor: 'wide', JsonDiffRows: 'wide',
+  BaseKeyValueEditor: 'wide', CollectionToolbar: 'wide', BaseFormGrid: 'wide',
+};
+
+export interface CatalogEntry {
+  id: string;
+  label: string;
+  category: string;
+  source: 'Remake UI' | 'TikTools' | 'Propuesta';
+  size: PreviewSize;
+  component?: Component;
+}
+
+export const entries: CatalogEntry[] = Object.entries(modules).map(([path, loader]) => {
+  const parts = path.split('/');
+  const id = parts.at(-1)!.replace(/\.vue$/, '');
+  const icon = path.includes('/icon/icons/');
+  const directory = icon ? 'icon' : parts.at(-2)!;
+  return {
+    id,
+    label: labels[id] ?? id.replace(/^(Base|Icon)/, '').replace(/([a-z])([A-Z])/g, '$1 $2'),
+    category: icon ? 'icons' : categoryForDirectory[directory] ?? 'layout',
+    source: id === 'LanguageSwitcher' ? 'Propuesta' : migrated[id] ? 'Remake UI' : 'TikTools',
+    size: previewSizes[id] ?? 'normal',
+    component: id === 'LanguageSwitcher' ? LanguagePicker : migrated[id] ?? defineAsyncComponent(loader as () => Promise<{ default: Component }>),
+  };
+});
+entries.push({ id: 'v-tooltip', label: labels['v-tooltip'], category: 'overlays', source: 'TikTools', size: 'normal' });
+entries.sort((a, b) => {
+  const aIndex = featured.indexOf(a.id);
+  const bIndex = featured.indexOf(b.id);
+  if (aIndex !== -1 || bIndex !== -1) return (aIndex === -1 ? Infinity : aIndex) - (bIndex === -1 ? Infinity : bIndex);
+  return a.id.localeCompare(b.id);
+});

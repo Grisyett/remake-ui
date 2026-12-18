@@ -1,0 +1,256 @@
+/* Shared app primitive recipes compiled through tiktools-utilitycss. */
+
+/* BaseButton.vue. */
+.base-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+  height: var(--control-height-md);
+  padding: 0 var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-control);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transform: none;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.base-button:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-control-hover);
+}
+
+.base-button:active {
+  background: var(--color-bg-control-active);
+}
+
+.base-button:focus-visible {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-button[aria-pressed='true'] {
+  border-color: var(--color-border-selected);
+  background: var(--color-bg-selected);
+}
+
+.base-button--primary {
+  border-color: var(--color-border-selected);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.base-button--primary:hover {
+  border-color: var(--color-border-focus);
+  background: var(--color-accent-hover);
+}
+
+.base-button--primary:active {
+  background: var(--color-accent-active);
+}
+
+.base-button--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-text-on-accent);
+}
+
+.base-button--danger:hover {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+.base-button--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.base-button--ghost:hover {
+  border-color: transparent;
+  background: var(--color-bg-hover);
+}
+
+.base-button--sm {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.base-button--block {
+  display: flex;
+  width: 100%;
+}
+
+.base-button:disabled {
+  border-color: var(--color-border-subtle);
+  background: var(--color-bg-control-active);
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.base-button__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* src/web/shared/ui/alert/BaseAlert.vue. */
+.base-alert {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.base-alert__title {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.base-alert__body {
+  margin-top: var(--space-2);
+  font-weight: var(--font-weight-regular);
+}
+
+.base-alert--error {
+  border-color: var(--color-danger);
+  color: var(--color-danger-hover);
+}
+
+.base-alert--warning {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.base-alert--ok {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.base-alert--info {
+  color: var(--color-text-muted);
+}
+
+.base-alert--compact {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.base-alert--compact .base-alert__title {
+  font-weight: var(--font-weight-regular);
+}
+
+.base-alert--compact .base-alert__body {
+  margin-top: var(--space-1);
+}
+
+/* src/web/shared/ui/empty-state/BaseEmptyState.vue. */
+.base-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 160px;
+  padding: var(--space-7);
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  text-align: center;
+}
+
+.base-empty-state__icon {
+  color: var(--color-text-subtle);
+}
+
+.base-empty-state__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.base-empty-state__description {
+  max-width: 420px;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.rm-notification {
+  --notification-tone: var(--color-text-accent);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 24px;
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--notification-tone) 24%, var(--color-border));
+  border-radius: max(8px, var(--radius-md));
+  background: color-mix(in srgb, var(--notification-tone) 5%, var(--color-bg-panel));
+  box-shadow: var(--shadow-popup);
+  color: var(--color-text);
+  font-family: var(--font-family);
+}
+.rm-notification--ok { --notification-tone: var(--color-text-success); }
+.rm-notification--warning { --notification-tone: var(--color-text-warning); }
+.rm-notification--error { --notification-tone: var(--color-text-danger); }
+.rm-notification__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--notification-tone) 14%, transparent);
+  color: var(--notification-tone);
+}
+.rm-notification__icon svg, .rm-notification__close svg { width: 18px; height: 18px; }
+.rm-notification__content { min-width: 0; padding-top: 1px; }
+.rm-notification__title { margin: 0 0 4px; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: var(--line-height-normal); }
+.rm-notification__title, .rm-notification__actions button { overflow-wrap: anywhere; }
+.rm-notification__message { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: 1.45; overflow-wrap: anywhere; }
+.rm-notification__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.rm-notification__actions button, .rm-notification__close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.rm-notification__actions button { padding: 0; color: var(--notification-tone); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.rm-notification__actions button:hover { text-decoration: underline; }
+.rm-notification__close { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: var(--radius-md); color: var(--color-text-muted); }
+.rm-notification__close:hover { background: var(--color-bg-hover); color: var(--color-text); }
+.rm-notification__actions button:focus-visible, .rm-notification__close:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+
+.rm-json-editor { position: relative; box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-json-bg); }
+.rm-json-editor:focus-within { border-color: var(--color-border-focus); box-shadow: var(--focus-ring); }
+.rm-json-editor--invalid { border-color: var(--color-text-danger); }
+.rm-json-editor__input, .rm-json-editor__highlight { box-sizing: border-box; width: 100%; margin: 0; padding: 12px; border: 0; font: 13px/1.5 var(--font-family-mono, monospace); letter-spacing: normal; tab-size: 2; white-space: pre; overflow-wrap: normal; }
+.rm-json-editor__input { position: relative; display: block; min-width: 0; resize: vertical; overflow: auto; outline: none; background: transparent; color: var(--color-text); caret-color: var(--color-text); }
+.rm-json-editor__highlight { position: absolute; inset: 0; height: 100%; overflow: hidden; color: var(--color-text); pointer-events: none; }
+.rm-json-editor__highlight::after { content: '\200b'; }
+.rm-json-editor--highlighted .rm-json-editor__input { color: transparent; -webkit-text-fill-color: transparent; }
+.rm-json-editor__input::selection { background: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+.rm-json-editor__input::placeholder { color: var(--color-text-muted); -webkit-text-fill-color: var(--color-text-muted); }
+.rm-json-token--key { color: var(--color-json-key); }
+.rm-json-token--string { color: var(--color-json-string); }
+.rm-json-token--number { color: var(--color-json-number); }
+.rm-json-token--boolean { color: var(--color-json-boolean); }
+.rm-json-token--null { color: var(--color-json-null); }
+.rm-json-token--punct { color: var(--color-json-punct); }
+@media (forced-colors: active) {
+  .rm-json-editor__highlight { display: none; }
+  .rm-json-editor--highlighted .rm-json-editor__input { color: CanvasText; -webkit-text-fill-color: CanvasText; }
+}
