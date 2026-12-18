@@ -44,7 +44,7 @@ export function exampleCode(id: string, overrides: Record<string, PropValue>): {
   if (id === 'BaseIcon' || iconNames.includes(id)) {
     const attrs = ` :size="${safe.size ?? 52}"`;
     const tag = id === 'BaseIcon' ? `<BaseIcon${attrs}><path d="M3 8h10M8 3v10" /></BaseIcon>` : `<${id}${attrs} />`;
-    return { tag, props, portable: true, vue: `<script setup lang="ts">\nimport ${id} from '@remakelive/icons/${id}';\nimport '@remakelive/ui/styles.css';\n</script>\n\n<template>\n  <div class="rm-theme">${tag}</div>\n</template>` };
+    return { tag, props, portable: true, vue: `<script setup lang="ts">\nimport { ${id} } from '@remakelive/ui/icons';\nimport '@remakelive/ui/styles.css';\nimport '@remakelive/ui/advanced.css';\n</script>\n\n<template>\n  <div class="rm-theme">${tag}</div>\n</template>` };
   }
   const example = Object.hasOwn(examples, id) ? examples[id] : undefined;
   if (!example) return { tag: '', props, vue: '', portable: false };

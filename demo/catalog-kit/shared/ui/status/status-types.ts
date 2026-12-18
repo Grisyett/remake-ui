@@ -1,1 +1,1 @@
-export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+export * from '../../../../../src/advanced/ui/status/status-types';

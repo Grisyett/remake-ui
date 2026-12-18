@@ -1,0 +1,21 @@
+{
+  "name": "remake-ui-packed-consumer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "vue-tsc --noEmit",
+    "dev": "vite --host 127.0.0.1",
+    "verify": "node verify-package.mjs",
+    "browser": "node browser.mjs"
+  },
+  "dependencies": {
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "playwright": "1.66.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.2",
+    "vue-tsc": "3.4.1"
+  }
+}

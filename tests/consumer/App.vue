@@ -1,0 +1,86 @@
+<script setup lang="ts">
+import { provide, ref } from 'vue';
+import { ColorField, FormRow } from '@remakelive/ui';
+import { Dialog, Disclosure, FileDrop, ImportDialog, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
+import { IconClose } from '@remakelive/ui/icons';
+
+const locale = ref('en');
+provide(uiLocaleKey, {
+  locale,
+  t: key => key === 'common.close' ? (locale.value === 'es' ? 'Cerrar' : 'Close') : key,
+  n: value => String(value),
+  localizedText: value => typeof value === 'string' ? value : '',
+});
+
+const dialog = ref(false);
+const importOpen = ref(false);
+const importTab = ref('manual');
+const imported = ref('');
+const importCount = ref(0);
+const color = ref('#123456');
+
+function onImported(text: string): void {
+  imported.value = text;
+  importCount.value++;
+}
+
+const tab = ref<'one' | 'two'>('one');
+const tabs: TabOption<'one' | 'two'>[] = [{ value: 'one', label: 'First' }, { value: 'two', label: 'Second' }];
+const menuOpen = ref(false);
+const menuAnchor = ref<HTMLElement | null>(null);
+const menuItems: MenuEntry[] = [{ id: 'open', label: 'Open item' }];
+const selected = ref('');
+const choice = ref('');
+const choices = [{ value: 'one', label: 'First choice' }, { value: 'two', label: 'Second choice' }];
+const model = ref<JsonObject>({ name: 'Ada' });
+const schema: JsonObject = { type: 'object', properties: { name: { type: 'string', title: 'Name' } } };
+const rows = [{ id: 'a', name: 'First row' }];
+const columns: TableColumn[] = [{ key: 'name', label: 'Project' }];
+const rowKey = (row: { id: string; name: string }) => row.id;
+const pasted = ref('');
+</script>
+
+<template>
+  <main class="rm-theme">
+    <input aria-label="Unrelated input">
+    <Disclosure title="Color settings">
+      <FormRow data-testid="color-row" label="Color" hint="Choose a color" error="Invalid color">
+        <ColorField v-model="color" />
+      </FormRow>
+    </Disclosure>
+    <FormRow data-testid="hidden-row" label="Visible field">
+      <input type="hidden" value="ignored">
+      <input type="text">
+    </FormRow>
+    <FormRow data-testid="explicit-row" label="Explicit field" for="explicit-field">
+      <input type="text">
+      <input id="explicit-field" type="text">
+    </FormRow>
+    <button type="button" @click="dialog = true">Open dialog</button>
+    <button type="button" @click="importOpen = true">Open import</button>
+    <button type="button" @click="locale = 'es'">Spanish</button>
+    <Dialog v-model:open="dialog" title="Example dialog">
+      <Tabs v-model="tab" :tabs="tabs" label="Example tabs">
+        <p>{{ tab }}</p>
+      </Tabs>
+      <button ref="menuAnchor" type="button" @click="menuOpen = true">Actions</button>
+      <Menu v-model:open="menuOpen" :anchor="menuAnchor" :items="menuItems" @select="selected = $event.label" />
+      <output data-testid="menu-result">{{ selected }}</output>
+      <SearchSelect v-model="choice" :options="choices" aria-label="Choice" />
+      <output data-testid="choice-result">{{ choice }}</output>
+      <SchemaForm v-model="model" :schema="schema" />
+      <output data-testid="schema-result">{{ model.name }}</output>
+      <JsonView :value="{ count: 2 }" />
+      <Notification message="Saved" />
+      <Table :rows="rows" :columns="columns" :row-key="rowKey" />
+      <FileDrop title="Drop file" hint="Choose a file" browse-label="Browse" paste-label="Paste" paste-blocked-label="Blocked" clipboard-label="Clipboard" unreadable-label="Unreadable" @content="pasted = $event" />
+      <output data-testid="paste-result">{{ pasted }}</output>
+      <IconClose :size="16" />
+    </Dialog>
+    <ImportDialog v-model:open="importOpen" v-model:tab="importTab" title="Import" :tabs="[{ value: 'manual', label: 'Manual' }]" @content="onImported">
+      <template #manual-lead><input aria-label="Manual note"></template>
+    </ImportDialog>
+    <output data-testid="import-result">{{ imported }}</output>
+    <output data-testid="import-count">{{ importCount }}</output>
+  </main>
+</template>

@@ -6,9 +6,9 @@
     "strict": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "rootDir": "src",
-    "lib": ["ES2022", "DOM"],
+    "rootDir": ".",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["src/**/*.ts", "src/**/*.vue"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "packages/icons/**/*.ts", "packages/icons/**/*.vue"]
 }

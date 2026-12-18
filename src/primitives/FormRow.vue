@@ -25,7 +25,10 @@ function associate(): void {
   if (props.group) return;
   const fields = Array.from(control.value?.querySelectorAll<HTMLElement>('input,select,textarea,[role="combobox"],[role="switch"]') ?? []);
   const field = fields.find(item => props.for && item.id === props.for)
-    ?? fields.find(item => !item.closest('input[type="hidden"], [hidden], [inert], [aria-hidden="true"]'));
+    ?? fields.find(item => {
+      const hidden = item.closest('input[type="hidden"], [hidden], [inert], [aria-hidden="true"]');
+      return !hidden || !control.value?.contains(hidden);
+    });
   if (!field) return;
   if (!field.id) field.id = controlId.value;
   else if (!props.for) inferredId.value = field.id;
