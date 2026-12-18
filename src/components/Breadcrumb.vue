@@ -1,0 +1,2 @@
+<script setup lang="ts">import type { Item } from './types'; defineProps<{ items: (Item & { href: string })[] }>();</script>
+<template><nav aria-label="Ruta de navegación"><ol class="rm-breadcrumb"><li v-for="(item, index) in items" :key="item.id"><span v-if="index" aria-hidden="true">/</span><span v-if="item.disabled">{{ item.label }}</span><a v-else :href="item.href" :aria-current="index === items.length - 1 ? 'page' : undefined">{{ item.label }}</a></li></ol></nav></template>

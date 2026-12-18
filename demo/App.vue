@@ -1,67 +1,129 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue';
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router';
-import { Button, Card, EmptyState, NavigationList, SearchInput } from '../src';
+import { Button, Card, CommandPalette, EmptyState, Kbd, NavigationList, SearchInput } from '../src';
 import Preview from './Preview.vue';
 import { categories, entries } from './catalog';
 import { packRows } from './packRows';
-import AppearanceControls from './AppearanceControls.vue';
-import { appearanceTokens, defaultAppearance } from './appearance';
+import GalleryTools from './GalleryTools.vue';
+import IconGrid from '../packages/icons/icons/IconGrid.vue';
+import { appearanceTokens, defaultAppearance, parseAppearance } from './appearance';
+import PreviewProperties from './PreviewProperties.vue';
+import Playground from './Playground.vue';
+import { allowedOverrides, type PropValue } from './previewProps';
+import { encodeSharedConfig, parseComponentHash } from './navigation';
+import { attachPopupThemes } from './popupThemes';
+import type { StudioDraft } from './builder';
 
-const DesignDevtools = import.meta.env.DEV ? defineAsyncComponent(() => import('@/app/design-devtools/DesignDevtools.vue')) : null;
+const Builder = defineAsyncComponent(() => import('./Builder.vue'));
 
 const search = ref('');
 const category = ref('all');
 const page = ref(1);
-const theme = ref<'dark' | 'light'>('dark');
+const source = ref('all');
+const view = ref<'grid' | 'list'>('grid');
+const paletteOpen = ref(false);
+const paletteMounted = ref(false);
+function storedIds(key: string): string[] {
+  try { const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === 'string' && entries.some(entry => entry.id === id)))].slice(0, 200) : []; }
+  catch { return []; }
+}
+const favorites = ref(storedIds('remake-ui:favorites:v1'));
+const recent = ref(storedIds('remake-ui:recent:v1').slice(0, 20));
+watch(favorites, value => { try { localStorage.setItem('remake-ui:favorites:v1', JSON.stringify(value)); } catch {} }, { deep: true });
+watch(recent, value => { try { localStorage.setItem('remake-ui:recent:v1', JSON.stringify(value)); } catch {} }, { deep: true });
+function favorite(id: string) { favorites.value = favorites.value.includes(id) ? favorites.value.filter(item => item !== id) : [...favorites.value, id]; }
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+const systemDark = ref(systemTheme.matches);
 const mobileMenu = ref(false);
-const isMobile = ref(matchMedia('(max-width: 700px)').matches);
+const isMobile = ref(matchMedia('(max-width: 859px)').matches);
 const searchInput = ref<InstanceType<typeof SearchInput> | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const heading = ref<HTMLElement | null>(null);
 const content = ref<HTMLElement | null>(null);
 const contentWidth = ref(0);
 const columns = computed(() => Math.max(1, Math.floor((contentWidth.value + 15) / 285)));
-const appearance = ref(defaultAppearance());
-const previewStyle = computed(() => appearanceTokens(appearance.value));
+function loadAppearance() {
+  try {
+    const stored = localStorage.getItem('remake-ui:appearance:v1');
+    return stored ? parseAppearance(JSON.parse(stored)) : defaultAppearance();
+  } catch { return defaultAppearance(); }
+}
+const appearance = ref(loadAppearance());
+const linkedAppearance = ref<ReturnType<typeof defaultAppearance> | null>(null);
+const activeAppearance = computed({ get: () => linkedAppearance.value ?? appearance.value, set: value => { if (linkedAppearance.value) linkedAppearance.value = value; else appearance.value = value; } });
+const theme = computed<'dark' | 'light'>(() => activeAppearance.value.mode === 'system' ? (systemDark.value ? 'dark' : 'light') : activeAppearance.value.mode);
+const previewStyle = computed(() => appearanceTokens(activeAppearance.value, theme.value));
 let contentObserver: ResizeObserver | undefined;
+let popupStyle: HTMLStyleElement | undefined;
+let popupRule: CSSStyleRule | undefined;
+let stopPopupThemes: (() => void) | undefined;
+function updatePopupTokens(tokens: Record<string, string>) {
+  if (!popupRule) return;
+  popupRule.style.cssText = '';
+  for (const [key, value] of Object.entries(tokens)) popupRule.style.setProperty(key, value);
+}
+watch(previewStyle, updatePopupTokens);
 function currentHash() {
   if (location.hash === '#/component/BaseCompactSelect') history.replaceState(null, '', '#/component/BaseComboBox');
+  if (location.hash === '#/component/BaseDisclosure') history.replaceState(null, '', '#/component/Disclosure');
   return location.hash;
 }
 const hash = ref(currentHash());
+const building = computed(() => hash.value === '#/builder');
+const studioDraft = shallowRef<StudioDraft>();
 const resetKey = ref(0);
+const playgroundWidth = ref<number | null>(null);
+const compare = ref(false);
+const shareStatus = ref('');
+const overrides = ref<Record<string, PropValue>>({});
+const previewOverrides = computed(() => allowedOverrides(selectedId.value, overrides.value));
 const counts = computed(() => Object.fromEntries(categories.map(item => [item.id, entries.filter(entry => entry.category === item.id).length])));
-const navigation = computed(() => [{ id: 'all', label: 'Todos', count: entries.length }, ...categories.map(item => ({ id: item.id, label: item.label, count: counts.value[item.id] }))]);
+const navigation = computed(() => [{ id: 'all', label: 'Todos', count: entries.length }, { id: 'favorites', label: 'Favoritos', count: favorites.value.length }, { id: 'recent', label: 'Recientes', count: recent.value.length }, ...categories.map(item => ({ id: item.id, label: item.label, count: counts.value[item.id] }))]);
 const filtered = computed(() => {
   const query = search.value.trim().toLocaleLowerCase('es');
-  return entries.filter(entry => (category.value === 'all' || entry.category === category.value)
+  const list = entries.filter(entry => (category.value === 'all' || (category.value === 'favorites' ? favorites.value.includes(entry.id) : category.value === 'recent' ? recent.value.includes(entry.id) : entry.category === category.value))
+    && (source.value === 'all' || source.value === entry.source)
     && (!query || `${entry.id} ${entry.label} ${entry.id.replace(/^Base/, '')}`.toLocaleLowerCase('es').includes(query)));
+  return category.value === 'recent' ? list.sort((a, b) => recent.value.indexOf(a.id) - recent.value.indexOf(b.id)) : list;
 });
 const pageSize = computed(() => category.value === 'icons' ? 36 : 12);
 const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)));
+watch(pages, total => { if (page.value > total) page.value = total; });
 const visibleEntries = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
-const iconGrid = computed(() => visibleEntries.value.length > 0 && visibleEntries.value.every(entry => entry.category === 'icons'));
-const packedEntries = computed(() => iconGrid.value
+const iconGrid = computed(() => view.value === 'grid' && visibleEntries.value.length > 0 && visibleEntries.value.every(entry => entry.category === 'icons'));
+const packedEntries = computed(() => iconGrid.value || view.value === 'list'
   ? visibleEntries.value.map(entry => ({ entry, span: 1 }))
   : packRows(visibleEntries.value, columns.value));
-const selectedId = computed(() => hash.value.startsWith('#/component/') ? hash.value.slice('#/component/'.length) : '');
+const selectedId = computed(() => parseComponentHash(hash.value)?.id ?? '');
 const selected = computed(() => entries.find(entry => entry.id === selectedId.value));
 const neighbours = computed(() => {
-  const source = filtered.value.some(entry => entry.id === selectedId.value) ? filtered.value : entries;
+  const source = filtered.value;
   const list = Array.from({ length: Math.ceil(source.length / pageSize.value) }, (_, pageIndex) => {
     const slice = source.slice(pageIndex * pageSize.value, (pageIndex + 1) * pageSize.value);
-    return slice.every(entry => entry.category === 'icons') ? slice : packRows(slice, columns.value).map(item => item.entry);
+    return view.value === 'list' || slice.every(entry => entry.category === 'icons') ? slice : packRows(slice, columns.value).map(item => item.entry);
   }).flat();
   const index = list.findIndex(entry => entry.id === selectedId.value);
-  return { previous: list[index - 1], next: list[index + 1] };
+  return index < 0 ? {} : { previous: list[index - 1], next: list[index + 1] };
 });
-const currentCategory = computed(() => categories.find(item => item.id === category.value)?.label ?? 'Componentes');
+const currentCategory = computed(() => category.value === 'all' ? 'Componentes' : navigation.value.find(item => item.id === category.value)?.label ?? 'Componentes');
 const route = reactive({ fullPath: '' });
 provide(routeLocationKey, route as RouteLocationNormalizedLoaded);
-watch([hash, category, page, search], () => { route.fullPath = `${hash.value}|${category.value}|${page.value}|${search.value}`; }, { immediate: true });
+watch([hash, category, page, search, resetKey], () => { route.fullPath = `${hash.value}|${category.value}|${page.value}|${search.value}|${resetKey.value}`; }, { immediate: true });
 
-function updateHash() { hash.value = currentHash(); resetKey.value = 0; }
+function updateHash() { hash.value = currentHash(); }
+function resetPreview() {
+  linkedAppearance.value = null; overrides.value = {}; playgroundWidth.value = null; compare.value = false; resetKey.value++;
+  if (selectedId.value) { history.replaceState(null, '', `#/component/${encodeURIComponent(selectedId.value)}`); hash.value = location.hash; }
+}
+async function share() {
+  try {
+    const path = encodeSharedConfig(selectedId.value, { appearance: activeAppearance.value, width: playgroundWidth.value, compare: compare.value, overrides: previewOverrides.value });
+    await navigator.clipboard.writeText(`${location.href.split('#')[0]}${path}`); shareStatus.value = 'Enlace copiado';
+  } catch { shareStatus.value = 'No se pudo copiar el enlace'; }
+}
+function openPalette() { paletteMounted.value = true; paletteOpen.value = true; }
+function choosePalette(id: string) { mobileMenu.value = false; location.hash = `#/component/${encodeURIComponent(id)}`; }
 async function openMenu() {
   mobileMenu.value = true;
   await nextTick();
@@ -72,9 +134,10 @@ function closeMenu() {
   void nextTick(() => menuButton.value?.$el.focus());
 }
 async function onKey(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.isComposing && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); return; }
   if (event.key === 'Escape' && !event.isComposing && mobileMenu.value) closeMenu();
   const target = event.target;
-  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !event.isComposing && !event.defaultPrevented
+  if (!building.value && event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !event.isComposing && !event.defaultPrevented
       && !(target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'))) {
     event.preventDefault();
     if (isMobile.value) await openMenu();
@@ -82,7 +145,7 @@ async function onKey(event: KeyboardEvent) {
   }
 }
 function onResize() {
-  const mobile = matchMedia('(max-width: 700px)').matches;
+  const mobile = matchMedia('(max-width: 859px)').matches;
   if (mobile !== isMobile.value) mobileMenu.value = false;
   isMobile.value = mobile;
 }
@@ -96,69 +159,98 @@ function selectCategory(id: string) {
   category.value = id;
   page.value = 1;
   mobileMenu.value = false;
-  if (selectedId.value) location.hash = '#componentes';
+  if (selectedId.value || hash.value === '#/builder') location.hash = '#componentes';
 }
-function toggleTheme() { theme.value = theme.value === 'dark' ? 'light' : 'dark'; }
+function toggleTheme() { activeAppearance.value.mode = theme.value === 'dark' ? 'light' : 'dark'; }
 watch(theme, value => { document.documentElement.dataset.theme = value; }, { immediate: true });
-watch(search, () => { page.value = 1; if (selectedId.value) location.hash = '#componentes'; });
+watch(appearance, value => {
+  try { localStorage.setItem('remake-ui:appearance:v1', JSON.stringify(parseAppearance(value))); } catch { /* Storage may be unavailable. */ }
+}, { deep: true });
+function onSystemTheme(event: MediaQueryListEvent) { systemDark.value = event.matches; }
+watch(search, () => { page.value = 1; if (selectedId.value || hash.value === '#/builder') location.hash = '#componentes'; });
+watch([source, view], () => { page.value = 1; });
+function updateOverride(key: string, value: PropValue) {
+  overrides.value = allowedOverrides(selectedId.value, { ...overrides.value, [key]: value });
+}
 watch(selectedId, id => {
   const index = filtered.value.findIndex(entry => entry.id === id);
   if (index >= 0) page.value = Math.floor(index / pageSize.value) + 1;
 }, { immediate: true });
+watch(hash, value => {
+  const route = parseComponentHash(value);
+  linkedAppearance.value = route?.config?.appearance ?? null;
+  overrides.value = route?.config?.overrides ?? {};
+  playgroundWidth.value = route?.config?.width ?? null;
+  compare.value = route?.config?.compare ?? false;
+  if (route?.id && entries.some(entry => entry.id === route.id)) recent.value = [route.id, ...recent.value.filter(id => id !== route.id)].slice(0, 20);
+}, { immediate: true, flush: 'sync' });
 onMounted(() => {
+  stopPopupThemes = attachPopupThemes(activeAppearance);
   window.addEventListener('hashchange', updateHash); window.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
+  systemTheme.addEventListener('change', onSystemTheme);
+  popupStyle = document.createElement('style');
+  document.head.append(popupStyle);
+  const sheet = popupStyle.sheet;
+  if (sheet) {
+    const index = sheet.insertRule('body > :is(.popup-list, .base-floating-panel, .base-tooltip) {}');
+    popupRule = sheet.cssRules[index] as CSSStyleRule;
+    updatePopupTokens(previewStyle.value);
+  }
   if (content.value) {
     contentObserver = new ResizeObserver(items => { contentWidth.value = items[0]?.contentRect.width ?? 0; });
     contentObserver.observe(content.value);
   }
 });
-onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); contentObserver?.disconnect(); });
+onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); systemTheme.removeEventListener('change', onSystemTheme); contentObserver?.disconnect(); popupStyle?.remove(); stopPopupThemes?.(); });
 </script>
 
 <template>
-  <div class="rm-theme explorer" :data-theme="theme">
-    <aside class="rail" :class="{ 'rail--open': mobileMenu }" :inert="isMobile && !mobileMenu" aria-label="Navegación de componentes">
+  <div class="rm-theme explorer" :data-theme="theme" :data-motion="activeAppearance.motion" :style="previewStyle">
+    <aside v-if="!building" class="rail" :class="{ 'rail--open': mobileMenu }" :inert="isMobile && !mobileMenu" aria-label="Navegación de componentes">
       <div class="rail__brand">
         <a href="#componentes" class="brand" aria-label="Remake UI, inicio">
-          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 4h11l3 5 3-5h9v24h-9V16l-4 6-4-6v12H3V4Z" fill="currentColor" /><path d="M14 4h6l-3 5-3-5Z" fill="#A9BEFF" /></svg>
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 4h11l3 5 3-5h9v24h-9V16l-4 6-4-6v12H3V4Z" fill="currentColor" /><path d="M14 4h6l-3 5-3-5Z" fill="var(--color-text-on-accent)" /></svg>
           <span>remake<span>ui</span></span>
         </a>
         <Button class="rail__close" variant="ghost" aria-label="Cerrar navegación" @click="closeMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></template></Button>
       </div>
       <SearchInput ref="searchInput" v-model="search" class="rail__search" label="Buscar componente" clear-label="Borrar búsqueda" placeholder="Buscar componente..." shortcut="/" @keydown.enter="submitSearch" />
       <NavigationList :model-value="category" class="rail__nav" :items="navigation" label="Categorías" @select="selectCategory" />
+      <a href="#/builder" class="rail__builder" @click="mobileMenu = false"><IconGrid />Constructor</a>
     </aside>
-    <button v-if="mobileMenu" class="rail-backdrop" type="button" aria-label="Cerrar navegación" @click="closeMenu"></button>
+    <button v-if="!building && mobileMenu" class="rail-backdrop" type="button" aria-label="Cerrar navegación" @click="closeMenu"></button>
 
-    <div class="catalog-workspace">
-      <header class="topbar">
+    <div class="catalog-workspace" :class="{ 'catalog-workspace--studio': building }">
+      <header v-if="!building" class="topbar">
         <div class="topbar__title">
           <Button ref="menuButton" class="mobile-menu" variant="ghost" aria-label="Abrir navegación" @click="openMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /></svg></template></Button>
           <h1 v-if="!selected && !selectedId" ref="heading" tabindex="-1">{{ currentCategory }}</h1><span v-else>{{ currentCategory }}</span>
           <span v-if="!selectedId" class="topbar__count">{{ filtered.length }}</span>
         </div>
         <div class="topbar__right">
-          <span v-if="DesignDevtools" class="design-action"><component :is="DesignDevtools" /></span>
-          <AppearanceControls v-model="appearance" />
-          <Button class="theme-toggle" variant="ghost" :aria-label="theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'" @click="toggleTheme"><template #icon>
-            <svg v-if="theme === 'dark'" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5" /><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4m9.2 9.2L16 16M16 4l-1.4 1.4M5.4 14.6 4 16" /></svg>
-            <svg v-else viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 12.4A7.2 7.2 0 0 1 7.6 3.2 7.2 7.2 0 1 0 16.8 12.4Z" /></svg>
-          </template></Button>
+          <GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme">
+          <Button class="palette-trigger" size="sm" aria-label="Buscar comandos" @click="openPalette"><span class="palette-trigger__label">Buscar</span><svg class="palette-trigger__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg><Kbd>⌘ K</Kbd></Button>
+          </GalleryTools>
         </div>
       </header>
 
-      <main ref="content" class="content">
-        <template v-if="selected">
+      <main ref="content" class="content" :class="{ 'content--studio': building }">
+        <Builder v-if="building" :draft="studioDraft" :appearance="activeAppearance" :theme="theme" @cache-draft="studioDraft = $event"><template #tools><GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme" /></template></Builder>
+        <template v-else-if="selected">
           <a class="back-link" href="#componentes">← &nbsp; Volver a componentes</a>
           <div class="detail-heading">
             <div><h1>{{ selected.label }}</h1>
-              <p><code>{{ selected.id }}</code> <span v-if="appearance.source" class="source-pill" :class="{ 'source-pill--remake': selected.source === 'Remake UI' }">{{ selected.source }}</span></p>
+              <p><code>{{ selected.id }}</code> <span v-if="activeAppearance.source" class="source-pill" :class="{ 'source-pill--remake': selected.source === 'Remake UI' }">{{ selected.source }}</span></p>
             </div>
-            <Button class="quiet-button" size="sm" @click="resetKey++">Reiniciar muestra</Button>
+            <Button size="sm" :aria-label="`${favorites.includes(selected.id) ? 'Quitar de' : 'Añadir a'} favoritos`" :aria-pressed="favorites.includes(selected.id)" @click="favorite(selected.id)">★</Button>
+            <Button size="sm" @click="share">Copiar enlace</Button>
+            <Button class="quiet-button" size="sm" @click="resetPreview">Reiniciar muestra</Button>
           </div>
+          <span role="status">{{ shareStatus }}</span>
           <Card as="section" flush class="detail-card" aria-label="Vista previa del componente">
-            <div class="detail-stage" :data-dots="appearance.dots" :style="previewStyle"><Preview :key="`${selected.id}-${resetKey}`" :entry="selected" :data-size="selected.size" detail /></div>
+            <Playground :key="`${selected.id}-${resetKey}`" v-model:width="playgroundWidth" v-model:compare="compare" :entry="selected" :overrides="previewOverrides" :appearance="activeAppearance" :theme="theme" />
           </Card>
+          <PreviewProperties :id="selected.id" :values="previewOverrides" @update="updateOverride" />
           <div class="detail-nav">
             <a v-if="neighbours.previous" :href="`#/component/${neighbours.previous.id}`">← &nbsp; {{ neighbours.previous.label }}</a><span v-else></span>
             <a v-if="neighbours.next" :href="`#/component/${neighbours.next.id}`">{{ neighbours.next.label }} &nbsp; →</a>
@@ -169,15 +261,19 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
           <a class="back-link" href="#componentes">← Volver a componentes</a>
         </template>
         <template v-else>
-          <div v-if="visibleEntries.length" class="cards" :class="{ 'cards--icons': iconGrid }" :style="iconGrid ? undefined : { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }">
-            <Card v-for="{ entry, span } in packedEntries" :key="entry.id" flush class="card" :data-size="entry.size" :style="iconGrid ? undefined : { gridColumn: `span ${span}` }">
-              <div class="card-stage" :data-dots="appearance.dots" :style="previewStyle"><Preview :entry="entry" /></div>
+          <div class="catalog-filters"><label>Origen <select v-model="source"><option value="all">Todos</option><option value="Remake UI">Remake UI</option><option value="Propuesta">Propuesta</option><option value="TikTools">TikTools</option></select></label><Button size="sm" :pressed="view === 'grid'" @click="view = 'grid'">Cuadrícula</Button><Button size="sm" :pressed="view === 'list'" @click="view = 'list'">Lista</Button></div>
+          <div v-if="visibleEntries.length" class="cards" :class="{ 'cards--icons': iconGrid }" :style="iconGrid ? undefined : { gridTemplateColumns: `repeat(${view === 'list' ? 1 : columns}, minmax(0, 1fr))` }">
+            <Card v-for="{ entry, span } in packedEntries" :key="entry.id" flush class="card" :data-size="entry.size" :style="iconGrid || view === 'list' ? undefined : { gridColumn: `span ${span}` }">
+              <div v-if="view === 'grid'" class="card-stage" :data-dots="activeAppearance.dots"><Preview :entry="entry" /></div>
               <template #footer>
+                <div class="card-footer">
                 <a :href="`#/component/${entry.id}`" :data-entry="entry.id" :aria-label="`Ver ${entry.label}`" class="card-link">
                   <span class="card-link__copy"><strong>{{ entry.label }}</strong><small>{{ entry.id }}</small></span>
-                  <span v-if="appearance.source" class="card-source" :class="{ 'card-source--remake': entry.source === 'Remake UI' }">{{ entry.source }}</span>
+                  <span v-if="activeAppearance.source" class="card-source" :class="{ 'card-source--remake': entry.source === 'Remake UI' }">{{ entry.source }}</span>
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8" /></svg>
                 </a>
+                <Button size="sm" :aria-label="`${favorites.includes(entry.id) ? 'Quitar' : 'Añadir'} ${entry.label} ${favorites.includes(entry.id) ? 'de' : 'a'} favoritos`" :aria-pressed="favorites.includes(entry.id)" @click="favorite(entry.id)">★</Button>
+                </div>
               </template>
             </Card>
           </div>
@@ -190,5 +286,6 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
         </template>
       </main>
     </div>
+    <CommandPalette v-if="paletteMounted" v-model="paletteOpen" label="Buscar componente" :items="entries.map(entry => ({ id: entry.id, label: `${entry.label} · ${entry.id}` }))" @select="choosePalette" />
   </div>
 </template>

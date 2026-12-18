@@ -13,8 +13,9 @@ import { buildTree, ROOT_ID } from '@catalog-ui/json/json-tree.ts';
 import { visibleDiffRows } from '@catalog-ui/json/json-diff-view.ts';
 import { useJsonCopy } from '@catalog-ui/json/use-json-copy.ts';
 import type { CatalogEntry } from '../catalog';
+import type { PropValue } from '../previewProps';
 
-defineProps<{ entry: CatalogEntry }>();
+defineProps<{ entry: CatalogEntry; overrides: Record<string, PropValue> }>();
 const text = ref(JSON.stringify(project, null, 2));
 const mode = ref<'edit' | 'preview'>('edit');
 const highlight = ref(true);
@@ -62,7 +63,7 @@ function format() {
         <button type="button" :disabled="!validation.ok || !validation.safe" @click="format">Formatear</button>
         <button type="button" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
       </div>
-      <component :is="entry.component" v-if="mode === 'edit'" v-model="text" label="Editar JSON" :rows="9" :invalid="!validation.ok" :highlight="highlight" />
+      <component :is="entry.component" v-if="mode === 'edit'" v-model="text" label="Editar JSON" :rows="Number(overrides.rows ?? 9)" :invalid="!validation.ok" :highlight="highlight" />
       <BaseJsonView v-else-if="validation.ok && validation.safe" :value="validation.value" label="Vista previa JSON" switchable line-numbers :max-height="250" />
       <p v-else class="json-example__notice">No hay una vista previa disponible.</p>
       <div class="json-example__footer"><span role="status" :class="{ 'json-example__error': !validation.ok || formatError }">{{ formatError ? 'No se pudo formatear el documento.' : validation.message }}</span><label><input v-model="highlight" type="checkbox" /> Resaltar sintaxis</label></div>
@@ -84,15 +85,16 @@ function format() {
 .json-example { width: 100%; min-width: 0; font-size: 12px; }
 .json-example :deep(.base-json), .json-example :deep(.base-json-diff) { width: 100%; }
 .json-example :deep(.base-json__scroll), .json-example :deep(.base-json-diff__scroll) { max-height: 250px; }
-.json-example__toolbar, .json-example__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.json-example__toolbar { margin-bottom: 8px; }
-.json-example__toolbar button, .json-example__layout { padding: 6px 9px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-panel); color: var(--color-text); font: inherit; cursor: pointer; }
+.json-example__toolbar, .json-example__footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.json-example__toolbar { margin-bottom: var(--space-4); }
+.json-example__toolbar button, .json-example__layout { min-height: var(--control-height-sm); padding: var(--space-2) var(--control-padding-x); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-panel); color: var(--color-text); font: inherit; cursor: pointer; }
 .json-example__toolbar button:disabled { opacity: .5; cursor: default; }
 .json-example__toolbar button[aria-pressed='true'] { border-color: var(--color-border-selected); background: var(--color-bg-selected); color: var(--color-text-on-accent); }
-.json-example__modes { display: flex; flex: 1; gap: 4px; }
-.json-example__footer { justify-content: space-between; margin-top: 8px; color: var(--color-text-muted); }
-.json-example__footer label { display: flex; align-items: center; gap: 5px; }
+.json-example__modes { display: flex; flex: 1; gap: var(--space-2); }
+.json-example__footer { justify-content: space-between; margin-top: var(--space-4); color: var(--color-text-muted); }
+.json-example__footer label { display: flex; align-items: center; gap: var(--space-2); }
+.json-example__footer input { accent-color: var(--color-accent); }
 .json-example__error { color: var(--color-text-danger); }
-.json-example__notice { padding: 16px; border: 1px solid var(--color-border); color: var(--color-text-muted); }
-.json-example__title { justify-content: flex-start; padding: 9px 12px; color: var(--color-text-muted); }
+.json-example__notice { padding: var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-text-muted); }
+.json-example__title { justify-content: flex-start; padding: var(--space-4) var(--space-5); color: var(--color-text-muted); }
 </style>

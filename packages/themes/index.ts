@@ -1,0 +1,160 @@
+export type ThemeMode = 'dark' | 'light' | 'system';
+export interface Appearance {
+  mode: ThemeMode;
+  density: 'compact' | 'normal' | 'spacious' | 'custom';
+  height: number;
+  radius: number;
+  accent: string;
+  dots: boolean;
+  source: boolean;
+  surfaces: Partial<Record<'app' | 'panel' | 'card' | 'control', string>>;
+  font: 'sans' | 'mono' | 'serif';
+  fontSize: number;
+  weight: 400 | 500 | 600;
+  borderWidth: number;
+  borderColor: string;
+  borderOpacity: number;
+  shadow: 'none' | 'soft' | 'medium' | 'raised';
+  motion: 'none' | 'fast' | 'normal';
+}
+
+export const defaultAppearance = (): Appearance => ({
+  mode: 'dark', density: 'normal', height: 32, radius: 6, accent: '#6d8cf0', dots: false, source: false,
+  surfaces: {}, font: 'sans', fontSize: 13, weight: 400, borderWidth: 1, borderColor: '',
+  borderOpacity: 100, shadow: 'medium', motion: 'normal',
+});
+
+export function parseAppearance(input: unknown): Appearance {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Configuración inválida');
+  const value = input as Record<string, unknown>;
+  const defaults = defaultAppearance();
+  if (Object.keys(value).some(key => !Object.hasOwn(defaults, key))) throw new Error('Propiedad desconocida');
+  const result = { ...defaults, ...value } as Appearance;
+  const oneOf = (value: unknown, options: readonly unknown[]) => options.includes(value);
+  const number = (value: unknown, min: number, max: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+  const color = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  if (!oneOf(result.mode, ['dark', 'light', 'system']) ||
+      !oneOf(result.density, ['compact', 'normal', 'spacious', 'custom']) ||
+      !number(result.height, 24, 48) || !number(result.radius, 0, 24) || !color(result.accent) ||
+      typeof result.dots !== 'boolean' || typeof result.source !== 'boolean' ||
+      !oneOf(result.font, ['sans', 'mono', 'serif']) || !number(result.fontSize, 12, 18) ||
+      !oneOf(result.weight, [400, 500, 600]) || !number(result.borderWidth, 0, 3) ||
+      !(result.borderColor === '' || color(result.borderColor)) || !number(result.borderOpacity, 0, 100) ||
+      !oneOf(result.shadow, ['none', 'soft', 'medium', 'raised']) ||
+      !oneOf(result.motion, ['none', 'fast', 'normal'])) throw new Error('Valor de apariencia inválido');
+  if (!result.surfaces || typeof result.surfaces !== 'object' || Array.isArray(result.surfaces) ||
+      Object.entries(result.surfaces).some(([key, value]) => !['app', 'panel', 'card', 'control'].includes(key) || !color(value))) {
+    throw new Error('Superficie inválida');
+  }
+  result.surfaces = { ...result.surfaces };
+  return result;
+}
+
+type RGB = [number, number, number];
+function rgb(hex: string): RGB {
+  const value = /^#[\da-f]{6}$/i.test(hex) ? hex : '#6d8cf0';
+  return [1, 3, 5].map(index => Number.parseInt(value.slice(index, index + 2), 16)) as RGB;
+}
+function hex(channels: RGB): string {
+  return `#${channels.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
+}
+function luminance(channels: RGB): number {
+  const linear = channels.map(channel => {
+    const value = channel / 255;
+    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  });
+  return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+}
+function contrast(a: RGB, b: RGB): number {
+  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (lighter + .05) / (darker + .05);
+}
+function mix(color: RGB, target: number, amount: number): RGB {
+  return color.map(channel => Math.round(channel + (target - channel) * amount)) as RGB;
+}
+function readableAccent(color: RGB, panel: RGB): string {
+  const target = contrast([255, 255, 255], panel) >= contrast([0, 0, 0], panel) ? 255 : 0;
+  for (let amount = 0; amount <= 100; amount++) {
+    const candidate = mix(color, target, amount / 100);
+    if (contrast(candidate, panel) >= 4.5) return hex(candidate);
+  }
+  return hex([target, target, target]);
+}
+
+export function appearanceTokens(settings: Appearance, theme: 'dark' | 'light' = 'dark'): Record<string, string> {
+  const density = {
+    compact: { heights: [22, 26, 30], padding: 6, spaces: [2, 3, 4, 6, 9, 12, 16] },
+    normal: { heights: [28, 32, 38], padding: 10, spaces: [2, 4, 6, 8, 12, 16, 24] },
+    spacious: { heights: [34, 40, 46], padding: 14, spaces: [3, 6, 8, 12, 16, 20, 32] },
+    custom: { heights: [Math.max(20, settings.height - 4), settings.height, settings.height + 6], padding: Math.round(settings.height * .3), spaces: [2, 4, 6, 8, 12, 16, 24] },
+  }[settings.density];
+  const color = rgb(settings.accent);
+  const accent = hex(color);
+  const onAccent = luminance(color) > .179 ? '#000000' : '#ffffff';
+  const contrastTarget = onAccent === '#000000' ? 255 : 0;
+  const hover = hex(mix(color, contrastTarget, .12));
+  const active = hex(mix(color, contrastTarget, .2));
+  const readable = readableAccent(color, rgb(settings.surfaces.panel ?? (theme === 'dark' ? '#24272e' : '#ffffff')));
+  const font = { sans: "'Segoe UI', system-ui, sans-serif", mono: "Consolas, 'Courier New', monospace", serif: "Georgia, serif" }[settings.font];
+  const shadow = { none: 'none', soft: '0 2px 6px rgb(0 0 0 / 15%)', medium: '0 4px 14px rgb(0 0 0 / 35%)', raised: '0 8px 24px rgb(0 0 0 / 45%)' }[settings.shadow];
+  const durations = { none: [0, 0, 0], fast: [40, 80, 120], normal: [80, 160, 240] }[settings.motion];
+  const border = settings.borderColor || (theme === 'dark' ? '#3f4350' : '#c9cfdb');
+  const darkPanel = settings.surfaces.panel && luminance(rgb(settings.surfaces.panel)) < .18;
+  return {
+    '--control-height-sm': `${density.heights[0]}px`,
+    '--control-height-md': `${density.heights[1]}px`,
+    '--control-height-lg': `${density.heights[2]}px`,
+    '--control-padding-x': `${density.padding}px`,
+    ...Object.fromEntries(density.spaces.map((space, index) => [`--space-${index + 1}`, `${space}px`])),
+    '--radius-sm': `${settings.radius / 2}px`,
+    '--radius-md': `${settings.radius}px`,
+    '--radius-lg': `${settings.radius}px`,
+    '--focus-ring': '0 0 0 1px var(--color-border-focus)',
+    '--color-bg-selected': accent,
+    '--color-bg-selected-hover': hover,
+    '--color-accent': accent,
+    '--color-accent-hover': hover,
+    '--color-accent-active': active,
+    '--color-text-accent': readable,
+    '--color-text-on-accent': onAccent,
+    '--color-border-focus': readable,
+    '--color-border-selected': accent,
+    '--font-family': font,
+    '--font-size-xs': `${settings.fontSize - 2}px`,
+    '--font-size-sm': `${settings.fontSize - 1}px`,
+    '--font-size-md': `${settings.fontSize}px`,
+    '--font-size-lg': `${settings.fontSize + 2}px`,
+    '--font-weight-regular': String(settings.weight),
+    '--border-width': `${settings.borderWidth}px`,
+    '--color-border': `color-mix(in srgb, ${border} ${settings.borderOpacity}%, transparent)`,
+    '--shadow-popup': shadow,
+    '--duration-fast': `${durations[0]}ms`,
+    '--duration-normal': `${durations[1]}ms`,
+    '--duration-slow': `${durations[2]}ms`,
+    ...(settings.surfaces.app ? { '--color-bg-app': settings.surfaces.app, '--shell': settings.surfaces.app } : {}),
+    ...(settings.surfaces.panel ? {
+      '--color-bg-panel': settings.surfaces.panel, '--rail': settings.surfaces.panel, '--stage': settings.surfaces.panel,
+      '--color-text': darkPanel ? '#ffffff' : '#000000',
+      '--color-text-muted': darkPanel ? '#ffffff' : '#000000',
+      '--heading': darkPanel ? '#ffffff' : '#000000', '--muted': darkPanel ? '#ffffff' : '#000000',
+    } : {}),
+    ...(settings.surfaces.card ? { '--color-bg-raised': settings.surfaces.card, '--color-bg-card': settings.surfaces.card, '--surface': settings.surfaces.card } : {}),
+    ...(settings.surfaces.control ? { '--color-bg-control': settings.surfaces.control, '--color-bg-field': settings.surfaces.control } : {}),
+  };
+}
+
+export function exportAppearanceCss(settings: Appearance, theme: 'dark' | 'light'): string {
+  const safe = parseAppearance(settings);
+  return `/* remake-theme:${JSON.stringify({ theme, settings: safe })} */\n` +
+    Object.entries(appearanceTokens(safe, theme)).map(([key, value]) => `${key}: ${value};`).join('\n');
+}
+
+export function importAppearanceCss(css: string): Appearance {
+  const match = /^\/\* remake-theme:(\{[^\n]*\}) \*\/\n/.exec(css);
+  if (!match) throw new Error('CSS de apariencia no reconocido');
+  const data = JSON.parse(match[1]) as { theme?: unknown; settings?: unknown };
+  if (data.theme !== 'dark' && data.theme !== 'light') throw new Error('Tema inválido');
+  const settings = parseAppearance(data.settings);
+  if (css.trim() !== exportAppearanceCss(settings, data.theme)) throw new Error('CSS de apariencia modificado');
+  return settings;
+}

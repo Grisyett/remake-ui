@@ -1,8 +1,10 @@
 import { defineAsyncComponent, type Component } from 'vue';
 import { Alert, Button, Card, EmptyState, JsonEditor, NavigationList, Notification, SearchInput } from '../src';
 import LanguagePicker from './examples/LanguagePicker.vue';
+import * as library from '../src';
+import { libraryExamples } from './libraryExamples';
 
-const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue']);
+const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue', '!@catalog-ui/disclosure/BaseDisclosure.vue', '!@catalog-ui/icon/**/*.vue', '../packages/icons/**/*.vue']);
 const migrated: Record<string, Component> = {
   BaseButton: Button,
   BaseAlert: Alert,
@@ -48,7 +50,7 @@ const labels: Record<string, string> = {
   BaseTagsInput: 'Etiquetas', BaseDialog: 'Diálogo', BaseConfirmDialog: 'Confirmación',
   BaseImportDialog: 'Importación', BaseFloatingPanel: 'Panel flotante',
   SessionRecoveryDialog: 'Recuperar sesión', DialogRefreshBar: 'Barra de actualización',
-  BasePanel: 'Panel', BaseSection: 'Sección', BaseGroupBox: 'Grupo', BaseDisclosure: 'Desplegable',
+  BasePanel: 'Panel', BaseSection: 'Sección', BaseGroupBox: 'Grupo',
   BaseFormGrid: 'Cuadrícula de formulario', BaseFormRow: 'Fila de formulario',
   EditorDocumentBar: 'Barra de documento', EditorHistoryControls: 'Historial de edición',
   EditorWorkspace: 'Espacio de edición', MasterDetailLayout: 'Lista y detalle',
@@ -61,6 +63,8 @@ const labels: Record<string, string> = {
   BaseIconSelect: 'Selector con iconos', BaseTabs: 'Pestañas', BaseSearchSelect: 'Búsqueda',
   LanguageSwitcher: 'Idioma', BaseToolbar: 'Barra de herramientas', BaseFileDrop: 'Área de archivo',
   BaseFileUpload: 'Carga de archivo', BaseSchemaForm: 'Formulario de esquema', BaseIcon: 'Icono',
+  SchemaFieldRows: 'Filas de formulario', SchemaFieldControl: 'Control de formulario', SchemaOptionControl: 'Opciones de formulario',
+  SchemaMediaControl: 'Ruta de archivo', SchemaTextControl: 'Texto con variables',
   'v-tooltip': 'Información emergente',
 };
 
@@ -85,13 +89,13 @@ export interface CatalogEntry {
 export const entries: CatalogEntry[] = Object.entries(modules).map(([path, loader]) => {
   const parts = path.split('/');
   const id = parts.at(-1)!.replace(/\.vue$/, '');
-  const icon = path.includes('/icon/icons/');
+  const icon = path.includes('/packages/icons/');
   const directory = icon ? 'icon' : parts.at(-2)!;
   return {
     id,
     label: labels[id] ?? id.replace(/^(Base|Icon)/, '').replace(/([a-z])([A-Z])/g, '$1 $2'),
     category: icon ? 'icons' : categoryForDirectory[directory] ?? 'layout',
-    source: id === 'LanguageSwitcher' ? 'Propuesta' : migrated[id] ? 'Remake UI' : 'TikTools',
+    source: id === 'LanguageSwitcher' ? 'Propuesta' : icon || migrated[id] ? 'Remake UI' : 'TikTools',
     size: previewSizes[id] ?? 'normal',
     component: id === 'LanguageSwitcher' ? LanguagePicker : migrated[id] ?? defineAsyncComponent(loader as () => Promise<{ default: Component }>),
   };
@@ -102,6 +106,9 @@ entries.push(
   { id: 'SearchInput', label: 'Búsqueda', category: 'inputs', source: 'Remake UI', size: 'normal', component: SearchInput },
   { id: 'NavigationList', label: 'Lista de navegación', category: 'navigation', source: 'Remake UI', size: 'normal', component: NavigationList },
 );
+for (const [id, example] of Object.entries(libraryExamples)) {
+  entries.push({ id, label: example.label, category: example.category, source: 'Remake UI', size: example.wide ? 'wide' : 'normal', component: library[id as keyof typeof library] as Component });
+}
 entries.sort((a, b) => {
   const aIndex = featured.indexOf(a.id);
   const bIndex = featured.indexOf(b.id);

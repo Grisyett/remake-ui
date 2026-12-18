@@ -1,0 +1,29 @@
+import IconType from '../../packages/icons/icons/IconType.vue';
+import IconParagraph from '../../packages/icons/icons/IconParagraph.vue';
+import IconMountain from '../../packages/icons/icons/IconMountain.vue';
+import IconFile from '../../packages/icons/icons/IconFile.vue';
+import IconMinus from '../../packages/icons/icons/IconMinus.vue';
+import IconButton from '../../packages/icons/icons/IconButton.vue';
+import IconSearch from '../../packages/icons/icons/IconSearch.vue';
+import IconCopy from '../../packages/icons/icons/IconCopy.vue';
+import IconKeyboard from '../../packages/icons/icons/IconKeyboard.vue';
+import IconDiamond from '../../packages/icons/icons/IconDiamond.vue';
+import IconChart from '../../packages/icons/icons/IconChart.vue';
+import IconWarning from '../../packages/icons/icons/IconWarning.vue';
+import IconArchive from '../../packages/icons/icons/IconArchive.vue';
+import IconUser from '../../packages/icons/icons/IconUser.vue';
+import IconRows from '../../packages/icons/icons/IconRows.vue';
+import IconClock from '../../packages/icons/icons/IconClock.vue';
+import type { BlockId } from '../builder';
+
+export const blockIcons = {
+  Heading: IconType, Text: IconParagraph, Landscape: IconMountain, Card: IconFile, Separator: IconMinus,
+  BaseButton: IconButton, SearchInput: IconSearch, CopyButton: IconCopy, Kbd: IconKeyboard,
+  Badge: IconDiamond, Progress: IconChart, BaseAlert: IconWarning, BaseEmptyState: IconArchive,
+  Avatar: IconUser, Skeleton: IconRows, Spinner: IconClock,
+};
+export const groups: { label: string; items: BlockId[] }[] = [
+  { label: 'Texto y contenido', items: ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'Avatar'] },
+  { label: 'Controles', items: ['BaseButton', 'SearchInput', 'CopyButton', 'Kbd'] },
+  { label: 'Indicadores', items: ['Badge', 'Progress', 'BaseAlert', 'BaseEmptyState', 'Skeleton', 'Spinner'] },
+];

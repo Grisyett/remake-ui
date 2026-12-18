@@ -1,0 +1,8 @@
+{
+  "name": "@remakelive/icons",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./BaseIcon": "./BaseIcon.vue", "./*": "./icons/*.vue" },
+  "peerDependencies": { "vue": "^3.5.0" }
+}
