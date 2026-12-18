@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { supportedLocales, localeNames, isLocale, type Locale } from '@/shared/i18n/supported-locales.ts';
 import BaseMenu from '@catalog-ui/menu/BaseMenu.vue';
-import IconGlobe from '@catalog-ui/icon/icons/IconGlobe.vue';
+import IconGlobe from '@icons/icons/IconGlobe.vue';
 import type { MenuAction } from '@catalog-ui/menu/menu-types.ts';
 
 const locale = ref<Locale>('es');

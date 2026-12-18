@@ -2,7 +2,6 @@
 import { provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { designFields as externalFields } from '@/shared/lib/design-props.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseCompactSelect from '@/shared/ui/combo-box/BaseCompactSelect.vue';
@@ -38,7 +37,7 @@ const { t } = useI18n();
 const route = useRoute();
 provide(designAdapterKey, {
   t: key => t(key), route,
-  fields: owner => { const local = designFields(owner); return local.length ? local : externalFields(owner); },
+  fields: designFields,
   components: {
     BaseButton, BaseIconButton, BaseCompactSelect, BaseColorField, BaseSpinBox, BaseSwitch, BaseTabs, BaseTextField,
     IconArrowUpRight, IconChevronRight, IconClose, IconColumns, IconGrip, IconInspect, IconRedo, IconRefresh,

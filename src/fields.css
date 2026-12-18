@@ -1,0 +1,513 @@
+/* src/web/shared/ui/text-field/BaseTextField.vue. */
+.base-text-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--control-height-md);
+  padding: 0 var(--control-padding-x);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-field);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  transition: border-color var(--duration-fast);
+}
+
+.base-text-field:hover {
+  border-color: var(--color-border-strong);
+}
+
+.base-text-field:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-text-field--sm {
+  height: var(--control-height-sm);
+  font-size: var(--font-size-sm);
+}
+
+.base-text-field--invalid,
+.base-text-field--invalid:hover {
+  border-color: var(--color-danger);
+}
+
+.base-text-field--disabled,
+.base-text-field--disabled:hover {
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-disabled);
+}
+
+.base-text-field__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  caret-color: var(--color-text);
+  outline: none;
+  box-shadow: none;
+}
+
+.base-text-field__input::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.base-text-field__input:disabled {
+  color: inherit;
+  cursor: default;
+}
+
+.base-text-field__reveal {
+  display: inline-flex;
+  flex: none;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transform: none;
+}
+
+.base-text-field__reveal:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.base-text-field__adornment {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+
+/* src/web/shared/ui/text-area/BaseTextArea.vue. */
+.base-text-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-field);
+}
+
+.base-text-area:hover {
+  border-color: var(--color-border-strong);
+}
+
+.base-text-area:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-text-area--invalid,
+.base-text-area--invalid:hover {
+  border-color: var(--color-danger);
+}
+
+.base-text-area--disabled,
+.base-text-area--disabled:hover {
+  border-color: var(--color-border-subtle);
+}
+
+.base-text-area__input {
+  min-height: 0;
+  padding: var(--space-3) var(--control-padding-x);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  caret-color: var(--color-text);
+  resize: vertical;
+  outline: none;
+  box-shadow: none;
+}
+
+.base-text-area__input--mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.base-text-area__input:disabled {
+  color: var(--color-text-disabled);
+}
+
+.base-text-area__count {
+  align-self: flex-end;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* src/web/shared/ui/checkbox/BaseCheckbox.vue. */
+.base-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height-sm);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+  user-select: none;
+}
+
+.base-checkbox__box {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.base-checkbox__input {
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-field);
+  cursor: inherit;
+  outline: none;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.base-checkbox:hover .base-checkbox__input {
+  border-color: var(--color-text-muted);
+}
+
+.base-checkbox__input:checked,
+.base-checkbox__input:indeterminate {
+  border-color: var(--color-border-selected);
+  background: var(--color-accent);
+}
+
+.base-checkbox__input:focus-visible {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-checkbox__mark {
+  position: absolute;
+  inset: 1px;
+  color: var(--color-text-on-accent);
+  pointer-events: none;
+}
+
+.base-checkbox--disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.base-checkbox--disabled .base-checkbox__input,
+.base-checkbox--disabled:hover .base-checkbox__input {
+  border-color: var(--color-border);
+  background: var(--color-bg-control-active);
+}
+
+.base-checkbox--disabled .base-checkbox__mark {
+  color: var(--color-text-disabled);
+}
+
+
+/* src/web/shared/ui/switch/BaseSwitch.vue. */
+.base-switch { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--control-height-sm); cursor: pointer; color: var(--color-text); }
+.base-switch__input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.base-switch__track { display: inline-flex; align-items: center; flex: none; width: 32px; height: 18px; padding: 2px; border: var(--border-width) solid var(--color-border-strong); border-radius: 999px; background: var(--color-bg-field); }
+.base-switch__thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--color-text-muted); transition: transform var(--duration-fast); }
+.base-switch__input:checked + .base-switch__track { border-color: var(--color-border-selected); background: var(--color-accent); }
+.base-switch__input:checked + .base-switch__track .base-switch__thumb { transform: translateX(14px); background: var(--color-text-on-accent); }
+.base-switch__input:focus-visible + .base-switch__track { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.base-switch--disabled { color: var(--color-text-disabled); cursor: default; opacity: .65; }
+@media (prefers-reduced-motion: reduce) { .base-switch__thumb { transition: none; } }
+
+
+/* src/web/shared/ui/radio/BaseRadio.vue. */
+.base-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height-sm);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+  user-select: none;
+}
+
+.base-radio__input {
+  appearance: none;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-bg-field);
+  cursor: inherit;
+  outline: none;
+  transition: border-color var(--duration-fast);
+}
+
+.base-radio:hover .base-radio__input {
+  border-color: var(--color-text-muted);
+}
+
+.base-radio__input:checked {
+  border-color: var(--color-border-selected);
+  background: radial-gradient(circle, var(--color-text-on-accent) 0 2.5px, var(--color-accent) 3px);
+}
+
+.base-radio__input:focus-visible {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-radio--disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.base-radio--disabled .base-radio__input,
+.base-radio--disabled:hover .base-radio__input {
+  border-color: var(--color-border);
+  background: var(--color-bg-control-active);
+}
+
+.base-radio--disabled .base-radio__input:checked {
+  background: radial-gradient(circle, var(--color-text-disabled) 0 2.5px, var(--color-bg-control-active) 3px);
+}
+
+
+/* src/web/shared/ui/slider/BaseSlider.vue. */
+.base-slider {
+  --slider-track: var(--color-bg-field);
+  --slider-progress: var(--color-accent);
+  --slider-thumb: var(--color-handle);
+
+  appearance: none;
+  width: 100%;
+  min-width: 60px;
+  height: var(--control-height-sm);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.base-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    to right,
+    var(--slider-progress) 0 var(--slider-fill),
+    var(--slider-track) var(--slider-fill) 100%
+  );
+}
+
+.base-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 16px;
+  margin-top: -7px;
+  border: var(--border-width) solid var(--color-bg-app);
+  border-radius: var(--radius-sm);
+  background: var(--slider-thumb);
+}
+
+.base-slider:hover::-webkit-slider-thumb {
+  background: var(--color-handle-hover);
+}
+
+.base-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--color-border-focus);
+}
+
+.base-slider:disabled {
+  --slider-progress: var(--color-text-disabled);
+  --slider-thumb: var(--color-text-disabled);
+
+  cursor: default;
+}
+
+.base-slider::-moz-range-track {
+  height: 4px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--slider-track);
+}
+
+.base-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--slider-progress);
+}
+
+.base-slider::-moz-range-thumb {
+  width: 10px;
+  height: 16px;
+  border: var(--border-width) solid var(--color-bg-app);
+  border-radius: var(--radius-sm);
+  background: var(--slider-thumb);
+}
+
+/* src/web/shared/ui/combo-box/BaseComboBox.vue. */
+.base-combo-box {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.base-combo-box__trigger {
+  display: inline-flex;
+  flex: 1;
+  align-items: stretch;
+  min-width: 0;
+  height: var(--control-height-md);
+  padding: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-control);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transform: none;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.base-combo-box__trigger:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-control-hover);
+}
+
+.base-combo-box__trigger:focus-visible,
+.base-combo-box__trigger--open {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-combo-box__trigger--sm {
+  height: var(--control-height-sm);
+  font-size: var(--font-size-sm);
+}
+
+.base-combo-box__trigger:disabled {
+  border-color: var(--color-border-subtle);
+  background: var(--color-bg-control-active);
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.base-combo-box__value {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--control-padding-x);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.base-combo-box__prefix {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding-left: var(--control-padding-x);
+  color: var(--color-text-muted);
+}
+
+.base-combo-box__prefix + .base-combo-box__value {
+  padding-left: var(--space-2);
+}
+
+.base-combo-box__selected-icon {
+  flex: none;
+  align-self: center;
+  margin-left: var(--control-padding-x);
+  color: var(--color-text-muted);
+}
+
+.base-combo-box__selected-icon + .base-combo-box__value {
+  padding-left: var(--space-2);
+}
+
+.base-combo-box__value--placeholder {
+  color: var(--color-text-subtle);
+}
+
+.base-combo-box__arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-md);
+  border-left: var(--border-width) solid var(--color-border);
+}
+
+.base-combo-box__trigger--sm .base-combo-box__arrow {
+  width: var(--control-height-sm);
+}
+
+.base-combo-box__listbox {
+  z-index: var(--z-dropdown);
+  max-height: 320px;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-overlay);
+  box-shadow: var(--shadow-popup);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  list-style: none;
+  outline: none;
+}
+
+.base-combo-box__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--control-padding-x);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.base-combo-box__option[aria-selected='true'] {
+  font-weight: var(--font-weight-semibold);
+}
+
+.base-combo-box__option--active {
+  background: var(--color-bg-selected);
+  color: var(--color-text-on-accent);
+}
+
+.base-combo-box__option[aria-disabled='true'] {
+  background: transparent;
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+

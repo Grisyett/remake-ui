@@ -1,0 +1,54 @@
+/*
+ * Entrances for floating UI. Menus, listboxes, tooltips, floating panels and notifications fade in and settle a
+ * few pixels. They use the individual `translate` property, not `transform`, because several of them are
+ * positioned through an inline `transform` that an animation on `transform` would override mid-flight.
+ * Durations and the shift come from the tokens, so `prefers-reduced-motion` removes the movement and the fade.
+ */
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--motion-shift) * -0.5);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-shift);
+  }
+}
+
+.menu-list,
+.base-combo-box__listbox,
+.base-tooltip:not([hidden]) {
+  animation: popup-in var(--duration-fast) var(--ease-out);
+}
+
+.base-floating-panel,
+.base-notification {
+  animation: toast-in var(--duration-normal) var(--ease-out);
+}
+
+/* Continuous loops (spinners). One definition; reduced motion stops them
+ * instead of shortening them, because a 0ms loop would still repaint. */
+@keyframes motion-spin {
+  to { transform: rotate(360deg); }
+}
+
+.motion-spin {
+  animation: motion-spin var(--duration-loop) linear infinite;
+}
+
+/* Busy indicator: the element dims and returns. Same rule as the spinner: reduced motion stops it. */
+@keyframes motion-pulse {
+  50% { opacity: 0.35; }
+}
+
+.motion-pulse {
+  animation: motion-pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-spin,
+  .motion-pulse { animation: none; }
+}

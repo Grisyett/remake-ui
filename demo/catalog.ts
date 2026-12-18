@@ -1,16 +1,23 @@
 import { defineAsyncComponent, type Component } from 'vue';
-import { Alert, Button, Card, EmptyState, JsonEditor, NavigationList, Notification, SearchInput } from '../src';
+import { Alert, Button, Card, Checkbox, ComboBox, EmptyState, JsonEditor, NavigationList, Notification, Radio, SearchInput, Slider, Switch, TextArea, TextField } from '../src';
 import LanguagePicker from './examples/LanguagePicker.vue';
 import * as library from '../src';
 import { libraryExamples } from './libraryExamples';
 
-const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue', '!@catalog-ui/disclosure/BaseDisclosure.vue', '!@catalog-ui/icon/**/*.vue', '../packages/icons/**/*.vue']);
+const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue', '!@catalog-ui/disclosure/BaseDisclosure.vue', '../packages/icons/**/*.vue']);
 const migrated: Record<string, Component> = {
   BaseButton: Button,
   BaseAlert: Alert,
   BaseEmptyState: EmptyState,
   BaseNotification: Notification,
   BaseJsonEditor: JsonEditor,
+  BaseTextField: TextField,
+  BaseTextArea: TextArea,
+  BaseCheckbox: Checkbox,
+  BaseSwitch: Switch,
+  BaseRadio: Radio,
+  BaseSlider: Slider,
+  BaseComboBox: ComboBox,
 };
 
 export const categories = [

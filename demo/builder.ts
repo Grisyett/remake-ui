@@ -5,7 +5,7 @@ export type Alignment = 'left' | 'center' | 'right';
 export type Block = { id: string; span: number; props: Record<string, PropValue>; content?: string; caption?: string; align?: Alignment };
 export type Layout = { columns: number; gap: number; blocks: Block[]; name?: string; padding?: number; width?: number };
 export type StudioDraft = { layout: Layout; selected: number };
-type Definition = { label: string; component: string; props?: Record<string, PropValue>; content?: string; caption?: string; model?: boolean };
+type Definition = { label: string; component: string; props?: Record<string, PropValue>; content?: string; caption?: string; model?: 'text' | 'boolean' | 'number' };
 
 export const blockDefinitions = {
   Heading: { label: 'Título', component: 'h2', props: { text: 'Título' } },
@@ -14,7 +14,12 @@ export const blockDefinitions = {
   Card: { label: 'Tarjeta', component: 'Card', content: 'Un espacio para tus ideas.', caption: 'Proyecto Norte' },
   Separator: { label: 'Separador', component: 'Separator' },
   BaseButton: { label: 'Botón', component: 'Button', props: { variant: 'primary', block: true }, content: 'Crear proyecto' },
-  SearchInput: { label: 'Búsqueda', component: 'SearchInput', props: { label: 'Buscar proyectos', clearLabel: 'Borrar búsqueda', placeholder: 'Buscar proyectos' }, model: true },
+  SearchInput: { label: 'Búsqueda', component: 'SearchInput', props: { label: 'Buscar proyectos', clearLabel: 'Borrar búsqueda', placeholder: 'Buscar proyectos' }, model: 'text' },
+  BaseTextField: { label: 'Campo de texto', component: 'TextField', props: { 'aria-label': 'Nombre' }, model: 'text' },
+  BaseTextArea: { label: 'Área de texto', component: 'TextArea', props: { 'aria-label': 'Descripción' }, model: 'text' },
+  BaseSwitch: { label: 'Interruptor', component: 'Switch', content: 'Activar notificaciones', model: 'boolean' },
+  BaseCheckbox: { label: 'Casilla', component: 'Checkbox', content: 'Aceptar opciones', model: 'boolean' },
+  BaseSlider: { label: 'Deslizador', component: 'Slider', props: { 'aria-label': 'Valor' }, model: 'number' },
   CopyButton: { label: 'Copiar', component: 'CopyButton', props: { text: 'Proyecto Norte', label: 'Copiar' } },
   Kbd: { label: 'Tecla', component: 'Kbd', content: '⌘ K' },
   Badge: { label: 'Insignia', component: 'Badge', props: { tone: 'info' }, content: 'Disponible' },
@@ -114,7 +119,7 @@ export function layoutCode(input: Layout, appearance?: Appearance, theme: 'dark'
       names.add(component);
       const attrs = Object.entries(props).map(([key, value]) => ` :${key.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`)}="${escapeAttribute(value)}"`).join('');
       const binding = model ? ` v-model="value${index}"` : '';
-      if (model) models.push(`const value${index} = ref('');`);
+      if (model) models.push(`const value${index} = ref(${model === 'boolean' ? 'false' : model === 'number' ? '50' : "''"});`);
       const slots = (block.id === 'Card' ? `<template #header>${escapeText(caption ?? '')}</template>` : '') + escapeText(content ?? '');
       tag = slots ? `<${component}${attrs}${binding}>${slots}</${component}>` : `<${component}${attrs}${binding} />`;
     }

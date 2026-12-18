@@ -38,14 +38,17 @@ describe('theme import and export', () => {
 });
 
 describe('portable example code', () => {
-  test('maps all eight exported components and keeps unavailable examples advisory', () => {
+  test('maps exported components and keeps unavailable examples advisory', () => {
     for (const [id, name] of Object.entries({ BaseButton: 'Button', BaseAlert: 'Alert', BaseNotification: 'Notification', BaseEmptyState: 'EmptyState', BaseJsonEditor: 'JsonEditor', Card: 'Card', SearchInput: 'SearchInput', NavigationList: 'NavigationList' })) {
       const result = exampleCode(id, {});
       expect(result.portable).toBe(true);
       expect(result.vue).toContain(`import { ${name} } from '@remakelive/ui'`);
       expect(result.tag).toContain(`<${name}`);
     }
-    expect(exampleCode('BaseComboBox', { disabled: true })).toEqual({ tag: '', props: '{\n  "disabled": true\n}', vue: '', portable: false });
+    const combo = exampleCode('BaseComboBox', { disabled: true });
+    expect(combo.portable).toBe(true);
+    expect(combo.tag).toContain('<ComboBox');
+    expect(combo.tag).toContain(':disabled="true"');
     expect(exampleCode('constructor', {}).portable).toBe(false);
   });
   test('escapes hostile values and excludes unknown overrides', () => {
