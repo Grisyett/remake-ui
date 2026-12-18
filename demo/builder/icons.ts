@@ -14,6 +14,7 @@ import IconArchive from '../../packages/icons/icons/IconArchive.vue';
 import IconUser from '../../packages/icons/icons/IconUser.vue';
 import IconRows from '../../packages/icons/icons/IconRows.vue';
 import IconClock from '../../packages/icons/icons/IconClock.vue';
+import IconCheck from '../../packages/icons/icons/IconCheck.vue';
 import type { BlockId } from '../builder';
 
 export const blockIcons = {
@@ -21,9 +22,10 @@ export const blockIcons = {
   BaseButton: IconButton, SearchInput: IconSearch, CopyButton: IconCopy, Kbd: IconKeyboard,
   Badge: IconDiamond, Progress: IconChart, BaseAlert: IconWarning, BaseEmptyState: IconArchive,
   Avatar: IconUser, Skeleton: IconRows, Spinner: IconClock,
+  BaseTextField: IconType, BaseTextArea: IconParagraph, BaseSwitch: IconButton, BaseCheckbox: IconCheck, BaseSlider: IconRows,
 };
 export const groups: { label: string; items: BlockId[] }[] = [
-  { label: 'Texto y contenido', items: ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'Avatar'] },
-  { label: 'Controles', items: ['BaseButton', 'SearchInput', 'CopyButton', 'Kbd'] },
-  { label: 'Indicadores', items: ['Badge', 'Progress', 'BaseAlert', 'BaseEmptyState', 'Skeleton', 'Spinner'] },
+  { label: 'builder.groups.text', items: ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'Avatar'] },
+  { label: 'builder.groups.controls', items: ['BaseButton', 'SearchInput', 'BaseTextField', 'BaseTextArea', 'BaseSwitch', 'BaseCheckbox', 'BaseSlider', 'CopyButton', 'Kbd'] },
+  { label: 'builder.groups.indicators', items: ['Badge', 'Progress', 'BaseAlert', 'BaseEmptyState', 'Skeleton', 'Spinner'] },
 ];

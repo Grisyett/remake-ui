@@ -1,5 +1,5 @@
-import IconGrid from '@/shared/ui/icon/icons/IconGrid.vue';
-import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
+import IconGrid from '@icons/icons/IconGrid.vue';
+import IconRows from '@icons/icons/IconRows.vue';
 
 const options = [{ value: 'uno', label: 'Primera opción' }, { value: 'dos', label: 'Segunda opción' }];
 const items = [{ id: 'one', label: 'Duplicar' }, { id: 'two', label: 'Compartir' }];

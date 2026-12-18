@@ -42,12 +42,12 @@ The public package exports components such as `Button`, `Disclosure`, `Landscape
 
 Explore the [gallery](https://remakelive.github.io/remake-ui/) or open the [visual builder](https://remakelive.github.io/remake-ui/#/builder).
 
-Run `bun run dev` to explore the gallery locally. It requires a TikTools checkout and looks for `../tt-remake-pilot/src/web`, then `../TikTools-app/src/web`. Set `TIKTOOLS_WEB_ROOT` to choose another checkout. TikTools components used by the gallery are not bundled into the public UI library.
+Run `bun install` and `bun run dev` to explore the gallery locally. No TikTools checkout is required. The private gallery compatibility kit is adapted from MIT-licensed TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`; see [its attribution](demo/catalog-kit/README.md). Compatibility previews are not bundled into the public UI library.
 
-GitHub Pages builds the full gallery against TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`. This pin keeps deployments reproducible; update it deliberately when the gallery is ready for a newer TikTools revision. To reproduce the Pages build, provide that revision under `gallery-source/src/web` and run:
+To reproduce the GitHub Pages build, run:
 
 ```sh
-TIKTOOLS_WEB_ROOT="$PWD/gallery-source/src/web" bun run build:demo --base=/remake-ui/
+bun run build:demo --base=/remake-ui/
 ```
 
 The base path applies only to the Pages build, not the library or local development.
@@ -66,7 +66,7 @@ bun test tests
 bun run build
 ```
 
-`bun run build` builds the standalone library and TypeScript declarations. `bun run build:demo` builds the gallery separately and requires the TikTools checkout described above.
+`bun run build` builds the standalone library and TypeScript declarations. `bun run build:demo` builds the standalone gallery separately.
 
 ## License
 

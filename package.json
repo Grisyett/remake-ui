@@ -4,7 +4,7 @@
   "description": "Reusable Vue UI primitives from the Remake ecosystem.",
   "type": "module",
   "license": "MIT",
-  "files": ["dist", "src/styles.css", "src/tokens.css", "src/recipes.css", "src/components.css", "packages/tokens/tokens.css"],
+  "files": ["dist", "src/styles.css", "src/tokens.css", "src/recipes.css", "src/components.css", "src/fields.css", "packages/tokens/tokens.css"],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",

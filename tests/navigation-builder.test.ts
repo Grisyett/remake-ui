@@ -121,6 +121,37 @@ test('local icon examples use the icon package', () => {
   }
 });
 
+test('portable field examples compile with accessible controls', () => {
+  for (const id of ['BaseTextField', 'BaseTextArea', 'BaseCheckbox', 'BaseSwitch', 'BaseRadio', 'BaseSlider', 'BaseComboBox']) {
+    const example = exampleCode(id, {});
+    expect(example.portable).toBe(true);
+    const { descriptor, errors } = parse(example.vue, { filename: `${id}.vue` });
+    expect(errors).toEqual([]);
+    compileScript(descriptor, { id });
+    expect(compileTemplate({ source: descriptor.template?.content ?? '', filename: `${id}.vue`, id }).errors).toEqual([]);
+  }
+});
+
+test('builder exports typed field models and preserves legacy layouts', () => {
+  const ids = ['BaseTextField', 'BaseTextArea', 'BaseSwitch', 'BaseCheckbox', 'BaseSlider'] as const;
+  const layout = { columns: 2, gap: 8, blocks: ids.map(id => newBlock(id)) };
+  expect(parseLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
+  const code = layoutCode(layout);
+  expect(code).toContain("const value0 = ref('');");
+  expect(code).toContain("const value1 = ref('');");
+  expect(code).toContain('const value2 = ref(false);');
+  expect(code).toContain('const value3 = ref(false);');
+  expect(code).toContain('const value4 = ref(50);');
+  expect(code).toContain(':aria-label=');
+  const { descriptor, errors } = parse(code, { filename: 'FieldBuilder.vue' });
+  expect(errors).toEqual([]);
+  compileScript(descriptor, { id: 'fields' });
+  expect(compileTemplate({ source: descriptor.template?.content ?? '', filename: 'FieldBuilder.vue', id: 'fields' }).errors).toEqual([]);
+
+  const legacy = { columns: 1, gap: 4, blocks: [{ id: 'SearchInput', span: 1, props: {} }] };
+  expect(parseLayout(JSON.parse(JSON.stringify(legacy)))).toEqual(legacy);
+});
+
 test('gallery and extracted devtools components compile', () => {
   const files = [
     'demo/App.vue', 'demo/Builder.vue', 'demo/DesignHost.vue', 'demo/Playground.vue', 'demo/AppearanceControls.vue',

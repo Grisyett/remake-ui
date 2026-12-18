@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { Button } from '../../src';
-import IconFolder from '@catalog-ui/icon/icons/IconFolder.vue';
+import IconFolder from '@icons/icons/IconFolder.vue';
 import type { CatalogEntry } from '../catalog';
 
 const props = defineProps<{ entry: CatalogEntry }>();

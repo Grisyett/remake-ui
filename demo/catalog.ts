@@ -1,16 +1,23 @@
 import { defineAsyncComponent, type Component } from 'vue';
-import { Alert, Button, Card, EmptyState, JsonEditor, NavigationList, Notification, SearchInput } from '../src';
+import { Alert, Button, Card, Checkbox, ComboBox, EmptyState, JsonEditor, NavigationList, Notification, Radio, SearchInput, Slider, Switch, TextArea, TextField } from '../src';
 import LanguagePicker from './examples/LanguagePicker.vue';
 import * as library from '../src';
 import { libraryExamples } from './libraryExamples';
 
-const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue', '!@catalog-ui/disclosure/BaseDisclosure.vue', '!@catalog-ui/icon/**/*.vue', '../packages/icons/**/*.vue']);
+const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue', '!@catalog-ui/disclosure/BaseDisclosure.vue', '../packages/icons/**/*.vue']);
 const migrated: Record<string, Component> = {
   BaseButton: Button,
   BaseAlert: Alert,
   BaseEmptyState: EmptyState,
   BaseNotification: Notification,
   BaseJsonEditor: JsonEditor,
+  BaseTextField: TextField,
+  BaseTextArea: TextArea,
+  BaseCheckbox: Checkbox,
+  BaseSwitch: Switch,
+  BaseRadio: Radio,
+  BaseSlider: Slider,
+  BaseComboBox: ComboBox,
 };
 
 export const categories = [
@@ -80,6 +87,7 @@ const previewSizes: Partial<Record<string, PreviewSize>> = {
 export interface CatalogEntry {
   id: string;
   label: string;
+  labelKey?: string;
   category: string;
   source: 'Remake UI' | 'TikTools' | 'Propuesta';
   size: PreviewSize;
@@ -94,20 +102,21 @@ export const entries: CatalogEntry[] = Object.entries(modules).map(([path, loade
   return {
     id,
     label: labels[id] ?? id.replace(/^(Base|Icon)/, '').replace(/([a-z])([A-Z])/g, '$1 $2'),
+    labelKey: 'catalog.components.' + id,
     category: icon ? 'icons' : categoryForDirectory[directory] ?? 'layout',
     source: id === 'LanguageSwitcher' ? 'Propuesta' : icon || migrated[id] ? 'Remake UI' : 'TikTools',
     size: previewSizes[id] ?? 'normal',
     component: id === 'LanguageSwitcher' ? LanguagePicker : migrated[id] ?? defineAsyncComponent(loader as () => Promise<{ default: Component }>),
   };
 });
-entries.push({ id: 'v-tooltip', label: labels['v-tooltip'], category: 'overlays', source: 'TikTools', size: 'normal' });
+entries.push({ id: 'v-tooltip', label: labels['v-tooltip'], labelKey: 'catalog.components.v-tooltip', category: 'overlays', source: 'TikTools', size: 'normal' });
 entries.push(
-  { id: 'Card', label: 'Tarjeta', category: 'layout', source: 'Remake UI', size: 'normal', component: Card },
-  { id: 'SearchInput', label: 'Búsqueda', category: 'inputs', source: 'Remake UI', size: 'normal', component: SearchInput },
-  { id: 'NavigationList', label: 'Lista de navegación', category: 'navigation', source: 'Remake UI', size: 'normal', component: NavigationList },
+  { id: 'Card', label: 'Tarjeta', labelKey: 'catalog.components.Card', category: 'layout', source: 'Remake UI', size: 'normal', component: Card },
+  { id: 'SearchInput', label: 'Búsqueda', labelKey: 'catalog.components.SearchInput', category: 'inputs', source: 'Remake UI', size: 'normal', component: SearchInput },
+  { id: 'NavigationList', label: 'Lista de navegación', labelKey: 'catalog.components.NavigationList', category: 'navigation', source: 'Remake UI', size: 'normal', component: NavigationList },
 );
 for (const [id, example] of Object.entries(libraryExamples)) {
-  entries.push({ id, label: example.label, category: example.category, source: 'Remake UI', size: example.wide ? 'wide' : 'normal', component: library[id as keyof typeof library] as Component });
+  entries.push({ id, label: example.label, labelKey: 'catalog.components.' + id, category: example.category, source: 'Remake UI', size: example.wide ? 'wide' : 'normal', component: library[id as keyof typeof library] as Component });
 }
 entries.sort((a, b) => {
   const aIndex = featured.indexOf(a.id);

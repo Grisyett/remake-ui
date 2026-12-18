@@ -30,10 +30,10 @@ const displayValues = computed(() => {
   if (!props.block || !resolved.value) return {};
   return Object.fromEntries(controlsFor(props.block.id).filter(control => control.key in resolved.value!.props).map(control => [control.key, resolved.value!.props[control.key]]));
 });
-const alignments = [{ id: 'left', label: 'Izquierda', icon: IconAlignLeft }, { id: 'center', label: 'Centro', icon: IconAlignCenterX }, { id: 'right', label: 'Derecha', icon: IconAlignRight }] as const;
+const alignments = [{ id: 'left', label: 'builder.inspector.alignLeft', icon: IconAlignLeft }, { id: 'center', label: 'builder.inspector.alignCenter', icon: IconAlignCenterX }, { id: 'right', label: 'builder.inspector.alignRight', icon: IconAlignRight }] as const;
 const canvasControls = [
-  { key: 'columns', label: 'Columnas', min: 1, max: 3 }, { key: 'gap', label: 'Separación', min: 0, max: 48 },
-  { key: 'padding', label: 'Relleno', min: 0, max: 64 }, { key: 'width', label: 'Ancho máximo', min: 280, max: 1200 },
+  { key: 'columns', label: 'builder.inspector.fields.columns', min: 1, max: 3 }, { key: 'gap', label: 'builder.inspector.fields.gap', min: 0, max: 48 },
+  { key: 'padding', label: 'builder.inspector.fields.padding', min: 0, max: 64 }, { key: 'width', label: 'builder.inspector.fields.width', min: 280, max: 1200 },
 ] as const;
 function setText(value: string) {
   if (props.block) emit('block', { props: { ...props.block.props, text: value.slice(0, 2000) } }, 'text');
@@ -42,41 +42,41 @@ function setText(value: string) {
 
 <template>
   <div class="studio-inspector">
-    <div class="studio-tabs" role="group" aria-label="Inspector">
-      <Button variant="ghost" :pressed="tab === 'block'" @click="tab = 'block'"><template #icon><IconSliders /></template>Propiedades</Button>
-      <Button variant="ghost" :pressed="tab === 'canvas'" @click="tab = 'canvas'"><template #icon><IconGrid /></template>Lienzo</Button>
+    <div class="studio-tabs" role="group" :aria-label="$t('builder.inspector.label')">
+      <Button variant="ghost" :pressed="tab === 'block'" @click="tab = 'block'"><template #icon><IconSliders /></template>{{ $t('builder.inspector.properties') }}</Button>
+      <Button variant="ghost" :pressed="tab === 'canvas'" @click="tab = 'canvas'"><template #icon><IconGrid /></template>{{ $t('builder.inspector.canvasTab') }}</Button>
     </div>
     <div v-if="tab === 'block' && block && resolved" class="studio-inspector__body">
-      <div class="studio-selection"><span class="studio-selection__icon"><component :is="blockIcons[block.id as BlockId]" :size="20" /></span><div><strong>{{ resolved.label }}</strong><small>Bloque {{ index + 1 }} de {{ layout.blocks.length }}</small></div></div>
+      <div class="studio-selection"><span class="studio-selection__icon"><component :is="blockIcons[block.id as BlockId]" :size="20" /></span><div><strong>{{ $t('builder.blocks.' + block.id) }}</strong><small>{{ $t('builder.inspector.blockOf', { index: index + 1, total: layout.blocks.length }) }}</small></div></div>
       <section v-if="resolved.content !== undefined || resolved.caption !== undefined || block.id === 'Heading' || block.id === 'Text'" class="studio-prop-section">
-        <h3>Contenido</h3>
-        <label v-if="block.id === 'Heading' || block.id === 'Text'" class="studio-field"><span>Texto</span><BaseTextField :model-value="String(block.props.text)" maxlength="2000" aria-label="Texto" @update:model-value="setText" /></label>
-        <label v-if="resolved.caption !== undefined" class="studio-field"><span>Encabezado</span><BaseTextField :model-value="resolved.caption" maxlength="2000" aria-label="Encabezado" @update:model-value="emit('block', { caption: $event.slice(0, 2000) }, 'caption')" /></label>
-        <label v-if="resolved.content !== undefined" class="studio-field"><span>Texto</span><BaseTextField :model-value="resolved.content" maxlength="2000" aria-label="Texto del bloque" @update:model-value="emit('block', { content: $event.slice(0, 2000) }, 'content')" /></label>
+        <h3>{{ $t('builder.inspector.content') }}</h3>
+        <label v-if="block.id === 'Heading' || block.id === 'Text'" class="studio-field"><span>{{ $t('builder.inspector.text') }}</span><BaseTextField :model-value="String(block.props.text)" maxlength="2000" :aria-label="$t('builder.inspector.text')" @update:model-value="setText" /></label>
+        <label v-if="resolved.caption !== undefined" class="studio-field"><span>{{ $t('builder.inspector.caption') }}</span><BaseTextField :model-value="resolved.caption" maxlength="2000" :aria-label="$t('builder.inspector.caption')" @update:model-value="emit('block', { caption: $event.slice(0, 2000) }, 'caption')" /></label>
+        <label v-if="resolved.content !== undefined" class="studio-field"><span>{{ $t('builder.inspector.text') }}</span><BaseTextField :model-value="resolved.content" maxlength="2000" :aria-label="$t('builder.inspector.blockText')" @update:model-value="emit('block', { content: $event.slice(0, 2000) }, 'content')" /></label>
       </section>
       <section v-if="controlsFor(block.id).length" class="studio-prop-section">
-        <h3>Apariencia</h3>
+        <h3>{{ $t('builder.inspector.appearance') }}</h3>
         <PreviewProperties :id="block.id" :values="displayValues" :defaults="definition?.props" compact @update="(key, value) => emit('prop', key, value)" />
       </section>
       <section class="studio-prop-section">
-        <h3>Distribución</h3>
-        <div class="studio-inline-field"><span>Ancho</span><div class="studio-segments" role="group" aria-label="Ancho del bloque"><Button v-for="span in layout.columns" :key="span" size="sm" variant="ghost" :aria-label="`${span} ${span === 1 ? 'columna' : 'columnas'}`" :pressed="Math.min(block.span, layout.columns) === span" @click="emit('block', { span })">{{ span }}</Button></div></div>
-        <div class="studio-inline-field"><span>Alineación</span><div class="studio-segments" role="group" aria-label="Alineación del bloque"><Button v-for="align in alignments" :key="align.id" class="studio-icon-button" size="sm" variant="ghost" :aria-label="align.label" :title="align.label" :pressed="(block.align ?? 'left') === align.id" @click="emit('block', { align: align.id })"><template #icon><component :is="align.icon" /></template></Button></div></div>
+        <h3>{{ $t('builder.inspector.distribution') }}</h3>
+        <div class="studio-inline-field"><span>{{ $t('builder.inspector.width') }}</span><div class="studio-segments" role="group" :aria-label="$t('builder.inspector.blockWidth')"><Button v-for="span in layout.columns" :key="span" size="sm" variant="ghost" :aria-label="$t(span === 1 ? 'builder.inspector.columnOne' : 'builder.inspector.columnsMany', { count: span })" :pressed="Math.min(block.span, layout.columns) === span" @click="emit('block', { span })">{{ span }}</Button></div></div>
+        <div class="studio-inline-field"><span>{{ $t('builder.inspector.alignment') }}</span><div class="studio-segments" role="group" :aria-label="$t('builder.inspector.alignment')"><Button v-for="align in alignments" :key="align.id" class="studio-icon-button" size="sm" variant="ghost" :aria-label="$t(align.label)" :title="$t(align.label)" :pressed="(block.align ?? 'left') === align.id" @click="emit('block', { align: align.id })"><template #icon><component :is="align.icon" /></template></Button></div></div>
       </section>
       <div class="studio-block-actions">
-        <Button class="studio-icon-button" variant="ghost" size="sm" aria-label="Subir bloque" title="Subir bloque" :disabled="index <= 0" @click="emit('move', -1)"><template #icon><IconChevronUp /></template></Button>
-        <Button class="studio-icon-button" variant="ghost" size="sm" aria-label="Bajar bloque" title="Bajar bloque" :disabled="index >= layout.blocks.length - 1" @click="emit('move', 1)"><template #icon><IconChevronDown /></template></Button>
-        <Button class="studio-icon-button" variant="ghost" size="sm" aria-label="Duplicar bloque" title="Duplicar bloque" :disabled="layout.blocks.length >= 40" @click="emit('duplicate')"><template #icon><IconCopy /></template></Button>
-        <Button class="studio-icon-button studio-delete" variant="ghost" size="sm" aria-label="Eliminar bloque" title="Eliminar bloque" @click="emit('remove')"><template #icon><IconTrash /></template></Button>
+        <Button class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.inspector.moveUp')" :title="$t('builder.inspector.moveUp')" :disabled="index <= 0" @click="emit('move', -1)"><template #icon><IconChevronUp /></template></Button>
+        <Button class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.inspector.moveDown')" :title="$t('builder.inspector.moveDown')" :disabled="index >= layout.blocks.length - 1" @click="emit('move', 1)"><template #icon><IconChevronDown /></template></Button>
+        <Button class="studio-icon-button" variant="ghost" size="sm" :aria-label="$t('builder.inspector.duplicate')" :title="$t('builder.inspector.duplicate')" :disabled="layout.blocks.length >= 40" @click="emit('duplicate')"><template #icon><IconCopy /></template></Button>
+        <Button class="studio-icon-button studio-delete" variant="ghost" size="sm" :aria-label="$t('builder.inspector.deleteBlock')" :title="$t('builder.inspector.deleteBlock')" @click="emit('remove')"><template #icon><IconTrash /></template></Button>
       </div>
     </div>
     <div v-else-if="tab === 'canvas'" class="studio-inspector__body">
-      <div class="studio-selection"><span class="studio-selection__icon"><IconGrid :size="20" /></span><div><strong>Mesa de trabajo</strong><small>Ajustes del diseño</small></div></div>
+      <div class="studio-selection"><span class="studio-selection__icon"><IconGrid :size="20" /></span><div><strong>{{ $t('builder.inspector.workbench') }}</strong><small>{{ $t('builder.inspector.designSettings') }}</small></div></div>
       <section class="studio-prop-section">
-        <h3>Geometría</h3>
-        <div v-for="field in canvasControls" :key="field.key" class="studio-inline-field"><span>{{ field.label }}</span><BaseSpinBox :aria-label="field.label" :model-value="layout[field.key] ?? (field.key === 'width' ? layoutDefaults.width : layoutDefaults.padding)" :min="field.min" :max="field.max" @update:model-value="emit('layout', field.key, $event)" /></div>
+        <h3>{{ $t('builder.inspector.geometry') }}</h3>
+        <div v-for="field in canvasControls" :key="field.key" class="studio-inline-field"><span>{{ $t(field.label) }}</span><BaseSpinBox :aria-label="$t(field.label)" :model-value="layout[field.key] ?? (field.key === 'width' ? layoutDefaults.width : layoutDefaults.padding)" :min="field.min" :max="field.max" @update:model-value="emit('layout', field.key, $event)" /></div>
       </section>
     </div>
-    <p v-else class="studio-muted studio-inspector__empty">Selecciona un bloque en el lienzo o en Capas.</p>
+    <p v-else class="studio-muted studio-inspector__empty">{{ $t('builder.inspector.empty') }}</p>
   </div>
 </template>
