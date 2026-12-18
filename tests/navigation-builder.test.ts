@@ -158,6 +158,15 @@ test('portable layout and form primitive examples compile with public imports', 
   for (const name of ['sidebar', 'canvas', 'inspector']) expect(workspace).toContain(`#${name}`);
 });
 
+test('form row examples keep exactly one stacked attribute with overrides', () => {
+  const defaultTag = exampleCode('BaseFormRow', {}).tag;
+  expect(defaultTag.match(/:?stacked=/g)).toHaveLength(1);
+  expect(defaultTag).toContain(':stacked="true"');
+  const unstackedTag = exampleCode('BaseFormRow', { stacked: false }).tag;
+  expect(unstackedTag.match(/:?stacked=/g)).toHaveLength(1);
+  expect(unstackedTag).toContain(':stacked="false"');
+});
+
 test('builder exports typed field models and preserves legacy layouts', () => {
   const ids = ['BaseTextField', 'BaseTextArea', 'BaseSwitch', 'BaseCheckbox', 'BaseSlider'] as const;
   const layout = { columns: 2, gap: 8, blocks: ids.map(id => newBlock(id)) };

@@ -13,7 +13,7 @@ let current: HTMLElement | null = null;
 
 function items(): HTMLElement[] {
   return Array.from(
-    toolbar.value?.querySelectorAll<HTMLElement>('button:not(:disabled), [role="button"]:not([aria-disabled="true"])') ?? [],
+    toolbar.value?.querySelectorAll<HTMLElement>('button:not(:disabled):not([role="combobox"]):not([role="switch"]), [role="button"]:not([aria-disabled="true"])') ?? [],
   );
 }
 
@@ -39,6 +39,7 @@ function onFocusin(event: FocusEvent): void {
 
 function onKeydown(event: KeyboardEvent): void {
   const all = items();
+  if (event.defaultPrevented || !(event.target instanceof HTMLElement) || event.target.isContentEditable || !all.includes(event.target)) return;
   const index = current ? all.indexOf(current) : -1;
   const [next, previous] = props.orientation === 'horizontal' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowDown', 'ArrowUp'];
   const targets: Record<string, () => HTMLElement | undefined> = {

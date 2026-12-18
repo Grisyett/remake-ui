@@ -24,7 +24,8 @@ let ownedRequired: HTMLElement | null = null;
 function associate(): void {
   if (props.group) return;
   const fields = Array.from(control.value?.querySelectorAll<HTMLElement>('input,select,textarea,[role="combobox"],[role="switch"]') ?? []);
-  const field = fields.find(item => item.id === controlId.value) ?? fields[0];
+  const field = fields.find(item => props.for && item.id === props.for)
+    ?? fields.find(item => !item.closest('input[type="hidden"], [hidden], [inert], [aria-hidden="true"]'));
   if (!field) return;
   if (!field.id) field.id = controlId.value;
   else if (!props.for) inferredId.value = field.id;

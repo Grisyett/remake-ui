@@ -8,11 +8,16 @@ const props = withDefaults(
     max?: number;
     step?: number;
     sized?: 'start' | 'end';
+    handleLabel?: string;
   }>(),
   { orientation: 'horizontal', min: 80, max: Infinity, step: 16, sized: 'start' },
 );
 
-const size = defineModel<number>('size', { default: 240 });
+const model = defineModel<number>('size', { default: 240 });
+const size = computed({
+  get: () => Math.max(props.min, Math.min(props.max, model.value)),
+  set: (value: number) => { model.value = value; },
+});
 const container = useTemplateRef('container');
 const dragging = ref(false);
 
@@ -84,6 +89,7 @@ function onKeydown(event: KeyboardEvent): void {
       class="base-splitter__handle"
       role="separator"
       tabindex="0"
+      :aria-label="handleLabel"
       :aria-orientation="horizontal ? 'vertical' : 'horizontal'"
       :aria-valuenow="size"
       :aria-valuemin="min"
