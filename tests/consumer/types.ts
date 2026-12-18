@@ -7,6 +7,7 @@ import {
   type DesignField, type DesignValue,
 } from '@remakelive/ui/devtools';
 import { type PresentationAdapter } from '@remakelive/ui';
+import type { DesignTarget } from '@remakelive/ui/devtools';
 
 type Row = { id: string; count: number };
 type TableProps = Parameters<typeof Table<Row, string>>[0];
@@ -22,6 +23,7 @@ const schema: JsonObject = { type: 'object', properties: { name: { type: 'string
 const presentation: PresentationAdapter = useDesignProps;
 const designValue: DesignValue = 'sample';
 const field: DesignField = { name: 'title', kind: 'text', original: () => designValue, preview: () => {} };
+const checkTarget = (target: DesignTarget) => target.element;
 void [table, invalidTable, tabs, invalidTabs, schema, Dialog, SchemaForm, IconClose, presentation, field,
   DesignChanges, DesignDevtools, DesignEditor, DesignFinder, DesignPropsEditor, DesignResizeHandles,
-  DesignStyles, DesignValueEditor, designAdapterKey, designFields, designProperties, designTargets, useDesignHistory];
+  DesignStyles, DesignValueEditor, designAdapterKey, designFields, designProperties, designTargets, useDesignHistory, checkTarget];

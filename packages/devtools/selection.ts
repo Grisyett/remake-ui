@@ -2,6 +2,8 @@ import type { ComponentInternalInstance } from 'vue';
 import { designFields, type DesignField } from './design-props';
 type FieldLookup = (owner: ComponentInternalInstance) => DesignField[];
 
+let previewSequence = 0;
+
 export interface DesignTarget {
   element: HTMLElement;
   label: string;
@@ -80,7 +82,11 @@ export function findComponents(app: HTMLElement, fields: FieldLookup = designFie
 
 export function createStylePreview(element: HTMLElement): { style: CSSStyleDeclaration; dispose: () => void } | undefined {
   const marker = 'data-design-preview';
-  const id = crypto.randomUUID();
+  const document = element.ownerDocument;
+  let id: string;
+  do {
+    id = `rm-preview-${++previewSequence}`;
+  } while (document.querySelector(`[${marker}="${id}"]`));
   const stylesheet = document.createElement('style');
   document.head.append(stylesheet);
   const sheet = stylesheet.sheet;
@@ -89,7 +95,8 @@ export function createStylePreview(element: HTMLElement): { style: CSSStyleDecla
     return;
   }
   const rule = sheet.cssRules[sheet.insertRule(`[${marker}="${id}"] {}`)];
-  if (!(rule instanceof CSSStyleRule)) {
+  const StyleRule = document.defaultView?.CSSStyleRule;
+  if (!StyleRule || !(rule instanceof StyleRule)) {
     stylesheet.remove();
     return;
   }

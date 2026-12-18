@@ -7,7 +7,7 @@ const props = defineProps<{ selected?: DesignTarget }>();
 const list = useTemplateRef('list');
 const emit = defineEmits<{ choose: [target: DesignTarget]; hover: [target?: DesignTarget] }>();
 const query = defineModel<string>({ required: true });
-const { t, fields, components } = useDesignAdapter();
+const { t, fields, components, root: appRoot } = useDesignAdapter();
 const { BaseTextField, IconSearch, IconLayers, IconCode, BaseButton } = components;
 const rows = shallowRef<FinderRow[]>([]);
 const limit = ref(80);
@@ -26,7 +26,7 @@ const groups = computed(() => {
 let frame = 0;
 let observer: MutationObserver | undefined;
 onMounted(() => {
-  const app = document.getElementById('app');
+  const app = appRoot ?? document.getElementById('app');
   if (!app) return;
   function refresh() {
     frame = 0;

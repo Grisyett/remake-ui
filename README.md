@@ -104,8 +104,29 @@ File-drop paste is scoped to the drop zone or its enclosing import dialog.
 The optional `@remakelive/ui/devtools` entry requires 0.1.0-dev.3 or a source
 build. Load it lazily only in development; the host owns the development gate.
 Provide `designAdapterKey` with the required components, a translation
-function, reactive route and field lookup. `useDesignProps` can be provided as
-the root `presentationKey` adapter so library components expose their fields.
+function, reactive route and field lookup. Optionally provide `root` when the
+host does not mount to `#app`. Register `useDesignProps` with `presentationKey`
+before mounting the app so components created before the inspector expose
+their fields:
+
+```ts
+import { createApp } from 'vue';
+import { presentationKey } from '@remakelive/ui';
+import App from './App.vue';
+
+const app = createApp(App);
+if (import.meta.env.DEV) {
+  const { useDesignProps } = await import('@remakelive/ui/devtools');
+  app.provide(presentationKey, useDesignProps);
+}
+app.mount('#app');
+```
+
+Keep the inspector UI lazy as well. For example, a host's root component can
+create a development-only `defineAsyncComponent(() => import('./DesignHost.vue'))`;
+`DesignHost.vue` provides the adapter and renders `DesignDevtools`. Neither the
+inspector module nor the host should load in production.
+
 The inspector relies on Vue's development component metadata and does not
 depend on a particular router or localization library.
 

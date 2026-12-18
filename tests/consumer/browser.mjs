@@ -6,6 +6,7 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true }));
   await page.goto(process.env.CONSUMER_URL ?? 'http://127.0.0.1:4399');
   const colorRow = page.getByTestId('color-row');
   const checkColorAssociation = async () => {
@@ -111,10 +112,19 @@ try {
   assert.equal(await page.getByTestId('import-result').textContent(), 'import contents');
   assert.equal(await page.getByTestId('import-count').textContent(), '4');
   await importDialog.locator('.base-dialog__header').getByRole('button', { name: 'Cerrar' }).click();
+  const libraryTarget = page.getByTestId('library-inspect-target');
+  assert.match(await libraryTarget.getAttribute('class'), /base-button--primary/);
+  assert.equal(await page.locator('#app').count(), 0);
+  assert.equal(await page.evaluate(() => typeof crypto.randomUUID), 'undefined');
   await page.getByRole('button', { name: 'Load inspector' }).click();
   await page.getByRole('button', { name: 'Design', exact: true }).click();
   const inspector = page.getByRole('region', { name: 'Design inspector' });
   assert.equal(await inspector.count(), 1);
+  const search = inspector.getByRole('searchbox', { name: 'designDevtools.find' });
+  await search.fill('Button Library target');
+  const result = inspector.getByRole('button', { name: 'Button Library target' });
+  assert.equal(await result.getAttribute('title'), 'Button Library target');
+  await search.fill('');
   await inspector.getByRole('button', { name: 'Inspect component' }).click();
   await page.getByTestId('inspect-target').click();
   const title = inspector.getByRole('textbox', { name: 'Title' });
@@ -124,13 +134,65 @@ try {
   assert.equal(await inspector.count(), 0);
   assert.equal(await page.getByTestId('inspect-target').textContent(), 'Original title');
   await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await page.evaluate(() => {
+    const collision = document.createElement('div');
+    collision.dataset.designPreview = 'rm-preview-1';
+    collision.dataset.testid = 'preview-collision';
+    collision.style.width = '13px';
+    document.body.append(collision);
+    const outside = document.createElement('button');
+    outside.dataset.testid = 'outside-root';
+    outside.textContent = 'Outside root';
+    Object.assign(outside.style, { position: 'fixed', top: '8px', left: '8px', zIndex: '10012' });
+    outside.addEventListener('click', () => { outside.dataset.clicked = 'yes'; });
+    document.body.append(outside);
+  });
   await inspector.getByRole('button', { name: 'Inspect component' }).click();
-  const libraryTarget = page.getByTestId('library-inspect-target');
+  await page.getByTestId('outside-root').click();
+  assert.equal(await page.getByTestId('outside-root').getAttribute('data-clicked'), 'yes');
+  await page.getByTestId('outside-root').evaluate(node => node.remove());
   await libraryTarget.click();
   await inspector.getByRole('combobox', { name: 'Variant' }).selectOption('danger');
   assert.match(await libraryTarget.getAttribute('class'), /base-button--danger/);
+  await inspector.getByRole('tab', { name: 'designDevtools.groups.size' }).click();
+  const width = inspector.getByRole('spinbutton', { name: 'designDevtools.properties.width' });
+  await width.fill('333');
+  await width.press('Enter');
+  assert.equal(await libraryTarget.evaluate(node => getComputedStyle(node).width), '333px');
+  const marker = await libraryTarget.getAttribute('data-design-preview');
+  assert.equal(marker, 'rm-preview-2');
+  const collision = page.getByTestId('preview-collision');
+  assert.equal(await collision.evaluate(node => getComputedStyle(node).width), '13px');
+  const hasPreviewRule = id => page.evaluate(value => [...document.querySelectorAll('style')].some(style =>
+    [...(style.sheet?.cssRules ?? [])].some(rule => rule instanceof CSSStyleRule && rule.selectorText === `[data-design-preview="${value}"]`),
+  ), id);
+  assert.equal(await hasPreviewRule(marker), true);
   await inspector.getByRole('button', { name: 'Close', exact: true }).click();
   assert.match(await libraryTarget.getAttribute('class'), /base-button--primary/);
+  assert.equal(await libraryTarget.getAttribute('data-design-preview'), null);
+  assert.equal(await hasPreviewRule(marker), false);
+  assert.equal(await collision.getAttribute('data-design-preview'), 'rm-preview-1');
+  const foreignDocument = await page.evaluate(async () => {
+    const { createStylePreview } = await import('/node_modules/@remakelive/ui/dist/devtools.js');
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const documentInFrame = frame.contentDocument;
+    const windowInFrame = frame.contentWindow;
+    if (!documentInFrame || !windowInFrame) throw new Error('Frame document unavailable');
+    const element = documentInFrame.createElement('div');
+    documentInFrame.body.append(element);
+    const preview = createStylePreview(element);
+    if (!preview) throw new Error('Frame preview unavailable');
+    preview.style.setProperty('width', '123px', 'important');
+    const applied = windowInFrame.getComputedStyle(element).width;
+    const inFrame = documentInFrame.head.querySelectorAll('style').length;
+    preview.dispose();
+    const remaining = documentInFrame.head.querySelectorAll('style').length;
+    const cleared = element.hasAttribute('data-design-preview');
+    frame.remove();
+    return { applied, inFrame, remaining, cleared };
+  });
+  assert.deepEqual(foreignDocument, { applied: '123px', inFrame: 1, remaining: 0, cleared: false });
   assert.deepEqual(errors, []);
   console.log('Packaged Chromium interaction smoke passed.');
 } finally {

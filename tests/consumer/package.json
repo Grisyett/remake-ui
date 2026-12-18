@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.nodenext.json && tsc --noEmit -p tsconfig.nodenext.json",
     "dev": "vite --host 127.0.0.1",
     "verify": "node verify-package.mjs",
     "browser": "node browser.mjs"

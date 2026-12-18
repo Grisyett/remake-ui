@@ -36,7 +36,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vue-tsc -p tsconfig.build.json --declaration --emitDeclarationOnly --outDir dist",
+    "build": "vite build && vue-tsc -p tsconfig.build.json --declaration --emitDeclarationOnly --outDir dist && node scripts/resolve-declarations.mjs",
     "build:demo": "vite build --mode demo",
     "test": "bun test tests"
   },

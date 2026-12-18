@@ -2,6 +2,7 @@ import { inject, type Component, type ComponentInternalInstance, type InjectionK
 import type { DesignField } from './design-props';
 
 export interface DesignAdapter {
+  root?: HTMLElement;
   components: Record<
     | 'BaseButton' | 'BaseIconButton' | 'BaseCompactSelect' | 'BaseColorField'
     | 'BaseSpinBox' | 'BaseSwitch' | 'BaseTabs' | 'BaseTextField'

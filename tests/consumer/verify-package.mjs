@@ -104,8 +104,9 @@ function checkDeclarations(directory) {
         assert.equal(dependency, 'vue', `Unexpected declaration dependency ${dependency}`);
         continue;
       }
-      const target = resolve(dirname(file), dependency);
-      assert.ok(existsSync(`${target}.d.ts`) || existsSync(resolve(target, 'index.d.ts')), `Missing declaration ${dependency} from ${file}`);
+      assert.ok(dependency.endsWith('.js'), `Declaration import lacks .js: ${dependency} from ${file}`);
+      const target = resolve(dirname(file), dependency.slice(0, -3));
+      assert.ok(existsSync(`${target}.d.ts`), `Missing declaration ${dependency} from ${file}`);
     }
   }
 }
