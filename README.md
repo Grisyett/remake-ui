@@ -40,7 +40,17 @@ The public package exports components such as `Button`, `Disclosure`, `Landscape
 
 ## Gallery and constructor
 
-Run `bun run dev` to explore the local gallery. The development gallery requires a TikTools checkout with its dependencies installed; it looks for `../tt-remake-pilot/src/web`, then `../TikTools-app/src/web`. Set `TIKTOOLS_WEB_ROOT` to choose another checkout. Vue, Pinia, vue-i18n and vue-router must resolve alongside Vite. TikTools components used by the gallery are not bundled into the public UI library.
+Explore the [gallery](https://remakelive.github.io/remake-ui/) or open the [visual builder](https://remakelive.github.io/remake-ui/#/builder).
+
+Run `bun run dev` to explore the gallery locally. It requires a TikTools checkout and looks for `../tt-remake-pilot/src/web`, then `../TikTools-app/src/web`. Set `TIKTOOLS_WEB_ROOT` to choose another checkout. TikTools components used by the gallery are not bundled into the public UI library.
+
+GitHub Pages builds the full gallery against TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`. This pin keeps deployments reproducible; update it deliberately when the gallery is ready for a newer TikTools revision. To reproduce the Pages build, provide that revision under `.gallery-source/src/web` and run:
+
+```sh
+TIKTOOLS_WEB_ROOT="$PWD/.gallery-source/src/web" bun run build:demo --base=/remake-ui/
+```
+
+The base path applies only to the Pages build, not the library or local development.
 
 Open the builder in the gallery to edit the travel card or start with a blank canvas from project options. Insert blocks, rearrange them by drag and drop or with `Alt` + arrow keys in Layers, and edit the selected block or canvas. Preview mode enables interaction without editing controls. Save stores a design locally; an unsaved draft is retained while navigating within the current session. Export produces validated JSON or a Vue component with the current appearance tokens. Imported JSON cannot execute HTML.
 
