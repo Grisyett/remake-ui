@@ -75,7 +75,7 @@ describe('JSON editor highlighting', () => {
 describe('appearance tokens', () => {
   test('defaults are independent and tokens reflect density, radius and accent', () => {
     const settings = defaultAppearance();
-    expect(settings).toEqual({ density: 'normal', radius: 6, accent: '#6d8cf0', dots: true, source: true });
+    expect(settings).toEqual({ density: 'normal', radius: 6, accent: '#6d8cf0', dots: false, source: false });
     expect(settings).not.toBe(defaultAppearance());
     const normal = appearanceTokens(settings);
     expect(normal['--control-height-sm']).toBe('28px');

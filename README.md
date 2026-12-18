@@ -1,12 +1,16 @@
 # Remake UI
 
 A small, framework-native collection of Vue primitives extracted from TikTools.
-This pilot includes `Button`, `Alert`, `EmptyState`, `Notification`, and `JsonEditor`.
+This pilot includes `Button`, `Alert`, `EmptyState`, `Notification`, `JsonEditor`, `Card`, `SearchInput`, and `NavigationList`.
 
 ```vue
 <script setup>
-import { Button, Alert, EmptyState, Notification } from '@remakelive/ui';
+import { ref } from 'vue';
+import { Button, Alert, EmptyState, Notification, Card, SearchInput, NavigationList } from '@remakelive/ui';
 import '@remakelive/ui/styles.css';
+const query = ref('');
+const section = ref('projects');
+const items = [{ id: 'projects', label: 'Projects', count: 3 }, { id: 'shared', label: 'Shared' }];
 </script>
 
 <template>
@@ -15,6 +19,9 @@ import '@remakelive/ui/styles.css';
     <Alert tone="info" title="Ready">Your workspace is ready.</Alert>
     <EmptyState title="Nothing here yet" description="Create your first item." />
     <Notification title="Saved" message="Your changes are ready." tone="ok" dismiss-label="Dismiss" />
+    <SearchInput v-model="query" label="Search" clear-label="Clear search" placeholder="Search projects" />
+    <NavigationList v-model="section" label="Sections" :items="items" />
+    <Card><template #header>Project</template>Your work, in one place.<template #footer><Button>Open</Button></template></Card>
   </div>
 </template>
 ```

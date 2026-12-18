@@ -29,6 +29,12 @@ const notificationDetails = ref(false);
 const statusDetails = ref(false);
 const projectName = ref('Remake');
 const team = ref('Diseño');
+const sampleSearch = ref('');
+const savedProject = ref(false);
+const sampleSection = ref('projects');
+const sampleNames = ['Proyecto Norte', 'Estudio Sur', 'Colección Azul'];
+const filteredNames = computed(() => sampleNames.filter(name => name.toLocaleLowerCase('es').includes(sampleSearch.value.trim().toLocaleLowerCase('es'))));
+const sampleNavigation = [{ id: 'projects', label: 'Proyectos', count: 8 }, { id: 'shared', label: 'Compartidos', count: 3 }, { id: 'archive', label: 'Archivo', count: 1 }];
 const feedback = computed(() => ({
   info: { title: 'Información disponible', message: 'Tu espacio está listo para empezar.', details: 'Puedes crear tu primer proyecto desde la pantalla de inicio.', icon: IconInfo },
   ok: { title: 'Proyecto guardado', message: 'Los cambios ya están disponibles.', details: 'El proyecto está disponible en tu espacio de trabajo.', icon: IconCheck },
@@ -102,7 +108,23 @@ onBeforeUnmount(() => { if (guarded) document.removeEventListener('click', safeA
 
 <template>
   <div class="preview" :class="{ 'preview--icon': entry.category === 'icons', 'preview--detail': detail }" :data-preview="entry.id">
-    <template v-if="entry.id === 'BaseButton'">
+    <template v-if="entry.id === 'Card'">
+      <component :is="entry.component" class="preview-project">
+        <template #header><strong>Proyecto Norte</strong></template>
+        <p>Un espacio para organizar tus ideas.</p>
+        <template #footer><Button size="sm" @click="savedProject = !savedProject">{{ savedProject ? 'Guardado' : 'Guardar proyecto' }}</Button></template>
+      </component>
+    </template>
+    <template v-else-if="entry.id === 'SearchInput'">
+      <div class="preview-search">
+        <component :is="entry.component" v-model="sampleSearch" label="Buscar proyectos" clear-label="Borrar búsqueda" placeholder="Buscar proyectos" />
+        <ul v-if="filteredNames.length"><li v-for="name in filteredNames" :key="name">{{ name }}</li></ul><p v-else>Sin resultados</p>
+      </div>
+    </template>
+    <template v-else-if="entry.id === 'NavigationList'">
+      <div class="preview-navigation"><component :is="entry.component" v-model="sampleSection" :items="sampleNavigation" label="Secciones de ejemplo" /><p>Sección: {{ sampleNavigation.find(item => item.id === sampleSection)?.label }}</p></div>
+    </template>
+    <template v-else-if="entry.id === 'BaseButton'">
       <Button :variant="variant" @click="clicks++">Crear proyecto</Button>
       <span class="preview__hint">{{ clicks }} {{ clicks === 1 ? 'clic' : 'clics' }}</span>
       <label v-if="detail" class="preview__control">Variante

@@ -6,7 +6,7 @@ export interface Appearance {
   source: boolean;
 }
 
-export const defaultAppearance = (): Appearance => ({ density: 'normal', radius: 6, accent: '#6d8cf0', dots: true, source: true });
+export const defaultAppearance = (): Appearance => ({ density: 'normal', radius: 6, accent: '#6d8cf0', dots: false, source: false });
 
 export function appearanceTokens(settings: Appearance): Record<string, string> {
   return {

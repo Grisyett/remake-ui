@@ -1,5 +1,5 @@
 import { defineAsyncComponent, type Component } from 'vue';
-import { Alert, Button, EmptyState, JsonEditor, Notification } from '../src';
+import { Alert, Button, Card, EmptyState, JsonEditor, NavigationList, Notification, SearchInput } from '../src';
 import LanguagePicker from './examples/LanguagePicker.vue';
 
 const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue']);
@@ -12,14 +12,14 @@ const migrated: Record<string, Component> = {
 };
 
 export const categories = [
-  { id: 'actions', label: 'Acciones', icon: '↗' },
-  { id: 'inputs', label: 'Controles', icon: '◉' },
-  { id: 'feedback', label: 'Notificaciones', icon: '◇' },
-  { id: 'layout', label: 'Estructura', icon: '▤' },
-  { id: 'navigation', label: 'Navegación', icon: '⌘' },
-  { id: 'data', label: 'Datos', icon: '≡' },
-  { id: 'overlays', label: 'Superposiciones', icon: '▣' },
-  { id: 'icons', label: 'Iconos', icon: '✳' },
+  { id: 'actions', label: 'Acciones' },
+  { id: 'inputs', label: 'Controles' },
+  { id: 'feedback', label: 'Notificaciones' },
+  { id: 'layout', label: 'Estructura' },
+  { id: 'navigation', label: 'Navegación' },
+  { id: 'data', label: 'Datos' },
+  { id: 'overlays', label: 'Superposiciones' },
+  { id: 'icons', label: 'Iconos' },
 ] as const;
 
 const categoryForDirectory: Record<string, string> = {
@@ -64,7 +64,7 @@ const labels: Record<string, string> = {
   'v-tooltip': 'Información emergente',
 };
 
-const featured = ['BaseButton', 'BaseSwitch', 'BaseAlert', 'BaseSlider', 'BaseStatus', 'BaseCheckbox', 'BaseEmptyState', 'BaseTextField', 'BaseComboBox', 'BaseDialog', 'BaseTabs', 'BasePanel'];
+const featured = ['BaseButton', 'Card', 'SearchInput', 'NavigationList', 'BaseSwitch', 'BaseAlert', 'BaseSlider', 'BaseStatus', 'BaseCheckbox', 'BaseEmptyState', 'BaseTextField', 'BaseComboBox', 'BaseDialog', 'BaseTabs', 'BasePanel'];
 
 export type PreviewSize = 'normal' | 'wide' | 'full';
 const previewSizes: Partial<Record<string, PreviewSize>> = {
@@ -97,6 +97,11 @@ export const entries: CatalogEntry[] = Object.entries(modules).map(([path, loade
   };
 });
 entries.push({ id: 'v-tooltip', label: labels['v-tooltip'], category: 'overlays', source: 'TikTools', size: 'normal' });
+entries.push(
+  { id: 'Card', label: 'Tarjeta', category: 'layout', source: 'Remake UI', size: 'normal', component: Card },
+  { id: 'SearchInput', label: 'Búsqueda', category: 'inputs', source: 'Remake UI', size: 'normal', component: SearchInput },
+  { id: 'NavigationList', label: 'Lista de navegación', category: 'navigation', source: 'Remake UI', size: 'normal', component: NavigationList },
+);
 entries.sort((a, b) => {
   const aIndex = featured.indexOf(a.id);
   const bIndex = featured.indexOf(b.id);
