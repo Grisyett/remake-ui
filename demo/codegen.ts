@@ -4,6 +4,10 @@ import { iconNames } from '../packages/icons/names';
 
 type Example = { advanced?: boolean; name: string; attrs: string; content?: string; setup?: string; before?: string; after?: string };
 const examples: Record<string, Example> = {
+  BaseStatusAction: {
+    name: 'StatusAction', advanced: true, attrs: 'label="Conexión lista" action-label="Ver detalles" tone="info" @click="open = !open"',
+    setup: 'const open = ref(false);', after: '<p v-if="open">La conexión está activa y lista para usar.</p>',
+  },
   BaseButton: { name: 'Button', attrs: 'variant="primary"', content: 'Crear proyecto' },
   BaseAlert: { name: 'Alert', attrs: 'title="Información disponible"', content: 'Tu espacio está listo.' },
   BaseNotification: { name: 'Notification', attrs: 'tone="ok" message="Los cambios están disponibles." dismiss-label="Cerrar"' },
@@ -71,9 +75,18 @@ const hints = { fields: {
 function escapeAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{/g, '&#123;').replace(/\}/g, '&#125;');
 }
-export function exampleCode(id: string, overrides: Record<string, PropValue>): { tag: string; props: string; vue: string; portable: boolean } {
+export function exampleCode(id: string, overrides: Record<string, PropValue>, source?: string): { tag: string; props: string; vue: string; portable: boolean } {
   const safe = allowedOverrides(id, overrides);
   const props = JSON.stringify(safe, null, 2);
+  if (source) {
+    const sheet = source.includes("'@remakelive/ui/charts'") ? 'charts' : 'advanced';
+    const imports = `import '@remakelive/ui/styles.css';\nimport '@remakelive/ui/${sheet}.css';`;
+    const tag = source.slice(source.indexOf('<template>') + '<template>'.length, source.lastIndexOf('</template>')).trim();
+    const vue = source.replace('</script>', imports + '\n</script>')
+      .replace('<template>', '<template>\n  <div class="rm-theme">')
+      .replace(/<\/template>\s*$/, '  </div>\n</template>\n');
+    return { tag, props, vue, portable: true };
+  }
   if (id === 'BaseIcon' || iconNames.includes(id)) {
     const attrs = ` :size="${safe.size ?? 52}"`;
     const tag = id === 'BaseIcon' ? `<BaseIcon${attrs}><path d="M3 8h10M8 3v10" /></BaseIcon>` : `<${id}${attrs} />`;

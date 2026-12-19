@@ -1,11 +1,12 @@
 import { defineAsyncComponent, type Component } from 'vue';
 import { Alert, Button, Card, Checkbox, ComboBox, EmptyState, JsonEditor, NavigationList, Notification, Radio, SearchInput, Slider, Switch, TextArea, TextField } from '../src';
-import LanguagePicker from './examples/LanguagePicker.vue';
 import * as library from '../src';
 import * as advanced from '../src/advanced';
 import { libraryExamples } from './libraryExamples';
 
 const modules = import.meta.glob(['@catalog-ui/**/*.vue', '!@catalog-ui/combo-box/BaseCompactSelect.vue', '!@catalog-ui/disclosure/BaseDisclosure.vue', '../packages/icons/**/*.vue']);
+const portable = import.meta.glob<{ default: Component }>('./portable/*.vue');
+const sources = import.meta.glob<string>('./portable/*.vue', { query: '?raw', import: 'default', eager: true });
 const migrated: Record<string, Component> = {
   BaseButton: Button,
   BaseAlert: Alert,
@@ -70,6 +71,7 @@ const migrated: Record<string, Component> = {
   SettingsDisclosure: advanced.SettingsDisclosure,
   BaseSpinBox: advanced.SpinBox,
   BaseStatus: advanced.Status,
+  BaseStatusAction: advanced.StatusAction,
   BaseTable: advanced.Table,
   BaseTabs: advanced.Tabs,
   BaseTagsInput: advanced.TagsInput,
@@ -93,7 +95,7 @@ const categoryForDirectory: Record<string, string> = {
   'date-text': 'data', dialog: 'overlays', disclosure: 'layout', editor: 'layout',
   'empty-state': 'feedback', 'file-drop': 'inputs', 'file-upload': 'inputs',
   'floating-panel': 'overlays', form: 'inputs', 'group-box': 'layout', icon: 'icons',
-  'import-dialog': 'overlays', json: 'data', 'key-value': 'data', 'language-switcher': 'navigation',
+  'import-dialog': 'overlays', json: 'data', 'key-value': 'data',
   layout: 'layout', list: 'data', markdown: 'data', menu: 'navigation', notification: 'feedback',
   panel: 'layout', radio: 'inputs', 'schema-form': 'inputs', 'search-select': 'inputs',
   section: 'layout', segmented: 'inputs', 'settings-disclosure': 'layout', 'settings-row': 'layout',
@@ -148,6 +150,7 @@ export interface CatalogEntry {
   source: 'Remake UI' | 'TikTools' | 'Propuesta';
   size: PreviewSize;
   component?: Component;
+  exampleSource?: string;
 }
 
 export const entries: CatalogEntry[] = Object.entries(modules).map(([path, loader]) => {
@@ -160,9 +163,9 @@ export const entries: CatalogEntry[] = Object.entries(modules).map(([path, loade
     label: labels[id] ?? id.replace(/^(Base|Icon)/, '').replace(/([a-z])([A-Z])/g, '$1 $2'),
     labelKey: 'catalog.components.' + id,
     category: icon ? 'icons' : categoryForDirectory[directory] ?? 'layout',
-    source: id === 'LanguageSwitcher' ? 'Propuesta' : icon || migrated[id] ? 'Remake UI' : 'TikTools',
+    source: icon || migrated[id] ? 'Remake UI' : 'TikTools',
     size: previewSizes[id] ?? 'normal',
-    component: id === 'LanguageSwitcher' ? LanguagePicker : migrated[id] ?? defineAsyncComponent(loader as () => Promise<{ default: Component }>),
+    component: migrated[id] ?? defineAsyncComponent(loader as () => Promise<{ default: Component }>),
   };
 });
 entries.push({ id: 'v-tooltip', label: labels['v-tooltip'], labelKey: 'catalog.components.v-tooltip', category: 'overlays', source: 'Remake UI', size: 'normal' });
@@ -173,6 +176,31 @@ entries.push(
 );
 for (const [id, example] of Object.entries(libraryExamples)) {
   entries.push({ id, label: example.label, labelKey: 'catalog.components.' + id, category: example.category, source: 'Remake UI', size: example.wide ? 'wide' : 'normal', component: library[id as keyof typeof library] as Component });
+}
+// Run the same self-contained Vue examples that the playground offers for copying.
+const portableEntries: Record<string, [string, string, PreviewSize?]> = {
+  SchemaRenderer: ['Interfaz por esquema', 'layout', 'wide'],
+  SchemaSettingsEditor: ['Editor de ajustes', 'inputs', 'wide'],
+  ConditionBuilder: ['Editor de condiciones', 'inputs', 'wide'],
+  ChangeReview: ['Revisión de cambios', 'data', 'wide'],
+  CodeEditor: ['Editor de código', 'inputs', 'wide'],
+  JsonRecordInspector: ['Inspector de registros JSON', 'data', 'wide'],
+  LogViewer: ['Visor de registros', 'data', 'wide'],
+  LanguageSwitcher: [labels.LanguageSwitcher, 'navigation'],
+  SessionRecoveryDialog: [labels.SessionRecoveryDialog, 'overlays'],
+  ProgressToast: ['Aviso de progreso', 'feedback'],
+  Spotlight: ['Elemento destacado', 'overlays'],
+  DailyChart: ['Gráfico diario', 'data', 'wide'],
+  SlotChart: ['Gráfico por intervalos', 'data', 'wide'],
+  MetricStrip: ['Indicadores', 'data', 'wide'],
+  ChartHoverTooltip: ['Detalles del gráfico', 'data'],
+};
+for (const [id, [label, category, size = 'normal']] of Object.entries(portableEntries)) {
+  const path = `./portable/${id}.vue`;
+  entries.push({
+    id, label, labelKey: 'catalog.components.' + id, category, size, source: 'Remake UI',
+    component: defineAsyncComponent(portable[path]), exampleSource: sources[path],
+  });
 }
 entries.sort((a, b) => {
   const aIndex = featured.indexOf(a.id);

@@ -23,7 +23,7 @@ const statesOpen = ref(false);
 const events = ref<string[]>([]);
 const report = ref({ focusable: 0, unlabeled: 0, missingAlt: 0 });
 const copied = ref('');
-const code = computed(() => exampleCode(props.entry.id, props.overrides));
+const code = computed(() => exampleCode(props.entry.id, props.overrides, props.entry.exampleSource));
 const stateLabels: Record<string, string> = { normal: 'playground.states.normal', hover: 'playground.states.hover', focus: 'playground.states.focus', active: 'playground.states.active', disabled: 'playground.states.disabled', loading: 'playground.states.loading', error: 'playground.states.error' };
 const controls = computed(() => controlsFor(props.entry.id));
 const variantControls = computed(() => controls.value.filter(control => control.kind === 'select' && ['variant', 'tone', 'size'].includes(control.key)));

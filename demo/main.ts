@@ -6,13 +6,13 @@ import { uiLocaleKey } from '../src/advanced';
 import App from './App.vue';
 import '../src/styles.css';
 import '../src/advanced.css';
+import '../src/charts/charts.css';
 import './catalog-kit/styles/tokens.css';
 import './catalog-kit/styles/base.css';
 import './catalog-kit/styles/motion.css';
 import '../packages/devtools/devtools.css';
 import './demo.css';
 
-import.meta.glob('./catalog-kit/shared/ui/**/*.css', { eager: true });
 const app = createApp(App).use(i18n);
 activateLocale(initialLocale());
 app.provide(uiLocaleKey, {

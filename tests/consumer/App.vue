@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent, provide, ref } from 'vue';
 import { Button, ColorField, FormRow } from '@remakelive/ui';
+import { SchemaRenderer, type SchemaNode } from '@remakelive/ui/advanced';
 import { Dialog, Disclosure, FileDrop, ImportDialog, JsonDiff, JsonEditor, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
 import { IconClose } from '@remakelive/ui/icons';
 
@@ -52,6 +53,18 @@ const rows = [{ id: 'a', name: 'First row' }];
 const columns: TableColumn[] = [{ key: 'name', label: 'Project' }];
 const rowKey = (row: { id: string; name: string }) => row.id;
 const pasted = ref('');
+const nested = ref<JsonObject>({ settings: { options: { count: 1 } }, enabled: true });
+const saved = ref('');
+const layout: SchemaNode = {
+  type: 'card', title: 'Example configuration', children: [
+    { type: 'checkbox', label: 'Enable saving', bind: 'enabled' },
+    { type: 'form', bind: 'settings', schema: { properties: { options: { type: 'object', title: 'Options' } } } },
+    { type: 'button', action: 'save', label: 'Save settings', disabledWhen: { bind: 'enabled', values: [false] } },
+  ],
+};
+function onAction(name: string, values: JsonObject) {
+  if (name === 'save') saved.value = JSON.stringify(values);
+}
 </script>
 
 <template>
@@ -112,5 +125,7 @@ const pasted = ref('');
     </ImportDialog>
     <output data-testid="import-result">{{ imported }}</output>
     <output data-testid="import-count">{{ importCount }}</output>
+    <SchemaRenderer v-model="nested" :schema="layout" @action="onAction" />
+    <output data-testid="saved">{{ saved }}</output>
   </main>
 </template>

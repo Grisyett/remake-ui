@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as root from '@remakelive/ui';
 import * as advanced from '@remakelive/ui/advanced';
+import * as charts from '@remakelive/ui/charts';
 import * as icons from '@remakelive/ui/icons';
 import * as devtools from '@remakelive/ui/devtools';
 
@@ -19,8 +20,14 @@ const components = [
   'Panel', 'SchemaForm', 'SchemaFieldControl', 'SchemaFieldRows', 'SchemaMediaControl', 'SchemaOptionControl',
   'SchemaTextControl', 'SearchSelect', 'Segmented', 'SettingsDisclosure', 'SpinBox', 'Status', 'Table',
   'Tabs', 'TagsInput', 'PasswordField', 'vTooltip', 'uiLocaleKey', 'useUiLocale',
+  'SchemaRenderer', 'isRendererSchema', 'ConditionBuilder', 'SchemaSettingsEditor',
+  'ChangeReview', 'JsonRecordInspector', 'CodeEditor', 'LogViewer', 'LanguageSwitcher',
+  'SessionRecoveryDialog', 'StatusAction', 'ProgressToast', 'vSpotlight',
 ];
 for (const name of components) assert.ok(advanced[name], `Missing advanced export ${name}`);
+for (const name of ['DailyChart', 'SlotChart', 'ChartHoverTooltip', 'MetricStrip']) {
+  assert.ok(charts[name], `Missing chart export ${name}`);
+}
 assert.ok(icons.BaseIcon);
 assert.ok(icons.IconClose);
 assert.equal(Object.keys(icons).filter(name => name.startsWith('Icon')).length, 106);
@@ -33,7 +40,7 @@ for (const name of [...inspectorComponents, 'designAdapterKey', 'designFields', 
 }
 
 const require = createRequire(import.meta.url);
-const cssRoots = ['@remakelive/ui/styles.css', '@remakelive/ui/advanced.css', '@remakelive/ui/devtools.css'];
+const cssRoots = ['@remakelive/ui/styles.css', '@remakelive/ui/advanced.css', '@remakelive/ui/charts.css', '@remakelive/ui/devtools.css'];
 const seen = new Set();
 function checkCss(file) {
   if (seen.has(file)) return;
@@ -81,8 +88,11 @@ function staticGraph(entry) {
 const inspectorEntry = fileURLToPath(import.meta.resolve('@remakelive/ui/devtools'));
 const inspectorGraph = staticGraph(inspectorEntry);
 assert.ok([...inspectorGraph].some(file => readFileSync(file, 'utf8').includes('remake-design-adapter')));
-for (const entry of ['@remakelive/ui', '@remakelive/ui/advanced', '@remakelive/ui/icons']) {
+for (const entry of ['@remakelive/ui', '@remakelive/ui/advanced', '@remakelive/ui/charts', '@remakelive/ui/icons']) {
   const graph = staticGraph(fileURLToPath(import.meta.resolve(entry)));
+  for (const optional of ['@remakelive/ui/advanced', '@remakelive/ui/charts']) {
+    if (entry !== optional) assert.ok(!graph.has(fileURLToPath(import.meta.resolve(optional))), `${entry} statically imports ${optional}`);
+  }
   assert.ok(!graph.has(inspectorEntry), `${entry} statically imports devtools`);
   for (const file of graph) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /remake-design-adapter|data-design-devtools/, `${entry} includes inspector code`);
