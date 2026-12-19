@@ -215,4 +215,34 @@ describe('Structural JSON comparison', () => {
     expect(jsonEqual(left, right)).toBe(false);
     expect(jsonEqual(left, { value: 1, self: left })).toBe(false);
   });
+
+  test('rechecks a shared cycle when a different ancestor changes where it closes', () => {
+    function graph() {
+      const tail: Record<string, unknown> = {};
+      const branch = { tail };
+      tail.back = branch;
+      return { branch, wrapper: { tail } };
+    }
+    const left = graph();
+    const right = graph();
+    const repeated = [right.branch, right.branch];
+    for (const mixed of [[left.wrapper, left.branch], [left.branch, left.wrapper]]) {
+      expect(jsonEqual(mixed, repeated)).toBe(false);
+      expect(jsonEqual(repeated, mixed)).toBe(false);
+    }
+    expect(jsonEqual([left.wrapper, left.branch], [right.wrapper, right.branch])).toBe(true);
+  });
+
+  test('still caches shared acyclic subtrees beside circular siblings', () => {
+    let reads = 0;
+    function document() {
+      let shared: unknown = { get data() { reads++; return 1; } };
+      for (let depth = 0; depth < 12; depth++) shared = [shared, shared];
+      const cycle: Record<string, unknown> = {};
+      cycle.self = cycle;
+      return [cycle, shared, cycle];
+    }
+    expect(jsonEqual(document(), document())).toBe(true);
+    expect(reads).toBe(2);
+  });
 });

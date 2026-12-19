@@ -8,6 +8,7 @@ import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
 import IconCopy from '../../../../packages/icons/icons/IconCopy.vue';
 import JsonEditor from '../../../JsonEditor.vue';
 import BaseJsonView from './BaseJsonView.vue';
+import { prettyJson } from './json-tokens';
 import { useJsonCopy } from './use-json-copy';
 import { DEFAULT_EDITOR_MAX_CHARS, useJsonEditor, type JsonEditorValidation } from './use-json-editor';
 
@@ -40,8 +41,12 @@ const describedBy = computed(() => [
 ].filter(Boolean).join(' ') || undefined);
 watch(validation, ({ value, error }) => emit('validation', { value, error }), { immediate: true });
 
-// Re-serializing can round large integers and overflow the stack on deep documents.
-const { copied, failed, copy } = useJsonCopy(() => text.value, (source) => emit('copy', source));
+// The two modes share one clipboard writer so native writes stay ordered.
+const { copied, failed, copy, cancel } = useJsonCopy(
+  () => mode.value === 'preview' ? prettyJson(validation.value.value) : text.value,
+  source => emit('copy', source),
+);
+watch([mode, text, () => props.disabled], cancel);
 </script>
 
 <template>
@@ -66,7 +71,7 @@ const { copied, failed, copy } = useJsonCopy(() => text.value, (source) => emit(
         {{ t('jsonView.editor.preview') }}
       </BaseButton>
       <BaseIconButton
-        :label="copied ? t('jsonView.copied') : t('jsonView.copy')"
+        :label="t(mode === 'preview' ? 'jsonView.copyFormatted' : 'jsonView.copySource')"
         size="sm"
         :disabled="disabled || !text"
         @click="copy"

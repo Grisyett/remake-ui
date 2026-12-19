@@ -52,8 +52,15 @@ const source = ref('{"raw":true}');
 const extraAttrs = ref(false);
 const rawText = ref('{}');
 const tags = ref<string[]>([]);
-const branches = ref([[1], [2]]);
-const shallowBranches = shallowReactive([[1], [2]]);
+const shared = [1];
+const branches = ref([shared, [2], shared]);
+const shallowBranches = shallowReactive([shared, [2], shared]);
+class SerializedRecord {
+  #items = ['private item'];
+  toJSON() { return this.#items; }
+}
+const serialized = ref(new SerializedRecord());
+const copiedText = ref('');
 const recordId = ref(1);
 const record = ref<JsonObject>({ details: {} });
 const locked = ref(false);
@@ -128,7 +135,9 @@ function onAction(name: string, values: JsonObject) {
       <output data-testid="schema-result">{{ model.name }}</output>
       <output data-testid="schema-model">{{ JSON.stringify(model) }}</output>
       <output data-testid="draft-errors">{{ JSON.stringify(draftErrors) }}</output>
-      <JsonEditor v-model="source" label="Raw JSON" :rows="2" />
+      <JsonEditor v-model="source" label="Raw JSON" :rows="2" @copy="copiedText = $event" />
+      <output data-testid="copied-text">{{ copiedText }}</output>
+      <output data-testid="source-text">{{ JSON.stringify(source) }}</output>
       <button type="button" @click="source = '['">Replace source</button>
       <button type="button" @click="source = '{\r\n}'">Use CRLF</button>
       <button type="button" @click="documentValue.details.count++">Increment count</button>
@@ -162,6 +171,7 @@ function onAction(name: string, values: JsonObject) {
       <button type="button" @click="items.unshift([0])">Prepend branch</button>
     </div>
     <output data-testid="import-count">{{ importCount }}</output>
+    <div data-testid="serialized"><JsonView :value="serialized" switchable /></div>
     <SchemaRenderer v-model="nested" :schema="layout" @action="onAction" />
     <output data-testid="saved">{{ saved }}</output>
     <CodeEditor v-model="code" aria-label="Template source" :rows="2" />

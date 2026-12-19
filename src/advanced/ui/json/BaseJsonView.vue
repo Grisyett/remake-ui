@@ -70,29 +70,37 @@ const code = computed<JsonLines>(() => {
 });
 
 const expanded = shallowRef<ReadonlySet<string>>(new Set([ROOT_ID]));
-// Ids are index paths. An unrelated document or a new key order must not expand the wrong branch.
+// Each document starts with just its root expanded.
 watch([parsed, () => props.sortKeys], () => { expanded.value = new Set([ROOT_ID]); });
-// Reactive insertions and moves can put a different container at the same path.
 const identities = new WeakMap<object, number>();
 let nextIdentity = 0;
-function containerId(path: string, source: object, parent: object, key: string): string {
-  let identity = source;
-  if (!isReactive(source)) {
-    if (!isReactive(parent)) return path;
-    // Shallow collections and markRaw keep unproxied children. Use the original
-    // data property without reading a getter or calling toJSON a second time.
-    const stored = Object.getOwnPropertyDescriptor(toRaw(parent), key)?.value;
-    if (!stored || (typeof stored !== 'object' && typeof stored !== 'function')) return path;
-    identity = stored;
-  }
-  if (!identities.has(identity)) identities.set(identity, ++nextIdentity);
-  return `${path}@${identities.get(identity)}`;
+
+function branchIdentity(source: object, parent: object, key: string): object | undefined {
+  if (isReactive(source)) return toRaw(source);
+  if (!isReactive(parent)) return;
+  // Shallow collections and markRaw keep unproxied children. Use the original
+  // data property without reading a getter or calling toJSON a second time.
+  const stored = Object.getOwnPropertyDescriptor(toRaw(parent), key)?.value;
+  if (stored && (typeof stored === 'object' || typeof stored === 'function')) return stored;
 }
-const treeOptions = computed(() => ({
-  maxDepth: props.treeDepth, maxRows: props.maxLines, maxChars: props.maxChars, sortKeys: props.sortKeys, containerId,
-}));
+
+function treeOptions() {
+  // Count occurrences afresh for each walk. Moving a branch within its parent
+  // preserves expansion, while repeated references have independent controls.
+  const occurrences = new Map<string, number>();
+  function containerId(path: string, source: object, parent: object, key: string): string {
+    const identity = branchIdentity(source, parent, key);
+    if (!identity) return path;
+    if (!identities.has(identity)) identities.set(identity, ++nextIdentity);
+    const id = `${path.slice(0, path.lastIndexOf('/'))}/@${identities.get(identity)}`;
+    const index = occurrences.get(id) ?? 0;
+    occurrences.set(id, index + 1);
+    return index ? `${id}#${index}` : id;
+  }
+  return { maxDepth: props.treeDepth, maxRows: props.maxLines, maxChars: props.maxChars, sortKeys: props.sortKeys, containerId };
+}
 const tree = computed(() => (shownMode.value === 'tree' && parsed.value.ok
-  ? buildTree(parsed.value.value, { ...treeOptions.value, expanded: expanded.value })
+  ? buildTree(parsed.value.value, { ...treeOptions(), expanded: expanded.value })
   : { rows: [], truncated: false }));
 const truncated = computed(() => (shownMode.value === 'code' ? code.value.truncated : tree.value.truncated));
 const digits = computed(() => String(Math.max(code.value.lines.length, 1)).length);
@@ -104,7 +112,7 @@ function toggle(id: string): void {
   expanded.value = next;
 }
 function expandAll(): void {
-  if (parsed.value.ok) expanded.value = expandableIds(parsed.value.value, treeOptions.value);
+  if (parsed.value.ok) expanded.value = expandableIds(parsed.value.value, treeOptions());
 }
 function collapseAll(): void {
   expanded.value = new Set();
