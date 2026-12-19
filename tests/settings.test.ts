@@ -16,6 +16,31 @@ const schema = {
 const localize = (value: unknown) => typeof value === 'string' ? value : '';
 
 describe('schema settings drafts', () => {
+  test('a schema update revokes stale edits without deleting stored or unrelated values', async () => {
+    const source = reactive<SettingsSource>({
+      schema: { properties: {
+        name: { type: 'string' }, old: { type: 'boolean' }, limit: { type: 'number' },
+        visibility: { type: 'string' }, note: { type: 'string' },
+      } },
+      modelValue: { name: 'Ada', limit: 1, visibility: 'public', other: 10 },
+    });
+    const draft = useSettingsDraft(source);
+    draft.edit({ ...draft.values.value, name: 'Local', old: true, limit: 2, visibility: 'secret', note: 'valid' });
+    source.modelValue = { name: 'External', limit: 'low', visibility: 'public', other: 20 };
+    source.schema = { properties: {
+      name: { type: 'string', readOnly: true }, limit: { type: 'string' },
+      visibility: { type: 'string' }, note: { type: 'string' },
+    } };
+    source.uiHints = { fields: { visibility: { disabled: true } } };
+    expect(draft.values.value).toEqual({ ...source.modelValue, note: 'valid' });
+    await nextTick();
+    source.uiHints = {};
+    expect(draft.values.value).toEqual({ ...source.modelValue, note: 'valid' });
+    source.schema.readOnly = true;
+    expect(draft.values.value).toEqual(source.modelValue);
+    expect(draft.dirty.value).toBe(false);
+  });
+
   test('merges incoming changes, preserves local edits and drops acknowledged values', async () => {
     const source = reactive<SettingsSource>({ schema, modelValue: { title: 'Before' } });
     const draft = useSettingsDraft(source);
@@ -77,6 +102,20 @@ describe('schema settings drafts', () => {
 });
 
 describe('condition operands', () => {
+  test('rejects malformed imported operands and ignores unavailable operators', () => {
+    const field: ConditionField = {
+      value: 'price', label: 'Price', kind: 'number',
+      operators: JSON.parse('["constructor", "eq", "eq", null, {"value":"unknown","label":"Unknown","input":"bad"}]'),
+    };
+    const choices = conditionOperators(field, localize);
+    expect(choices.map(operator => operator.value)).toEqual(['eq']);
+    for (const value of [null, 123, ['1', false]]) {
+      const rule = JSON.parse(JSON.stringify({ field: 'price', operator: 'eq', value }));
+      const op = Array.isArray(value) ? { ...choices[0], input: 'list' as const } : choices[0];
+      expect(conditionIssue(rule, field, op)).toBe('invalidNumber');
+    }
+  });
+
   test('converts between text, list and unary operators without mutating the input', () => {
     const field: ConditionField = { value: 'title', label: 'Title', operators: ['contains', 'in', 'isEmpty'] };
     const [contains, list, empty] = conditionOperators(field, localize);
@@ -106,6 +145,20 @@ describe('condition operands', () => {
 
 describe('portable settings components', () => {
   const render = createComponentRenderer();
+  test('renders imported conditions with distinct accessible IDs even for shared rule objects', async () => {
+    const rule = { field: 'price', operator: 'eq', value: null };
+    const html = await render('/src/advanced/ui/settings/ConditionBuilder.vue', {
+      fields: [{ value: 'price', label: 'Price', kind: 'number' }],
+      modelValue: [rule, rule, null], disabled: true,
+    });
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+    expect(ids.length).toBeGreaterThan(6);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(html.match(/Enter a valid number\./g)).toHaveLength(2);
+    expect(html).toContain('Choose an available field and operator.');
+    expect(html.match(/<(?:button|input)\b[^>]*>/g)?.every(tag => /\bdisabled\b/.test(tag))).toBe(true);
+  });
+
   test('renders the active preset and prevents saving a clean form', async () => {
     const html = await render('/src/advanced/ui/settings/SchemaSettingsEditor.vue', {
       schema, modelValue: {}, presets: [{ id: 'normal', label: 'Normal', values: { limit: 4 } }],

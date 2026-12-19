@@ -8,7 +8,7 @@ import EditorHistoryControls from '../editor/EditorHistoryControls.vue';
 import IconCopy from '../../../../packages/icons/icons/IconCopy.vue';
 import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
 import { useCopyFeedback } from '../json/use-json-copy';
-import { useCodeHistory, type EditorSnapshot } from './code-history';
+import { pasteText, useCodeHistory, type EditorSnapshot } from './code-history';
 import { highlightCode, type CodeEditorLanguage, type CodeEditorDiagnostic } from './highlight-code';
 
 defineOptions({ inheritAttrs: false });
@@ -56,10 +56,10 @@ function trackSelection(): void {
 }
 function snapshot(value = model.value): EditorSnapshot {
   const range = selection() ?? { start: value.length, end: value.length };
-  return { value, ...range };
+  return { value, ...range, direction: input.value?.selectionDirection };
 }
-function setSelection(start: number, end = start): void {
-  input.value?.setSelectionRange(start, end);
+function setSelection(start: number, end = start, direction?: EditorSnapshot['direction']): void {
+  input.value?.setSelectionRange(start, end, direction);
   trackSelection();
 }
 function write(value: string): void {
@@ -72,7 +72,7 @@ function restore(state: EditorSnapshot): void {
   void nextTick(() => {
     if (model.value !== state.value || props.disabled) return;
     input.value?.focus();
-    setSelection(state.start, state.end);
+    setSelection(state.start, state.end, state.direction);
     syncScroll();
   });
 }
@@ -91,7 +91,7 @@ function onKeydown(event: KeyboardEvent): void {
   applyHistory(key === 'y' || event.shiftKey);
 }
 function onBeforeInput(event: InputEvent): void {
-  if (locked.value) return;
+  if (locked.value || event.defaultPrevented) return;
   if (event.cancelable && (event.inputType === 'historyUndo' || event.inputType === 'historyRedo')) {
     event.preventDefault();
     applyHistory(event.inputType === 'historyRedo');
@@ -110,7 +110,12 @@ function startComposition(): void {
 const draft = computed({
   get: () => model.value,
   set(value: string) {
-    if (props.disabled || props.readonly) return;
+    // Vue holds the composing DOM value even if the parent replaces the document.
+    // Discard that pending commit when the external update invalidated its snapshot.
+    if (props.disabled || props.readonly || (composing.value && !before)) {
+      if (input.value) input.value.value = model.value;
+      return;
+    }
     record(before ?? snapshot(), snapshot(value), inputType);
     before = undefined;
     inputType = '';
@@ -124,6 +129,7 @@ watch(model, value => {
   if (localValue !== value) {
     clear();
     before = undefined;
+    inputType = '';
     hasSelection.value = false;
     pasteFailed.value = false;
     localValue = value;
@@ -142,6 +148,7 @@ async function clipboard(action: 'copy' | 'cut' | 'paste'): Promise<void> {
     if (action === 'paste') {
       try { replacement = await navigator.clipboard.readText(); }
       catch { pasteFailed.value = true; return; }
+      replacement = pasteText(replacement, area.maxLength, text.length - (state.end - state.start));
       if (!replacement) return;
     } else {
       if (state.start === state.end) return;

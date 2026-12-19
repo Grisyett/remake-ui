@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useUiLocale } from '../../locale';
-import { jsonLimit } from '../json/json-limits';
+import { clipJsonText, jsonLimit } from '../json/json-limits';
 import { fieldPreview, reviewFields, type ChangeReviewItem, type ChangeReviewLayout } from './review';
 
 const props = defineProps<{
@@ -14,7 +14,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useUiLocale();
-const fields = computed(() => reviewFields(props.item.before, props.item.after, props.maxLines));
+const fields = computed(() => reviewFields(props.item.before, props.item.after, props.maxLines, props.showUnchanged));
 const result = computed(() => {
   let remaining = jsonLimit(props.maxChars, 200_000);
   let truncated = fields.value.truncated;
@@ -27,9 +27,11 @@ const result = computed(() => {
     return shown.text;
   }
   for (const field of fields.value.fields) {
-    if (!props.showUnchanged && field.status === 'unchanged') continue;
     if (remaining <= 0) { truncated = true; break; }
-    rows.push({ key: field.key, status: field.status, before: preview(field.before), after: preview(field.after) });
+    const label = clipJsonText(field.key, remaining);
+    remaining -= label.length;
+    if (label !== field.key) truncated = true;
+    rows.push({ key: field.key, label, status: field.status, before: preview(field.before), after: preview(field.after) });
   }
   return { rows, truncated };
 });
@@ -50,7 +52,7 @@ const result = computed(() => {
       <span>{{ t('jsonView.after') }}</span>
     </div>
     <div v-for="field in result.rows" :key="field.key" class="change-review__field">
-      <span class="change-review__key">{{ field.key || t('changeReview.root') }}</span>
+      <span class="change-review__key">{{ field.label || t('changeReview.root') }}</span>
       <span class="change-review__values">
         <span :class="{ 'change-review__old': field.status === 'modified' || field.status === 'deleted' }">
           <span class="change-review__sr">{{ t('jsonView.before') }} </span>{{ field.before }}

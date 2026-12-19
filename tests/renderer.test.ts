@@ -27,6 +27,35 @@ describe('schema renderer', () => {
     expect(html).not.toContain('<button');
   });
 
+  test('rejects malformed form properties, ambiguous choices and invalid comparison values', async () => {
+    for (const schema of [
+      { type: 'form', schema: { properties: [] } },
+      { type: 'form', schema: { properties: { invalid: null } } },
+      { type: 'select', bind: 'color', label: 'Color', options: [
+        { label: 'Red', value: 'r' }, { label: 'Rose', value: 'r' },
+      ] },
+      { type: 'button', action: 'submit', label: 'Apply', disabledWhen: { bind: 'count', values: [Infinity] } },
+    ]) {
+      expect(isRendererSchema(schema)).toBe(false);
+      const html = await render(component, { schema, modelValue: {} });
+      expect(html).toContain('role="alert"');
+    }
+  });
+
+  test('propagates a conditional lock to nested forms and handles a non-finite slider model', async () => {
+    const html = await render(component, {
+      schema: { type: 'stack', disabledWhen: { bind: 'running', values: [true] }, children: [
+        { type: 'range', bind: 'count', label: 'Count', min: 5 },
+        { type: 'form', schema: { properties: { name: { type: 'string' } } } },
+        { type: 'button', action: 'submit', label: 'Apply' },
+      ] },
+      modelValue: { running: true, count: NaN },
+    });
+    expect(html).not.toContain('NaN');
+    expect(html).toMatch(/<output[^>]*>5<\/output>/);
+    expect(html.match(/<(?:button|input)\b[^>]*>/g)?.every(tag => /\bdisabled\b/.test(tag))).toBe(true);
+  });
+
   test('renders scoped schema forms, literal keys, host choices and conditions without mutating the model', async () => {
     const schema: SchemaNode = {
       type: 'card', title: 'Profile', children: [

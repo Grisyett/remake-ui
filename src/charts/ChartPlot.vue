@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { chartColor, chartGeometry, finite, height, nearestSlot, numberFormatter, slotPosition, width } from './geometry';
+import { computed, watch } from 'vue';
+import { chartColor, chartGeometry, chartValueFormatter, finite, height, nearestSlot, slotPosition, width } from './geometry';
+import { useChartInspection } from './inspection';
 import ChartHoverTooltip from './ChartHoverTooltip.vue';
 import type { ChartProps } from './types';
 
@@ -13,7 +14,7 @@ const emit = defineEmits<{ inspect: [index: number | null] }>();
 const count = computed(() => props.labels.length);
 const plot = computed(() => chartGeometry(props.series, count.value, props.bars));
 const compare = computed(() => props.series.some(item => item.previous));
-const format = computed(() => props.formatValue ?? numberFormatter(props.locale));
+const format = computed(() => props.formatValue ?? chartValueFormatter(props.locale));
 const display = (value: unknown) => finite(value) ? format.value(value) : '—';
 const ticks = computed(() => {
   const last = count.value - 1;
@@ -27,12 +28,8 @@ function position(x: number) {
   return { left: percent + '%', transform: `translateX(-${percent}%)` };
 }
 
-const selected = ref<number | null>(null);
-watch([count, () => plot.value.empty], () => {
-  if (plot.value.empty || (selected.value !== null && selected.value >= count.value)) selected.value = null;
-});
+const { index, selected, inspect, dismiss, reset, onKey } = useChartInspection(() => plot.value.empty ? 0 : count.value);
 watch(selected, index => emit('inspect', index));
-const index = computed(() => selected.value ?? 0);
 const x = computed(() => slotPosition(index.value, count.value, props.bars));
 const tooltipStyle = computed(() => {
   const values = props.series.flatMap(item => [item.values[index.value], item.previous?.[index.value]]).filter(finite);
@@ -51,24 +48,9 @@ const description = computed(() => [
   ...rows.value.map(row => `${row.label} ${row.value}${row.before === null ? '' : ', ' + props.compareLabel + ' ' + row.before}`),
 ].join(', '));
 
-function inspect(event: PointerEvent) {
+function onPointer(event: PointerEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  if (rect.width) selected.value = nearestSlot((event.clientX - rect.left) / rect.width, count.value, props.bars);
-}
-
-function onKey(event: KeyboardEvent) {
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
-  switch (event.key) {
-    case 'ArrowLeft':
-    case 'ArrowDown': selected.value = Math.max(0, index.value - 1); break;
-    case 'ArrowRight':
-    case 'ArrowUp': selected.value = Math.min(count.value - 1, index.value + 1); break;
-    case 'Home': selected.value = 0; break;
-    case 'End': selected.value = count.value - 1; break;
-    case 'Escape': selected.value = null; break;
-    default: return;
-  }
-  event.preventDefault();
+  if (rect.width) inspect(nearestSlot((event.clientX - rect.left) / rect.width, count.value, props.bars));
 }
 </script>
 
@@ -100,12 +82,12 @@ function onKey(event: KeyboardEvent) {
         :aria-valuenow="index + 1"
         :aria-valuetext="description"
         @keydown="onKey"
-        @focus="selected ??= 0"
-        @blur="selected = null"
-        @pointerdown="inspect"
-        @pointermove="inspect"
-        @pointercancel="selected = null"
-        @pointerleave="$event.pointerType === 'mouse' && (selected = null)"
+        @focus="inspect(index)"
+        @blur="reset"
+        @pointerdown="onPointer"
+        @pointermove="onPointer"
+        @pointercancel="dismiss"
+        @pointerleave="$event.pointerType !== 'touch' && dismiss()"
       >
         <svg :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
           <line

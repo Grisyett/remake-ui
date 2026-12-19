@@ -19,6 +19,13 @@ export function numberFormatter(locale = 'en', options: Intl.NumberFormatOptions
   }
 }
 
+/** Avoid showing a nonzero sample as zero with Intl's default three decimal places. */
+export function chartValueFormatter(locale?: string) {
+  const format = numberFormatter(locale);
+  const small = numberFormatter(locale, { notation: 'scientific', maximumSignificantDigits: 3 });
+  return (value: number) => value !== 0 && Math.abs(value) < 0.001 ? small(value) : format(value);
+}
+
 /** Zero is always in the domain, including for all-negative datasets. */
 export function chartScale(values: ChartValues[], count: number) {
   let min = 0;

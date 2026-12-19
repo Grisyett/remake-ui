@@ -21,7 +21,9 @@ const labelId = useId();
 const percent = computed(() => {
   if (props.state === 'success') return 100;
   if (props.progress === undefined || !Number.isFinite(props.progress)) return undefined;
-  return Math.round(Math.max(0, Math.min(1, props.progress)) * 100);
+  // Do not imply completion when a fractional update merely rounds up to 100.
+  if (props.progress >= 1) return 100;
+  return Math.min(99, Math.round(Math.max(0, props.progress) * 100));
 });
 const display = computed(() => percent.value === undefined
   ? undefined
@@ -34,7 +36,7 @@ const display = computed(() => percent.value === undefined
       <div class="rm-progress-toast__heading">
         <strong :id="labelId">{{ label }}</strong>
         <span class="rm-progress-toast__state">{{ t(`progressToast.${state}`) }}</span>
-        <span v-if="display" class="rm-progress-toast__percent">{{ display }}</span>
+        <span v-if="display" class="rm-progress-toast__percent" aria-hidden="true">{{ display }}</span>
       </div>
       <p v-if="message" class="rm-progress-toast__message">{{ message }}</p>
     </div>

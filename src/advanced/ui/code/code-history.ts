@@ -4,6 +4,17 @@ export interface EditorSnapshot {
   value: string;
   start: number;
   end: number;
+  direction?: HTMLTextAreaElement['selectionDirection'];
+}
+
+/** Match textarea line endings and maxlength. setRangeText does not enforce either during paste. */
+export function pasteText(text: string, maxLength: number, retainedLength: number): string {
+  const normalized = text.replace(/\r\n?/g, '\n');
+  if (maxLength < 0) return normalized;
+  let end = Math.max(0, maxLength - retainedLength);
+  if (end >= normalized.length) return normalized;
+  if (end && /[\uD800-\uDBFF]/.test(normalized[end - 1]) && /[\uDC00-\uDFFF]/.test(normalized[end])) end -= 1;
+  return normalized.slice(0, end);
 }
 
 const MAX_ENTRIES = 200;
@@ -15,7 +26,10 @@ function stack() {
   function push(state: EditorSnapshot): void {
     entries.push(state);
     size += state.value.length;
-    while (entries.length > MAX_ENTRIES || size > MAX_CHARS) size -= entries.shift()!.value.length;
+    // Always preserve one undo step, even when a single document exceeds the history budget.
+    while (entries.length > 1 && (entries.length > MAX_ENTRIES || size > MAX_CHARS)) {
+      size -= entries.shift()!.value.length;
+    }
   }
   function pop(): EditorSnapshot | undefined {
     const entry = entries.pop();

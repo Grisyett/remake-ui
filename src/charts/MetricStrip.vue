@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
-import { chartColor, chartScale, finite, height, lineGeometry, numberFormatter, width } from './geometry';
+import { computed, ref, useId, watch } from 'vue';
+import { chartColor, chartScale, chartValueFormatter, finite, height, lineGeometry, numberFormatter, width } from './geometry';
 import type { MetricItem } from './types';
 
 const props = withDefaults(defineProps<{
@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
 const id = useId();
 const preview = ref<number | null>(null);
 const pinned = ref<number | null>(null);
-const format = computed(() => props.formatValue ?? numberFormatter(props.locale));
+const format = computed(() => props.formatValue ?? chartValueFormatter(props.locale));
 const percent = computed(() => numberFormatter(props.locale, {
   style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1,
 }));
@@ -36,18 +36,32 @@ const cards = computed(() => props.items.map(({ label, value, previous, color, v
   const chart = samples.length ? lineGeometry(values, values.length, y) : null;
   const reference = finite(previous) && finite(value);
   const delta = reference && previous !== 0 ? value / Math.abs(previous) - Math.sign(previous) : null;
+  const current = finite(value) ? format.value(value) : '—';
+  const baseline = finite(previous) ? format.value(previous) : null;
+  const change = finite(delta) ? percent.value(delta) : reference && previous === 0 && value !== 0 ? props.newLabel : '';
   return {
     label,
-    value: finite(value) ? format.value(value) : '—',
+    value: current,
     color: color ?? chartColor(i),
-    previous: reference ? format.value(previous) : null,
-    change: finite(delta) ? percent.value(delta) : reference && previous === 0 && value !== 0 ? props.newLabel : '',
+    previous: baseline,
+    change,
+    accessibleName: chart ? [
+      label, current, change, baseline !== null ? props.compareLabel + ' ' + baseline : '',
+    ].filter(Boolean).join(', ') : undefined,
     direction: reference ? Math.sign(value - previous) : 0,
     chart,
     peak: chart ? format.value(peak) : '',
     average: chart ? format.value(average) : '',
   };
 }));
+
+// An index may be reused for a different metric or lose its samples after a refresh.
+watch(cards, (next, previous) => {
+  const stale = (index: number | null) => index !== null
+    && (!next[index]?.chart || next[index].label !== previous[index]?.label);
+  if (stale(pinned.value)) pinned.value = null;
+  if (stale(preview.value)) preview.value = pinned.value;
+});
 
 function toggle(i: number) {
   pinned.value = pinned.value === i ? null : i;
@@ -69,6 +83,8 @@ function close() {
         :aria-pressed="card.chart ? pinned === i : undefined"
         :aria-expanded="card.chart ? preview === i : undefined"
         :aria-controls="card.chart ? `${id}-stats-${i}` : undefined"
+        :aria-describedby="card.chart && preview === i ? `${id}-stats-${i}` : undefined"
+        :aria-label="card.accessibleName"
         @pointerenter="card.chart && $event.pointerType === 'mouse' && (preview = i)"
         @pointerleave="$event.pointerType === 'mouse' && (preview = pinned)"
         @focus="preview = i"

@@ -44,13 +44,21 @@ function rowKey(rule: ConditionRule): number {
   return keys.get(raw)!;
 }
 
-const rows = computed(() => rules.value.map(rule => {
-  const field = choices.value.find(choice => choice.value === rule.field);
-  const operator = field?.operators.find(choice => choice.value === rule.operator);
-  const issue = conditionIssue(rule, field, operator);
-  const key = rowKey(rule);
-  return { rule, field, operator, key, error: issue ? t(`conditionBuilder.${issue}`) : '', id: `${id}-${key}` };
-}));
+const rows = computed(() => {
+  // A caller can reuse the same rule object in more than one position.
+  const occurrences = new Map<number, number>();
+  return rules.value.map(source => {
+    const rule = source && typeof source === 'object' ? source : { field: '', operator: '' };
+    const field = choices.value.find(choice => choice.value === rule.field);
+    const operator = field?.operators.find(choice => choice.value === rule.operator);
+    const issue = conditionIssue(rule, field, operator);
+    const serial = rowKey(rule);
+    const occurrence = occurrences.get(serial) ?? 0;
+    occurrences.set(serial, occurrence + 1);
+    const key = `${serial}-${occurrence}`;
+    return { rule, field, operator, serial, key, error: issue ? t(`conditionBuilder.${issue}`) : '', id: `${id}-${key}` };
+  });
+});
 watch(() => rows.value.map(row => row.error), (errors, previous) => {
   if (!previous || previous.length !== errors.length || errors.some((error, index) => error !== previous[index])) {
     emit('validation', { valid: !errors.some(Boolean), errors });
@@ -58,13 +66,14 @@ watch(() => rows.value.map(row => row.error), (errors, previous) => {
 }, { immediate: true });
 
 function replace(index: number, next: ConditionRule): void {
-  if (props.disabled) return;
-  keys.set(next, rowKey(rules.value[index]));
+  const row = rows.value[index];
+  if (props.disabled || !row) return;
+  keys.set(next, row.serial);
   rules.value = rules.value.map((rule, position) => position === index ? next : rule);
 }
 
 function fieldChanged(index: number, value?: string): void {
-  if (value === undefined || value === rules.value[index].field) return;
+  if (value === undefined || value === rows.value[index]?.rule.field) return;
   const field = choices.value.find(choice => choice.value === value);
   if (field?.operators.length) replace(index, conditionRule(field, field.operators[0]));
 }
@@ -151,8 +160,9 @@ function duplicate(index: number): void {
         <label :for="rowId + '-value'">{{ t('conditionBuilder.value') }}</label>
         <BaseTagsInput
           v-if="operator.input === 'list'"
+          :key="JSON.stringify([rule.field, rule.operator])"
           :id="rowId + '-value'"
-          :model-value="Array.isArray(rule.value) ? rule.value : []"
+          :model-value="Array.isArray(rule.value) ? rule.value.filter(value => typeof value === 'string') : []"
           :placeholder="t('conditionBuilder.tag')"
           :disabled="disabled"
           :aria-invalid="Boolean(error) || undefined"

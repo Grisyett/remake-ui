@@ -3,7 +3,7 @@ import type { JsonObject } from '../../types';
 import { jsonEqual } from '../json/json-diff';
 import { ownField } from '../schema-form/lib/own-field';
 import {
-  acceptsValue, describeField, fieldHints, objectProperties, withSchemaDefaults, type SchemaOption,
+  acceptsValue, describeField, fieldHints, objectProperties, withSchemaDefaults, type SchemaFieldDescriptor, type SchemaOption,
 } from '../schema-form/lib/schema-fields';
 
 export interface SettingsPreset {
@@ -28,17 +28,23 @@ function isRecord(value: unknown): value is JsonObject {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Manifest presets are untrusted JSON. Only apply typed, editable schema fields. */
-export function settingsActions(source: SettingsSource, localize: Localize) {
+function settingsFields(source: SettingsSource, localize: Localize): ReadonlyMap<string, SchemaFieldDescriptor> {
   const { schema, uiHints, fieldOptions } = source;
+  if (schema.readOnly === true) return new Map();
   const hints = fieldHints(uiHints);
-  const fields = new Map(Object.entries(objectProperties(schema.properties)).map(([key, property]) =>
+  return new Map(Object.entries(objectProperties(schema.properties)).map(([key, property]) =>
     [key, describeField(key, property, ownField(hints, key), ownField(fieldOptions, key), localize)],
   ));
+}
+
+/** Manifest presets are untrusted JSON. Only apply typed, editable schema fields. */
+export function settingsActions(source: SettingsSource, localize: Localize) {
+  const { schema, uiHints } = source;
+  const fields = settingsFields(source, localize);
   function editable(values: JsonObject): JsonObject {
     return Object.fromEntries(Object.entries(values).filter(([key, value]) => {
       const field = fields.get(key);
-      if (schema.readOnly || !field || field.kind === 'secret' || !acceptsValue(field, value)) return false;
+      if (!field || field.kind === 'secret' || !acceptsValue(field, value)) return false;
       if (typeof value === 'number' && (value < (field.min ?? -Infinity) || value > (field.max ?? Infinity))) return false;
       if (typeof value === 'string' && value.length > (field.maxLength ?? Infinity)) return false;
       if (field.kind === 'select' || field.kind === 'multiselect' || field.kind === 'search') {
@@ -69,8 +75,10 @@ export function matchesSettings(current: JsonObject, subset: JsonObject): boolea
   return Object.entries(subset).every(([key, value]) => jsonEqual(ownField(current, key), value));
 }
 
-function changes(stored: JsonObject, values: JsonObject): JsonObject {
+function changes(stored: JsonObject, values: JsonObject, fields: ReadonlyMap<string, SchemaFieldDescriptor>): JsonObject {
   return Object.fromEntries(Object.entries(values).filter(([key, value]) => {
+    const field = fields.get(key);
+    if (!field || !acceptsValue(field, value)) return false;
     const original = ownField(stored, key);
     return original !== value && !jsonEqual(original, value);
   }));
@@ -79,20 +87,24 @@ function changes(stored: JsonObject, values: JsonObject): JsonObject {
 /** Keep just the locally edited fields. Unrelated external updates flow through immediately. */
 export function useSettingsDraft(source: SettingsSource) {
   const stored = computed(() => withSchemaDefaults(source.modelValue, source.schema, source.uiHints));
+  const fields = computed(() => settingsFields(source, () => ''));
   const edits = shallowRef<JsonObject>({});
   const errors = shallowRef<FieldErrors>({});
   const revision = ref(0);
-  const values = computed(() => ({ ...stored.value, ...edits.value }));
+  // A schema change may revoke editability or remove a property while a draft is open.
+  // Filter before publishing the draft, even if the caller saves before the watcher runs.
+  const pending = computed(() => changes(stored.value, edits.value, fields.value));
+  const values = computed(() => ({ ...stored.value, ...pending.value }));
   const invalid = computed(() => Object.values(errors.value).some(Boolean));
-  const dirty = computed(() => invalid.value || Object.keys(edits.value).length > 0);
+  const dirty = computed(() => invalid.value || Object.keys(pending.value).length > 0);
 
   // A host can acknowledge a save later or update its model in place.
-  watch(() => changes(stored.value, edits.value), remaining => {
+  watch(pending, remaining => {
     if (Object.keys(remaining).length !== Object.keys(edits.value).length) edits.value = remaining;
   });
 
   function edit(next: JsonObject): void {
-    edits.value = changes(stored.value, next);
+    edits.value = changes(stored.value, next, fields.value);
   }
 
   function discard(): void {

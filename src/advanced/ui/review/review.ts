@@ -55,6 +55,18 @@ function readOwn(record: object | undefined, key: string): unknown {
   try { return Reflect.get(record, key); } catch { return undefined; }
 }
 
+/** Apply the same per-property serialization as the JSON diff, including the key passed to toJSON. */
+function member(record: object | undefined, key: string): unknown {
+  let value = readOwn(record, key);
+  if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
+    try {
+      const toJSON = Reflect.get(value, 'toJSON');
+      if (typeof toJSON === 'function') value = Reflect.apply(toJSON, value, [key]);
+    } catch { return undefined; }
+  }
+  return typeof value === 'function' || typeof value === 'symbol' ? undefined : value;
+}
+
 function fieldPath(path: string, key: string): string {
   if (!/^[\p{L}\p{N}_$-]+$/u.test(key)) return `${path}[${JSON.stringify(key)}]`;
   return path ? `${path}.${key}` : key;
@@ -64,7 +76,7 @@ const fieldOrder = { modified: 0, added: 1, deleted: 2, unchanged: 3 };
 const MAX_DEPTH = 64;
 
 /** Arrays are atomic. Traverse both sides together to avoid conflating a missing key with a null value. */
-export function reviewFields(before: unknown, after: unknown, maxFields = 500): {
+export function reviewFields(before: unknown, after: unknown, maxFields = 500, showUnchanged = true): {
   fields: ChangeReviewField[];
   truncated: boolean;
 } {
@@ -73,10 +85,13 @@ export function reviewFields(before: unknown, after: unknown, maxFields = 500): 
   const oldAncestors = new Set<object>();
   const newAncestors = new Set<object>();
   let truncated = false;
+  // Hidden equal fields must not consume the display budget. Bound that extra search separately.
+  let remaining = Math.max(10_000, limit);
 
   function visit(left: unknown, right: unknown, key: string, depth: number): void {
     if (left === undefined && right === undefined) return;
-    if (fields.length >= limit) { truncated = true; return; }
+    if (!showUnchanged && left === right) return;
+    if (limit === 0 || (showUnchanged && fields.length >= limit)) { truncated = true; return; }
     if ((left === undefined || isRecord(left)) && (right === undefined || isRecord(right))) {
       if (depth >= MAX_DEPTH || (left && oldAncestors.has(left)) || (right && newAncestors.has(right))) {
         truncated = true;
@@ -85,17 +100,27 @@ export function reviewFields(before: unknown, after: unknown, maxFields = 500): 
         if (keys.size) {
           if (left) oldAncestors.add(left);
           if (right) newAncestors.add(right);
+          let hasMembers = false;
           for (const name of keys) {
-            visit(readOwn(left, name), readOwn(right, name), fieldPath(key, name), depth + 1);
-            if (fields.length >= limit && truncated) break;
+            if (--remaining < 0) { truncated = true; break; }
+            const previous = member(left, name);
+            const next = member(right, name);
+            if (previous === undefined && next === undefined) continue;
+            hasMembers = true;
+            visit(previous, next, fieldPath(key, name), depth + 1);
+            if (remaining < 0 || (fields.length >= limit && truncated)) break;
           }
           if (left) oldAncestors.delete(left);
           if (right) newAncestors.delete(right);
-          return;
+          // A record with only omitted properties serializes as an empty object.
+          if (hasMembers || remaining < 0) return;
         }
       }
     }
-    fields.push({ key, before: left, after: right, status: reviewStatus(left, right) });
+    const status = reviewStatus(left, right);
+    if (!showUnchanged && status === 'unchanged') return;
+    if (fields.length >= limit) { truncated = true; return; }
+    fields.push({ key, before: left, after: right, status });
   }
 
   visit(before, after, '', 0);
@@ -123,8 +148,8 @@ export function compactRecord(value: unknown): { value: unknown; skipped: boolea
     if (node == null) return undefined;
     if (Array.isArray(node)) {
       const items: unknown[] = [];
-      for (const child of node) {
-        const cleaned = visit(child, depth + 1);
+      for (let index = 0; index < node.length; index++) {
+        const cleaned = visit(readOwn(node, String(index)), depth + 1);
         if (skipped) break;
         if (cleaned !== undefined) items.push(cleaned);
       }

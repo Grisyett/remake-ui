@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { highlightCode } from '../src/advanced/ui/code/highlight-code';
-import { useCodeHistory } from '../src/advanced/ui/code/code-history';
+import { pasteText, useCodeHistory } from '../src/advanced/ui/code/code-history';
 import { createComponentRenderer } from './render-component';
 
 describe('CodeEditor highlighting', () => {
@@ -43,6 +43,34 @@ describe('CodeEditor history', () => {
     expect(history.canUndo.value).toBe(false);
     expect(history.move(state(''), true)).toEqual(selected);
     expect(history.canRedo.value).toBe(false);
+  });
+
+  test('toolbar paste respects textarea line endings, maxlength and Unicode boundaries', () => {
+    expect(pasteText('a\r\nb\rc', -1, 0)).toBe('a\nb\nc');
+    expect(pasteText('123456789', 5, 2)).toBe('123');
+    expect(pasteText('🙂!', 5, 4)).toBe('');
+    expect(pasteText('🙂!', 5, 3)).toBe('🙂');
+    expect(pasteText('abc', 0, 0)).toBe('');
+  });
+
+  test('preserves one undo and redo for oversized documents, including a backward selection', () => {
+    const history = useCodeHistory();
+    const large = { ...state('a'.repeat(2_000_001), 2, 10), direction: 'backward' as const };
+    history.record(state(''), large, 'paste');
+    history.record(large, state('b'), 'insertText');
+    expect(history.move(state('b'), false)).toBe(large);
+    expect(history.canUndo.value).toBe(false);
+    expect(history.move(large, true)?.value).toBe('b');
+    expect(history.move(state('b'), false)).toBe(large);
+  });
+
+  test('a completed composition is isolated from adjacent typing', () => {
+    const history = useCodeHistory();
+    history.record(state(''), state('a'), 'insertText', 0);
+    history.record(state('a'), state('a日本'), 'composition', 1);
+    history.record(state('a日本'), state('a日本b'), 'insertText', 2);
+    expect(history.move(state('a日本b'), false)).toEqual(state('a日本'));
+    expect(history.move(state('a日本'), false)).toEqual(state('a'));
   });
 
   test('breaks groups on navigation, clipboard actions and delayed input, and clears stale redo', () => {

@@ -41,7 +41,7 @@ const choices = computed(() => {
 const range = computed(() => {
   if (props.node.type !== 'range') return 0;
   const { min = 0, max = 100 } = props.node;
-  return typeof bound.value === 'number' ? Math.max(min, Math.min(max, bound.value)) : min;
+  return typeof bound.value === 'number' && Number.isFinite(bound.value) ? Math.max(min, Math.min(max, bound.value)) : min;
 });
 const busy = computed(() => props.node.type === 'button' && ctx.settings.busyActions?.includes(props.node.action));
 
@@ -109,6 +109,6 @@ onBeforeUnmount(() => ctx.setInvalid(id, false));
   </div>
   <Button
     v-else-if="node.type === 'button'" :disabled="locked || busy || ctx.invalid" :variant="node.variant"
-    :aria-busy="busy" @click="ctx.action(node.action)"
+    :aria-busy="busy" @click="!locked && ctx.action(node.action)"
   >{{ node.label }}</Button>
 </template>

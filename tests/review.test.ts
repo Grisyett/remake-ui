@@ -32,6 +32,32 @@ describe('Change review data', () => {
     expect(reviewFields(undefined, { first: 1 }, 1).truncated).toBe(false);
   });
 
+  test('counts displayed changes independently of hidden, unchanged fields', () => {
+    const left = { a: 1, b: { enabled: true }, c: [1] };
+    const right = { a: 1, b: { enabled: false }, c: [1] };
+    expect(reviewFields(left, right, 1, false)).toEqual({
+      fields: [{ key: 'b.enabled', before: true, after: false, status: 'modified' }],
+      truncated: false,
+    });
+    expect(reviewFields(left, { ...right, d: 1 }, 1, false).truncated).toBe(true);
+    const wide = Object.fromEntries(Array.from({ length: 10_001 }, (_, index) => [index, true]));
+    expect(reviewFields(wide, { ...wide, changed: 1 }, 1, false).truncated).toBe(true);
+  });
+
+  test('matches JSON property serialization and retains added effectively empty records', () => {
+    const keyed = { toJSON(key: string) { return key; } };
+    expect(reviewFields({ name: keyed }, { name: 'name' }).fields[0].status).toBe('unchanged');
+    const callable = Object.assign(() => 1, { toJSON: Object.assign((key: string) => key, { call: null }) });
+    expect(reviewFields({ name: callable }, { name: 'name' }).fields[0].status).toBe('unchanged');
+    const empty = { foo: undefined, bar: Symbol('bar') };
+    expect(reviewFields(undefined, empty, 1, false).fields).toEqual([
+      { key: '', before: undefined, after: empty, status: 'added' },
+    ]);
+    const items = [1, null, 2];
+    Object.defineProperty(items, '1', { get() { throw Error('unavailable'); } });
+    expect(compactRecord(items).value).toEqual([1, 2]);
+  });
+
   test('removes only nulls and empty containers, preserves keys and leaves the input intact', () => {
     const original = JSON.parse('{"__proto__":0,"a":{"empty":[]},"list":[null,{},[false,0,""],[]]}');
     const result = compactRecord(original);
@@ -68,6 +94,16 @@ describe('Review components', () => {
     expect(id).not.toContain(' ');
   });
 
+  test('renders the first visible difference within a one-row budget and bounds long keys', async () => {
+    const fields = await render(review, { items, initiallyOpen: ['edit key'], maxLines: 1 });
+    expect(fields).toContain('change-review__key">num</span>');
+    const long = await render(review, {
+      items: [{ id: 'a', title: 'Long', after: { enormousKey: 42 } }], initiallyOpen: ['a'], maxChars: 4,
+    });
+    expect(long).toContain('change-review__key">eno…</span>');
+    expect(long).not.toContain('enormousKey');
+  });
+
   test('renders split fields, the JSON comparison and the empty state', async () => {
     const props = { items, initiallyOpen: ['edit key'], showUnchanged: true, layout: 'side-by-side' };
     const fields = await render(review, props);
@@ -85,12 +121,14 @@ describe('Review components', () => {
     const first = await render(inspector, { records, index: -2 });
     expect(first).toContain('aria-label="Previous record" disabled');
     expect(first).toContain('json-token--null');
+    expect(first).toContain('aria-keyshortcuts="ArrowLeft ArrowRight Home End"');
     const last = await render(inspector, { records, index: 50, back: true });
     expect(last).toContain('aria-label="Next record" disabled');
     expect(last).toContain('Back to list');
     expect(last).toContain('This record has no data.');
     const empty = await render(inspector, { records: [] });
     expect(empty).toContain('0 / 0');
+    expect(empty).not.toContain('aria-keyshortcuts');
     expect(empty).toContain('No records to inspect');
   });
 

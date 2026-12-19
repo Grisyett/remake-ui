@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, useTemplateRef } from 'vue';
 import { useUiLocale } from '../../locale';
 import IconButton from '../button/BaseIconButton.vue';
 import JsonView from '../json/BaseJsonView.vue';
@@ -23,6 +23,7 @@ const index = defineModel<number>('index', { default: 0 });
 const compact = defineModel<boolean>('compact', { default: false });
 const mode = defineModel<'code' | 'tree'>('mode', { default: 'code' });
 const { t, n } = useUiLocale();
+const navigation = useTemplateRef('navigation');
 const current = computed(() => {
   const requested = Number.isFinite(index.value) ? Math.trunc(index.value) : 0;
   return Math.min(props.records.length - 1, Math.max(0, requested));
@@ -35,11 +36,20 @@ const data = computed(() => {
 
 function navigate(next: number): void {
   if (next < 0 || next >= props.records.length || next === current.value) return;
+  const focused = document.activeElement;
   index.value = next;
   emit('navigate', next);
+  // At the first/last record the pressed button becomes disabled and browsers drop focus.
+  if (focused && navigation.value?.contains(focused)) {
+    void nextTick(() => {
+      if (focused.isConnected && !focused.matches(':disabled')) return;
+      if (document.activeElement === focused || document.activeElement === document.body) navigation.value?.focus();
+    });
+  }
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (props.records.length < 2 || event.defaultPrevented || event.isComposing) return;
   if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
   const target = {
     ArrowLeft: current.value - 1,
@@ -56,11 +66,12 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <div class="record-inspector">
     <div
+      ref="navigation"
       class="record-inspector__nav"
       role="group"
       :aria-label="t('recordInspector.navigation')"
       :tabindex="records.length > 1 ? 0 : undefined"
-      aria-keyshortcuts="ArrowLeft ArrowRight Home End"
+      :aria-keyshortcuts="records.length > 1 ? 'ArrowLeft ArrowRight Home End' : undefined"
       @keydown="onKeydown"
     >
       <div class="record-inspector__title" aria-live="polite" aria-atomic="true">

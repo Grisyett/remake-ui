@@ -16,10 +16,11 @@ const props = withDefaults(defineProps<{
 const locale = defineModel<string>('locale', { required: true });
 const emit = defineEmits<{ change: [locale: string] }>();
 const { t } = useUiLocale();
-const options = computed(() => [...new Set(props.locales)].map(code => ({
-  code,
-  label: props.names && Object.hasOwn(props.names, code) ? props.names[code] : isLocale(code) ? localeNames[code] : code,
-})));
+function languageName(code: string): string {
+  if (props.names && Object.hasOwn(props.names, code)) return props.names[code];
+  return isLocale(code) ? localeNames[code] : code;
+}
+const options = computed(() => [...new Set(props.locales)].map(code => ({ code, label: languageName(code) })));
 
 function choose(code: string): void {
   if (code === locale.value) return;
@@ -28,14 +29,16 @@ function choose(code: string): void {
 }
 
 function onChange(event: Event): void {
-  const selected = options.value[(event.currentTarget as HTMLSelectElement).selectedIndex];
-  if (selected) choose(selected.code);
+  const code = (event.currentTarget as HTMLSelectElement).value;
+  if (props.locales.includes(code)) choose(code);
 }
 </script>
 
 <template>
-  <nav
+  <component
     v-if="variant === 'links'"
+    :is="hrefFor ? 'nav' : 'div'"
+    :role="hrefFor ? undefined : 'group'"
     class="rm-language-switcher"
     :aria-label="label ?? t('languageSwitcher.label')"
   >
@@ -55,10 +58,16 @@ function onChange(event: Event): void {
         @click="choose(option.code)"
       >{{ option.label }}</button>
     </template>
-  </nav>
+  </component>
   <label v-else class="rm-language-switcher">
     <span>{{ label ?? t('languageSwitcher.label') }}</span>
     <select :value="locale" :disabled="!options.length" @change="onChange">
+      <option
+        v-if="!locales.includes(locale)"
+        :value="locale"
+        :lang="locale"
+        disabled selected
+      >{{ languageName(locale) }}</option>
       <option
         v-for="option in options"
         :key="option.code"

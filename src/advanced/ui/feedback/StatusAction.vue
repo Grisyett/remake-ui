@@ -3,7 +3,7 @@ import IconArrowUpRight from '../../../../packages/icons/icons/IconArrowUpRight.
 import BaseStatus from '../status/BaseStatus.vue';
 import type { StatusTone } from '../status/status-types';
 import { vTooltip } from '../tooltip/v-tooltip';
-import { dismissSpotlight, vSpotlight } from './v-spotlight';
+import { deactivateSpotlight, vSpotlight } from './v-spotlight';
 
 defineProps<{
   label: string;
@@ -25,7 +25,7 @@ defineProps<{
     :disabled="disabled"
     :aria-label="`${label}. ${actionLabel}`"
     :aria-description="detail"
-    @click="spotlight && dismissSpotlight()"
+    @click="spotlight && deactivateSpotlight($event.currentTarget as HTMLElement)"
   >
     <BaseStatus :label="label" :tone="tone" />
     <span class="rm-status-action__hint">

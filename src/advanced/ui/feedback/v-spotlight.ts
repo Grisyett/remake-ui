@@ -15,6 +15,7 @@ function draw(): void {
   if (!document.querySelector('dialog[open]')) {
     for (const element of Array.from(active).reverse()) {
       if (!element.isConnected) continue;
+      if (element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) continue;
       const rect = element.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.right <= 0
         || rect.top >= window.innerHeight || rect.left >= window.innerWidth) continue;
@@ -34,7 +35,7 @@ function draw(): void {
 }
 
 function schedule(): void {
-  if (frame !== undefined) return;
+  if (!overlay || frame !== undefined) return;
   frame = window.requestAnimationFrame(() => {
     frame = undefined;
     draw();
@@ -42,7 +43,7 @@ function schedule(): void {
 }
 
 function onKey(event: KeyboardEvent): void {
-  if (event.key === 'Escape') dismissSpotlight();
+  if (event.key === 'Escape' && !event.defaultPrevented) dismissSpotlight();
 }
 
 function onPointer(event: PointerEvent): void {
@@ -59,10 +60,17 @@ function start(): void {
   window.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', stop);
   document.addEventListener('pointerdown', onPointer, true);
+  document.addEventListener('transitionend', schedule, true);
+  document.addEventListener('animationend', schedule, true);
   if (typeof ResizeObserver !== 'undefined') resize = new ResizeObserver(schedule);
   if (typeof MutationObserver !== 'undefined') {
-    mutations = new MutationObserver(schedule);
-    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden', 'class'] });
+    mutations = new MutationObserver(records => {
+      // Updating our own position and visibility must not schedule another frame.
+      if (records.some(record => record.target !== overlay)) schedule();
+    });
+    mutations.observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden', 'class', 'style'],
+    });
   }
 }
 
@@ -72,6 +80,8 @@ function stop(): void {
   window.removeEventListener('keydown', onKey);
   window.removeEventListener('pagehide', stop);
   document.removeEventListener('pointerdown', onPointer, true);
+  document.removeEventListener('transitionend', schedule, true);
+  document.removeEventListener('animationend', schedule, true);
   if (frame !== undefined) window.cancelAnimationFrame(frame);
   frame = undefined;
   resize?.disconnect();
@@ -84,7 +94,7 @@ function stop(): void {
   active.clear();
 }
 
-function deactivate(element: HTMLElement): void {
+export function deactivateSpotlight(element: HTMLElement): void {
   if (!active.delete(element)) return;
   resize?.unobserve(element);
   if (!active.size) stop();
@@ -100,7 +110,7 @@ function activate(element: HTMLElement): void {
 
 /** Dismiss until the binding changes from false to true again. */
 export function dismissSpotlight(): void {
-  if (target) deactivate(target);
+  if (target) deactivateSpotlight(target);
 }
 
 export const vSpotlight: ObjectDirective<HTMLElement, boolean> = {
@@ -110,7 +120,7 @@ export const vSpotlight: ObjectDirective<HTMLElement, boolean> = {
   updated(element, binding) {
     if (binding.value === binding.oldValue) return;
     if (binding.value) activate(element);
-    else deactivate(element);
+    else deactivateSpotlight(element);
   },
-  beforeUnmount: deactivate,
+  beforeUnmount: deactivateSpotlight,
 };

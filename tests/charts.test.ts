@@ -1,8 +1,37 @@
 import { describe, expect, test } from 'bun:test';
+import { effectScope, nextTick, ref } from 'vue';
 import { chartGeometry, chartScale, height, nearestSlot, slotPosition, width } from '../src/charts/geometry';
+import { useChartInspection } from '../src/charts/inspection';
 import { createComponentRenderer } from './render-component';
 
 describe('chart geometry', () => {
+  test('Escape dismisses the tooltip without resetting the slider or blocking a second Escape', async () => {
+    const count = ref(4);
+    const scope = effectScope();
+    const cursor = scope.run(() => useChartInspection(() => count.value))!;
+    function press(key: string) {
+      const event = Object.assign(new Event('keydown', { cancelable: true }), { key });
+      cursor.onKey(event as KeyboardEvent);
+      return event.defaultPrevented;
+    }
+    try {
+      press('End');
+      expect(cursor.selected.value).toBe(3);
+      expect(press('Escape')).toBe(true);
+      expect(cursor.selected.value).toBeNull();
+      expect(cursor.index.value).toBe(3);
+      expect(press('Escape')).toBe(false);
+      press('ArrowLeft');
+      expect(cursor.selected.value).toBe(2);
+      count.value = 1;
+      await nextTick();
+      expect(cursor.selected.value).toBeNull();
+      expect(cursor.index.value).toBe(0);
+    } finally {
+      scope.stop();
+    }
+  });
+
   test('current and reference periods share a scale, ignoring values beyond the last label', () => {
     const plot = chartGeometry([{ label: 'Visits', values: [4, 12, 400], previous: [20, 24] }], 2, false);
     expect(plot.ticks).toEqual([24, 12, 0]);
@@ -96,6 +125,18 @@ describe('chart components', () => {
     expect(html).toContain('Peak <b>6</b>');
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).not.toMatch(/NaN|Infinity/);
+  });
+
+  test('small measurements do not turn into zeros and a missing current value keeps the previous sample', async () => {
+    const html = await render('/src/charts/DailyChart.vue', {
+      label: 'Duration', labels: ['Mon'], series: [{ label: 'Seconds', values: [0.00001] }],
+    });
+    expect(html).toContain('aria-valuetext="Mon, Seconds 1E-5"');
+    const cards = await render('/src/charts/MetricStrip.vue', {
+      items: [{ label: 'Missing', value: NaN, previous: 0.00001 }, { label: 'Time', value: 0.00002, values: [0] }],
+    });
+    expect(cards).toContain('Previous · 1E-5');
+    expect(cards).toContain('aria-label="Time, 2E-5"');
   });
 
   test('tooltip escapes text and preserves zero in the comparison column', async () => {
