@@ -26,7 +26,10 @@ const ticks = computed(() => {
     const label = props.tickLabel?.(i) ?? props.labels[i];
     if (!props.tickIndices || slots.length < 2) return { i, label, style };
     const gap = Math.min(i - (slots[n - 1] ?? -Infinity), (slots[n + 1] ?? Infinity) - i);
-    return { i, label, style: { ...style, maxWidth: `${gap * 94 / count.value}%` } };
+    // Across a fractional gap d, the two inward offsets consume (1 + d)
+    // label widths. Reserve 6% of the gap for separation.
+    const distance = gap / (props.bars ? count.value : last);
+    return { i, label, style: { ...style, maxWidth: `${94 * distance / (1 + distance)}%` } };
   });
 });
 

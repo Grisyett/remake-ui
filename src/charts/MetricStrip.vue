@@ -135,7 +135,7 @@ watch([preview, () => props.compact], ([active, compact], _, onCleanup) => {
         :aria-label="card.accessibleName"
         @pointerenter="enter(i, $event)"
         @pointerleave="leave"
-        @focus="preview = i"
+        @focus="cancelHover(); preview = i"
         @blur="close"
         @click="card.chart && toggle(i)"
         @keydown.esc="close"
@@ -149,6 +149,7 @@ watch([preview, () => props.compact], ([active, compact], _, onCleanup) => {
           <span v-if="card.change" class="rm-metrics__change" :title="compareLabel" :data-direction="card.direction">{{ card.change }}</span>
         </span>
         <span v-if="!compact && card.previous !== null" class="rm-metrics__reference">{{ compareLabel }} · {{ card.previous }}</span>
+        <span v-else-if="compact && !card.chart && card.previous !== null" class="rm-metrics__sr">{{ compareLabel }} {{ card.previous }}</span>
         <span v-if="card.chart" v-show="!compact || preview === i" class="rm-metrics__preview">
           <svg v-show="compact || preview !== i" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
             <path class="rm-chart__line" :d="card.chart.path" />

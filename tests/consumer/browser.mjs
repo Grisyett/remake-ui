@@ -17,6 +17,8 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true }));
   await page.goto(process.env.CONSUMER_URL ?? 'http://127.0.0.1:4399');
+  assert.deepEqual(await page.evaluate(async () => (await import('/retained.ts')).checkCallbacks()), []);
+  assert.deepEqual(await page.evaluate(async () => (await import('/review.ts')).checkReview()), []);
   const dynamic = page.getByTestId('dynamic-attrs');
   const toggleAttrs = dynamic.getByRole('button');
   for (const state of [false, true, false, true]) {

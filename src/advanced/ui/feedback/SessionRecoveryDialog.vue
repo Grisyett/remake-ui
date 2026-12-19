@@ -33,6 +33,16 @@ function rememberAction(event: FocusEvent): void {
   lastAction = event.currentTarget as HTMLButtonElement;
 }
 
+// Reordering keyed buttons can detach the focused action during the patch.
+watch(expired, () => {
+  const action = lastAction;
+  if (!action || action.ownerDocument.activeElement !== action) return;
+  void nextTick(() => {
+    const doc = action.ownerDocument;
+    if (open.value && !props.busy && doc.activeElement === doc.body) action.focus();
+  });
+});
+
 // Browsers move focus to the page body when the active button becomes disabled.
 watch([open, () => props.busy], ([visible, busy]) => {
   if (!visible) lastAction = undefined;

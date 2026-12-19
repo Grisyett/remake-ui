@@ -6,7 +6,7 @@ import type { JsonObject } from '../../types';
 import { editableJsonText } from '../json/json-tokens';
 import BaseSchemaForm from '../schema-form/BaseSchemaForm.vue';
 import type { SchemaRowOptions } from '../schema-form/lib/schema-rows-props';
-import { matchesSettings, settingsActions, useSettingsDraft, type SettingsSource } from './settings-draft';
+import { matchesSettings, settingsActions, useSettingsDraft, type SettingsPreset, type SettingsSource } from './settings-draft';
 
 const props = withDefaults(defineProps<SettingsSource & SchemaRowOptions & { saving?: boolean }>(), { switches: true });
 const emit = defineEmits<{
@@ -42,6 +42,10 @@ function apply(valuesToApply: JsonObject): void {
   change({ ...values.value, ...patch });
 }
 
+function applyPreset(preset: SettingsPreset): void {
+  if (actions.value.presets.includes(preset)) apply(preset.values);
+}
+
 function reset(): void {
   if (locked.value) return;
   discard();
@@ -68,7 +72,7 @@ function save(): void {
             :preset="preset"
             :active="matchesSettings(values, preset.values)"
             :disabled="locked || invalid"
-            :apply="() => apply(preset.values)"
+            :apply="() => applyPreset(preset)"
           >
             <button
               type="button"

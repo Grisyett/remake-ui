@@ -142,7 +142,8 @@ watch(model, value => {
 function replaceSelection(text: string): void {
   const area = input.value;
   if (!area || locked.value) return;
-  const state = snapshot();
+  // A preceding synchronous insertion is already in the textarea before Vue flushes.
+  const state = snapshot(area.value);
   const retained = area.value.length - (state.end - state.start);
   const replacement = pasteText(text, area.maxLength, retained);
   if (text && !replacement) return;
