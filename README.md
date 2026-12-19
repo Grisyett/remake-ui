@@ -4,10 +4,10 @@ Remake UI is a Vue 3 component library extracted from TikTools. It provides acce
 
 ## Install
 
-Install the stable package from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0).
+Install the stable package from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.2.0).
 
 ```sh
-npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0/remakelive-ui-0.1.0.tgz
+npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.2.0/remakelive-ui-0.2.0.tgz
 ```
 
 Check the tarball’s SHA-256 against the digest on the release page or the attached `.sha256` file. Vue `^3.5.0` is a peer dependency.
@@ -163,6 +163,49 @@ const draftErrors = ref<Readonly<Record<string, string>>>({})
   can still apply after the form is enabled again if the target field and its
   value stayed the same. A response received while disabled is ignored.
   Making a field read-only clears its draft and cancels any pending selection.
+
+### Template variables
+
+Set `template: true` in a string field's UI hint. Supply
+`suggestionsFor(fieldKey)` to `SchemaForm` with all paths available in the current
+record. The existing insert button stays available. The same editor can be
+used directly with a native input or, with `multiline`, a textarea.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { TemplateEditor, type TemplateSuggestion } from '@remakelive/ui/advanced'
+
+const message = ref('Hello {{ project.name }}')
+const paths: TemplateSuggestion[] = [
+  { value: 'project.name', label: 'Project', example: 'North' },
+  { value: 'project.total', label: 'Total', type: 'number', sample: 0, sampleAllowed: true },
+]
+</script>
+
+<template>
+  <TemplateEditor v-model="message" aria-label="Message" :suggestions="paths" multiline />
+</template>
+```
+
+Type `{{` followed by a path or use Ctrl+Space within an expression. The first
+50 matching paths appear. Use the arrow keys and Enter to choose, or Escape to
+dismiss. Tab leaves the field unless you set `accept-on-tab`. Hover, tap or
+move the caret into a token to inspect it. Insertion preserves literal paths
+and surrounding fallback branches such as `|| 'Guest'`.
+
+The editable input uses the combobox role. Its expanded state tracks the
+suggestion list. The textarea retains its native multiline textbox role.
+Both keep focus in the field and identify the active list option. Read-only
+fields allow token inspection and suppress completion.
+
+Pass only authorized metadata. Supply the latest permitted `sample` with
+`sampleAllowed: true` to preview it. Otherwise the editor shows the configured
+`example`, then `type`, then a localized missing-sample message. Setting
+`sensitive: true` masks previews. Omit secrets from every property, including
+labels. The editor performs no network lookups. Hosts fetching samples must
+discard replies for old records or permissions and key the editor by record
+to isolate selection and undo history.
 
 ### JSON components
 

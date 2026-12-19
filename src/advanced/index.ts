@@ -1,3 +1,4 @@
+export { default as TemplateEditor } from './ui/schema-form/TemplateEditor.vue';
 export { default as BackButton } from './ui/button/BaseBackButton.vue';
 export { default as IconButton } from './ui/button/BaseIconButton.vue';
 export { default as DateText } from './ui/date-text/BaseDateText.vue';

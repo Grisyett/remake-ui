@@ -262,6 +262,8 @@ export const englishMessages = {
     "invalidObject": "Enter a valid JSON object.",
     "browseMedia": "Browse…",
     "changeMedia": "Change…",
+    "unknownVariable": "Unknown variable",
+    "noSample": "No sample available",
     "insertVariable": "Insert variable",
     "captureVariable": "Condition capture",
     "captureVariableHint": "Resolves only when the condition matched",
