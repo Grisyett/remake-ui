@@ -167,6 +167,23 @@ describe('JSON tree', () => {
     expect(rows().map(row => row.open)).toEqual([false, true]);
   });
 
+  test('identifies children by the original parent and key even if the label is clipped', () => {
+    const key = 'a"long key';
+    const value = { [key]: [[1]] };
+    const seen: string[] = [];
+    const containerId = (path: string, source: object, parent: object, name: string) => {
+      expect(Reflect.get(parent, name)).toBe(source);
+      seen.push(name);
+      return path;
+    };
+    const expanded = expandableIds(value, { containerId });
+    expect(seen).toEqual([key, '0']);
+    seen.length = 0;
+    const tree = buildTree(value, { expanded, containerId, maxChars: 6 });
+    expect(tree.truncated).toBe(true);
+    expect(seen).toEqual([key]);
+  });
+
   const renderComponent = createComponentRenderer();
   const view = '/src/advanced/ui/json/BaseJsonView.vue';
   test('labels tree controls and offers wrapping in tree mode', async () => {

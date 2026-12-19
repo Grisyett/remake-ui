@@ -29,7 +29,7 @@ export interface TreeOptions {
   maxChars?: number;
   sortKeys?: boolean;
   /** Optionally distinguish mutable branches that have occupied the same index path. */
-  containerId?: (path: string, source: object) => string;
+  containerId?: (path: string, source: object, parent: object, key: string) => string;
 }
 
 export interface TreeRow {
@@ -101,11 +101,12 @@ function walkTree(
     visit(row);
   }
 
-  function node(resolved: Resolved, path: string, label: string | null, labelKind: TreeRow['labelKind']): void {
+  function node(resolved: Resolved, path: string, key: string | null, labelKind: TreeRow['labelKind']): void {
     const depth = stack.length;
+    let label = key;
     if (label !== null) {
       charsLeft -= 2; // Both the leaf and disclosure templates print ": ".
-      label = clip(label, 1); // Leave room for the value or an ellipsis.
+      label = clip(labelKind === 'key' ? JSON.stringify(label) : label, 1);
     }
     const base = { id: path, depth, label, labelKind, kind: 'node' } as const;
     if (resolved.type !== 'container' || ancestors.has(resolved.source)) {
@@ -117,7 +118,7 @@ function walkTree(
     }
 
     const { array, source } = resolved;
-    const id = depth ? options.containerId?.(path, source) ?? path : ROOT_ID;
+    const id = key === null ? ROOT_ID : options.containerId?.(path, source, stack[depth - 1].container.source, key) ?? path;
     const shouldOpen = depth < maxDepth && (!expanded || expanded.has(id));
     const children = childrenOf(resolved, options.sortKeys);
     // A labeled row requires one character each for the label and value, plus ": ".
@@ -166,8 +167,7 @@ function walkTree(
       if (child) {
         if (charsLeft < 4) return true;
         frame.index++;
-        const label = child.key === null ? String(index) : JSON.stringify(child.key);
-        node(child.value, `${row.id}/${index}`, label, child.key === null ? 'index' : 'key');
+        node(child.value, `${row.id}/${index}`, child.key ?? String(index), child.key === null ? 'index' : 'key');
         continue;
       }
       row.count = index;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, provide, ref } from 'vue';
+import { defineAsyncComponent, provide, ref, shallowReactive } from 'vue';
 import { Button, ColorField, FormRow } from '@remakelive/ui';
 import { CodeEditor, LogViewer, SchemaRenderer, type LogEntry, type SchemaNode } from '@remakelive/ui/advanced';
 import { Dialog, Disclosure, FileDrop, ImportDialog, JsonDiff, JsonEditor, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
@@ -53,6 +53,7 @@ const extraAttrs = ref(false);
 const rawText = ref('{}');
 const tags = ref<string[]>([]);
 const branches = ref([[1], [2]]);
+const shallowBranches = shallowReactive([[1], [2]]);
 const recordId = ref(1);
 const record = ref<JsonObject>({ details: {} });
 const locked = ref(false);
@@ -156,9 +157,9 @@ function onAction(name: string, values: JsonObject) {
       <button type="button" @click="recordId++">Next record</button>
       <button type="button" @click="locked = !locked">Change permissions</button>
     </section>
-    <div data-testid="branches">
-      <JsonView mode="tree" :value="branches" :copyable="false" />
-      <button type="button" @click="branches.unshift([0])">Prepend branch</button>
+    <div v-for="(items, key) in { branches, shallowBranches }" :key="key" :data-testid="key">
+      <JsonView mode="tree" :value="items" :copyable="false" />
+      <button type="button" @click="items.unshift([0])">Prepend branch</button>
     </div>
     <output data-testid="import-count">{{ importCount }}</output>
     <SchemaRenderer v-model="nested" :schema="layout" @action="onAction" />
