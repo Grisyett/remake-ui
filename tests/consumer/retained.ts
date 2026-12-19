@@ -14,7 +14,7 @@ const fields = ['a', 'b'].map(value => ({ value, label: value, customValue: true
 const stable = (rule: Rule) => rule.id;
 const positional = (rule: Rule, index: number) => index + '-' + rule.field;
 
-function conditions(getRowKey?: (rule: Rule, index: number) => string, sameField = false, recreate = false) {
+function conditions(getRowKey?: (rule: Rule, index: number) => string, sameField = false, recreate = false, definitions = fields) {
   const rules = ref<Rule[]>([
     { id: 'A', field: 'a', operator: 'eq', value: 'one' },
     { id: 'B', field: sameField ? 'a' : 'b', operator: 'eq', value: 'two' },
@@ -22,7 +22,7 @@ function conditions(getRowKey?: (rule: Rule, index: number) => string, sameField
   const callbacks: Callbacks[] = [];
   const writes: Rule[][] = [];
   const { unmount } = mount(() => h(ConditionBuilder as Component, {
-    fields, getRowKey, showMatchMode: false, modelValue: rules.value,
+    fields: definitions, getRowKey, showMatchMode: false, modelValue: rules.value,
     'onUpdate:modelValue': (next: Rule[]) => {
       writes.push(next);
       rules.value = recreate ? next.map(rule => ({ ...rule })) : next;
@@ -67,6 +67,28 @@ export async function checkCallbacks() {
   function check(condition: boolean, name: string) {
     if (!condition) failures.push(name);
   }
+  for (const key of [undefined, stable]) {
+    const operator = ref<{ value: string; label: string; input?: 'single' | 'list' }>({ value: 'eq', label: '=' });
+    const definitions = [{ ...fields[0], operators: [operator.value] }, fields[1]];
+    const { rules, callbacks, writes, unmount } = conditions(key, false, false, definitions);
+    const original = callbacks[0];
+    operator.value.input = 'single';
+    await nextTick();
+    original.update('valid');
+    await nextTick();
+    check(rules.value[0].value === 'valid', 'implicit and explicit single are equivalent');
+    const retained = { ...callbacks[0] };
+    operator.value.input = 'list';
+    rules.value[0].value = ['valid'];
+    await nextTick();
+    writes.length = 0;
+    retained.update('late');
+    retained.duplicate();
+    retained.remove();
+    check(!writes.length && Array.isArray(rules.value[0].value), 'changed operand kind with ' + (key?.name ?? 'default key'));
+    unmount();
+  }
+
   for (const [name, key, same, recreate] of [
     ['default', undefined, false, false],
     ['stable', stable, false, true],

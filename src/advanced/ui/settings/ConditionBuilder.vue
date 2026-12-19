@@ -67,6 +67,7 @@ const descriptors = computed(() => {
     const key = props.getRowKey?.(rule, index) ?? identity;
     return {
       rule, field, operator, serial, key, identity, fieldId: rule.field, operatorId: rule.operator,
+      inputKind: operator ? operator.input ?? 'single' : undefined,
       error: issue ? t(`conditionBuilder.${issue}`) : '', id: `${id}-${index}`,
     };
   });
@@ -82,7 +83,8 @@ const rows = computed<Row[]>((previous = []) => {
   return descriptors.value.map(row => {
     const keyed = byKey.get(row.key);
     const prior = byIdentity.get(row.identity) ?? (keyed && !live.has(keyed.identity) ? keyed : undefined);
-    const token = prior && !removing.has(prior.token) && prior.fieldId === row.fieldId && prior.operatorId === row.operatorId
+    const token = prior && !removing.has(prior.token)
+      && prior.fieldId === row.fieldId && prior.operatorId === row.operatorId && prior.inputKind === row.inputKind
       ? prior.token : Symbol();
     return { ...row, token };
   });
