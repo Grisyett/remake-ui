@@ -1,3 +1,4 @@
+import { jsonLimit } from './json-limits';
 import {
   jsonChildren,
   lineText,
@@ -47,7 +48,7 @@ export interface JsonDiff {
   stats: DiffStats;
   /** True when either side was cut by the tokenizer limits, so the diff covers only the shown part. */
   truncated: boolean;
-  /** True when both sides print exactly the same lines. */
+  /** True when both documents were compared in full and print exactly the same lines. */
   identical: boolean;
 }
 
@@ -81,28 +82,31 @@ function intern(a: readonly string[], b: readonly string[]): [Int32Array, Int32A
   return [map(a), map(b)];
 }
 
-/** Myers forward search; returns `null` when more than `maxEdits` edits are needed. */
-function myers(a: Int32Array, b: Int32Array, from: number, toA: number, toB: number, maxEdits: number): EditOp[] | null {
-  const n = toA - from;
-  const m = toB - from;
-  if (n === 0) return new Array<EditOp>(m).fill('insert');
-  if (m === 0) return new Array<EditOp>(n).fill('delete');
-  const limit = Math.min(n + m, maxEdits);
-  const offset = limit + 1;
-  const v = new Int32Array(2 * limit + 3);
-  const trace: Int32Array[] = [];
+/** At distance d only diagonals -d, -d+2, ... d are reachable. Store each frontier in d+1 cells. */
+function insertion(previous: Int32Array, index: number): boolean {
+  return index === 0 || (index < previous.length && previous[index - 1] < previous[index]);
+}
+
+/** Myers search on sequences with no common prefix. Returns null if the edit budget is exceeded. */
+function myers(before: readonly string[], after: readonly string[], maxEdits: number): EditOp[] | null {
+  const n = before.length;
+  const m = after.length;
+  const limit = Math.min(n + m, jsonLimit(maxEdits, DEFAULT_MAX_EDITS));
+  if (!n || !m || Math.abs(n - m) > limit) return null;
+  const [a, b] = intern(before, after);
+  const trace: Int32Array[] = [new Int32Array(1)];
   let found = -1;
-  for (let d = 0; d <= limit && found < 0; d += 1) {
-    for (let k = -d; k <= d; k += 2) {
-      const downCell = v[offset + k - 1] ?? 0;
-      const rightCell = v[offset + k + 1] ?? 0;
-      let x = k === -d || (k !== d && downCell < rightCell) ? rightCell : downCell + 1;
-      let y = x - k;
-      while (x < n && y < m && a[from + x] === b[from + y]) { x += 1; y += 1; }
-      v[offset + k] = x;
+  for (let d = 1; d <= limit && found < 0; d += 1) {
+    const previous = trace[d - 1];
+    const frontier = new Int32Array(d + 1);
+    for (let index = 0; index <= d; index += 1) {
+      let x = insertion(previous, index) ? previous[index] : previous[index - 1] + 1;
+      let y = x - (2 * index - d);
+      while (x < n && y < m && a[x] === b[y]) { x += 1; y += 1; }
+      frontier[index] = x;
       if (x >= n && y >= m) { found = d; break; }
     }
-    trace.push(v.slice(offset - d, offset + d + 1));
+    trace.push(frontier);
   }
   if (found < 0) return null;
   const ops: EditOp[] = [];
@@ -110,40 +114,34 @@ function myers(a: Int32Array, b: Int32Array, from: number, toA: number, toB: num
   let y = m;
   for (let d = found; d > 0; d -= 1) {
     const previous = trace[d - 1];
-    if (previous === undefined) break;
-    const base = d - 1;
     const k = x - y;
-    const down = k === -d || (k !== d && (previous[k - 1 + base] ?? 0) < (previous[k + 1 + base] ?? 0));
-    const prevK = down ? k + 1 : k - 1;
-    const prevX = previous[prevK + base] ?? 0;
-    const prevY = prevX - prevK;
-    const midX = down ? prevX : prevX + 1;
-    const midY = midX - k;
-    while (x > midX && y > midY) { ops.push('equal'); x -= 1; y -= 1; }
+    const index = (k + d) / 2;
+    const down = insertion(previous, index);
+    const prevX = previous[down ? index : index - 1];
+    const prevY = prevX - (down ? k + 1 : k - 1);
+    while (x > prevX && y > prevY) { ops.push('equal'); x -= 1; y -= 1; }
     ops.push(down ? 'insert' : 'delete');
     x = prevX;
     y = prevY;
   }
-  while (x > 0 && y > 0) { ops.push('equal'); x -= 1; y -= 1; }
   return ops.reverse();
 }
 
 /** Shortest edit script between two sequences of strings (common prefix/suffix are trimmed first). */
 export function diffSequences(before: readonly string[], after: readonly string[], maxEdits = DEFAULT_MAX_EDITS): EditOp[] {
-  const [a, b] = intern(before, after);
   let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
-  let endA = a.length;
-  let endB = b.length;
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) { endA -= 1; endB -= 1; }
-  const middleA = a.subarray(start, endA);
-  const middleB = b.subarray(start, endB);
-  const middle = myers(middleA, middleB, 0, middleA.length, middleB.length, maxEdits)
+  while (start < before.length && start < after.length && before[start] === after[start]) start += 1;
+  let endA = before.length;
+  let endB = after.length;
+  while (endA > start && endB > start && before[endA - 1] === after[endB - 1]) { endA -= 1; endB -= 1; }
+  const middleA = before.slice(start, endA);
+  const middleB = after.slice(start, endB);
+  const middle = myers(middleA, middleB, maxEdits)
     ?? [...new Array<EditOp>(middleA.length).fill('delete'), ...new Array<EditOp>(middleB.length).fill('insert')];
   return [
     ...new Array<EditOp>(start).fill('equal'),
     ...middle,
-    ...new Array<EditOp>(a.length - endA).fill('equal'),
+    ...new Array<EditOp>(before.length - endA).fill('equal'),
   ];
 }
 
@@ -182,11 +180,11 @@ export function wordRanges(oldText: string, newText: string): { oldRanges: CharR
       oldPos += word.length; newPos += (newWords[newIndex] ?? '').length; oldIndex += 1; newIndex += 1;
     } else if (op === 'delete') {
       const word = oldWords[oldIndex] ?? '';
-      if (word.trim() !== '') oldRanges.push([oldPos, oldPos + word.length]);
+      oldRanges.push([oldPos, oldPos + word.length]);
       oldPos += word.length; oldIndex += 1;
     } else {
       const word = newWords[newIndex] ?? '';
-      if (word.trim() !== '') newRanges.push([newPos, newPos + word.length]);
+      newRanges.push([newPos, newPos + word.length]);
       newPos += word.length; newIndex += 1;
     }
   }
@@ -239,6 +237,7 @@ export function diffLines(before: readonly JsonLine[], after: readonly JsonLine[
   let j = 0;
   let cursor = 0;
   const row = (kind: DiffRowKind, oi: number | null, nj: number | null, ranges?: ReturnType<typeof wordRanges>): void => {
+    stats[kind] += 1;
     rows.push({
       kind,
       oldNumber: oi === null ? null : oi + 1,
@@ -252,22 +251,29 @@ export function diffLines(before: readonly JsonLine[], after: readonly JsonLine[
     });
   };
   while (cursor < ops.length) {
-    if (ops[cursor] === 'equal') { row('unchanged', i, j); stats.unchanged += 1; i += 1; j += 1; cursor += 1; continue; }
-    const removed: number[] = [];
-    const added: number[] = [];
+    if (ops[cursor] === 'equal') {
+      row('unchanged', i, j);
+      i += 1; j += 1; cursor += 1;
+      continue;
+    }
+    let oldIndex = i;
+    let newIndex = j;
     while (cursor < ops.length && ops[cursor] !== 'equal') {
-      if (ops[cursor] === 'delete') { removed.push(i); i += 1; } else { added.push(j); j += 1; }
+      if (ops[cursor] === 'delete') i += 1;
+      else j += 1;
       cursor += 1;
     }
-    const pairs = Math.min(removed.length, added.length);
-    for (let index = 0; index < pairs; index += 1) {
-      const oldIndex = elem(removed, index);
-      const newIndex = elem(added, index);
-      row('changed', oldIndex, newIndex, wordRanges(elem(oldText, oldIndex), elem(newText, newIndex)));
-      stats.changed += 1;
+    while (oldIndex < i && newIndex < j) {
+      const left = elem(oldText, oldIndex);
+      const right = elem(newText, newIndex);
+      // A replacement block can still contain matching lines when maxEdits was exceeded.
+      if (left === right) row('unchanged', oldIndex, newIndex);
+      else row('changed', oldIndex, newIndex, wordRanges(left, right));
+      oldIndex += 1;
+      newIndex += 1;
     }
-    for (let index = pairs; index < removed.length; index += 1) { row('removed', elem(removed, index), null); stats.removed += 1; }
-    for (let index = pairs; index < added.length; index += 1) { row('added', null, elem(added, index)); stats.added += 1; }
+    for (; oldIndex < i; oldIndex += 1) row('removed', oldIndex, null);
+    for (; newIndex < j; newIndex += 1) row('added', null, newIndex);
   }
   return { rows, stats };
 }
@@ -278,11 +284,12 @@ export function diffJson(before: unknown, after: unknown, options: DiffJsonOptio
   const left = tokenizeJson(before, tokenizeOptions);
   const right = tokenizeJson(after, tokenizeOptions);
   const { rows, stats } = diffLines(left.lines, right.lines, maxEdits);
+  const truncated = left.truncated || right.truncated;
   return {
     rows,
     stats,
-    truncated: left.truncated || right.truncated,
-    identical: stats.added === 0 && stats.removed === 0 && stats.changed === 0,
+    truncated,
+    identical: !truncated && stats.added === 0 && stats.removed === 0 && stats.changed === 0,
   };
 }
 
@@ -299,8 +306,8 @@ export interface FoldOptions {
 
 /** Collapses long runs of unchanged rows into fold markers, keeping `context` lines around every change. */
 export function foldRows(rows: readonly DiffRow[], options: FoldOptions = {}): DiffItem[] {
-  const context = options.context ?? 3;
-  const minHidden = options.minHidden ?? 3;
+  const context = jsonLimit(options.context, 3);
+  const minHidden = Math.max(1, jsonLimit(options.minHidden, 3));
   const items: DiffItem[] = [];
   let index = 0;
   while (index < rows.length) {
@@ -325,24 +332,66 @@ export function foldRows(rows: readonly DiffRow[], options: FoldOptions = {}): D
 
 /** Structural equality of two JSON values; object key order does not matter. */
 export function jsonEqual(a: unknown, b: unknown): boolean {
-  return equalResolved(resolveJsonValue(a), resolveJsonValue(b), 0);
+  return equalResolved(resolveJsonValue(a), resolveJsonValue(b));
 }
 
-function equalResolved(left: Resolved, right: Resolved, depth: number): boolean {
-  if (left.type === 'skip' || right.type === 'skip') return left.type === right.type;
-  if (left.type === 'leaf') return right.type === 'leaf' && left.kind === right.kind && left.text === right.text;
-  if (right.type !== 'container' || left.array !== right.array) return false;
-  if (left.source === right.source) return true;
-  if (depth > 500) return false;
-  const mine = jsonChildren(left);
-  const theirs = jsonChildren(right);
-  if (mine.length !== theirs.length) return false;
-  if (left.array) return mine.every((child, index) => equalResolved(child.value, elem(theirs, index).value, depth + 1));
-  const lookup = new Map(theirs.map((child) => [child.key, child.value] as const));
-  return mine.every((child) => {
-    const other = lookup.get(child.key);
-    return other !== undefined && equalResolved(child.value, other, depth + 1);
-  });
+function equalResolved(a: Resolved, b: Resolved): boolean {
+  // Track pairs rather than individual objects: one shared object can match several distinct copies.
+  const equalPairs = new WeakMap<object, WeakSet<object>>();
+  const leftPath = new Map<object, object>();
+  const rightPath = new Set<object>();
+  let cycles = 0;
+  const pending: ([Resolved, Resolved] | { leave: [object, object]; cycles: number })[] = [[a, b]];
+  while (pending.length) {
+    const pair = pending.pop();
+    if (!pair) break;
+    if ('leave' in pair) {
+      const [left, right] = pair.leave;
+      leftPath.delete(left);
+      rightPath.delete(right);
+      // A match involving a back edge depends on the current ancestors. Only
+      // memoize completed subtrees that encountered no cycles of their own.
+      if (pair.cycles === cycles) {
+        const matches = equalPairs.get(left);
+        if (matches) matches.add(right);
+        else equalPairs.set(left, new WeakSet([right]));
+      }
+      continue;
+    }
+    const [left, right] = pair;
+    if (left.type === 'skip') {
+      if (right.type !== 'skip') return false;
+      continue;
+    }
+    if (left.type === 'leaf') {
+      if (right.type !== 'leaf' || left.kind !== right.kind || left.text !== right.text) return false;
+      continue;
+    }
+    if (right.type !== 'container' || left.array !== right.array) return false;
+    // A cycle must return to the corresponding ancestor on both sides.
+    // A repeated object elsewhere in the document is still an ordinary value.
+    if (leftPath.has(left.source) || rightPath.has(right.source)) {
+      if (leftPath.get(left.source) !== right.source) return false;
+      cycles += 1;
+      continue;
+    }
+    if (left.source === right.source && !leftPath.size) continue;
+    if (equalPairs.get(left.source)?.has(right.source)) continue;
+
+    const mine = jsonChildren(left);
+    const theirs = jsonChildren(right);
+    if (mine.length !== theirs.length) return false;
+    leftPath.set(left.source, right.source);
+    rightPath.add(right.source);
+    pending.push({ leave: [left.source, right.source], cycles });
+    const lookup = left.array ? null : new Map(theirs.map(child => [child.key, child.value]));
+    for (const [index, child] of mine.entries()) {
+      const other = lookup ? lookup.get(child.key) : theirs[index]?.value;
+      if (other === undefined) return false;
+      pending.push([child.value, other]);
+    }
+  }
+  return true;
 }
 
 export interface KeyChanges {
@@ -360,7 +409,7 @@ export function changedTopLevelKeys(before: unknown, after: unknown): KeyChanges
   const right = resolveJsonValue(after);
   const out: KeyChanges = { added: [], removed: [], changed: [], unchanged: [], rootChanged: false };
   if (left.type !== 'container' || right.type !== 'container' || left.array || right.array) {
-    out.rootChanged = !jsonEqual(before, after);
+    out.rootChanged = !equalResolved(left, right);
     return out;
   }
   const mine = new Map(jsonChildren(left).map((child) => [child.key ?? '', child.value] as const));
@@ -368,7 +417,7 @@ export function changedTopLevelKeys(before: unknown, after: unknown): KeyChanges
   for (const [key, value] of mine) {
     const other = theirs.get(key);
     if (other === undefined) out.removed.push(key);
-    else if (equalResolved(value, other, 0)) out.unchanged.push(key);
+    else if (equalResolved(value, other)) out.unchanged.push(key);
     else out.changed.push(key);
   }
   for (const key of theirs.keys()) if (!mine.has(key)) out.added.push(key);

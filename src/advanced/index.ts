@@ -48,6 +48,7 @@ export * from './ui/json/json-diff';
 export * from './ui/json/json-tokens';
 export * from './ui/json/json-tree';
 export * from './ui/json/use-json-copy';
+export type { JsonEditorValidation } from './ui/json/use-json-editor';
 export * from './ui/menu/menu-types';
 export * from './ui/panel/base-panel-classes';
 export * from './ui/schema-form/lib/schema-control-props';

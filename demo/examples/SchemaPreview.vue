@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useId } from 'vue';
 import { Button } from '../../src';
-import BaseJsonView from '@catalog-ui/json/BaseJsonView.vue';
-import { describeField, type SchemaFieldDescriptor } from '@catalog-ui/schema-form/lib/schema-fields.ts';
-import type { MenuAction } from '@catalog-ui/menu/menu-types.ts';
+import { describeField, describeForm, JsonView, type JsonObject, type JsonValue, type MenuAction, type SchemaFieldDescriptor } from '../../src/advanced';
 import type { CatalogEntry } from '../catalog';
 
 const props = defineProps<{ entry: CatalogEntry; detail?: boolean; overrides: Record<string, string | number | boolean> }>();
 const formId = `gallery-schema-${useId()}`;
 const controlId = `${formId}-control`;
-const values = ref<Record<string, string | number | boolean>>({ name: 'Proyecto Norte', visibility: 'equipo', enabled: true, limit: 20 });
+const values = ref<JsonObject>({
+  name: 'Proyecto Norte', visibility: 'equipo', enabled: true, limit: 20,
+  settings: { color: '#6d8cf0', labels: ['diseño', 'producto'] },
+});
+const draftErrors = ref<Readonly<Record<string, string>>>({});
 const mediaPath = ref('/proyectos/portada.png');
 const text = ref('Hola ');
 const variableAnchor = shallowRef<HTMLElement | null>(null);
@@ -20,25 +22,29 @@ const variableItems = [{ id: 'project/name', label: 'Nombre del proyecto' }, { i
 const localize = (value: unknown) => String(value ?? '');
 const nameLabel = computed(() => String(props.overrides.fieldLabel ?? ({ SchemaOptionControl: 'Visibilidad', SchemaMediaControl: 'Archivo', SchemaTextControl: 'Mensaje' }[props.entry.id] ?? 'Nombre')));
 const placeholder = computed(() => String(props.overrides.placeholder ?? (props.entry.id === 'SchemaMediaControl' ? 'Ruta del archivo' : 'Nombre del proyecto')));
-const nameSchema = computed(() => ({ type: 'string', title: nameLabel.value, description: 'El nombre aparece en tu espacio de trabajo.' }));
+const nameSchema = computed(() => ({ type: 'string', title: nameLabel.value, maxLength: 60, description: 'El nombre aparece en tu espacio de trabajo.' }));
 const visibilitySchema = { type: 'string', title: 'Visibilidad', description: 'Elige quién puede ver el proyecto.', enum: ['privado', 'equipo', 'publico'] };
 const visibilityHint = { options: [{ value: 'privado', label: 'Privado' }, { value: 'equipo', label: 'Equipo' }, { value: 'publico', label: 'Público' }] };
 const schema = computed(() => ({
   type: 'object',
+  required: ['name'],
   properties: {
     name: nameSchema.value,
     visibility: visibilitySchema,
     enabled: { type: 'boolean', title: 'Activado', description: 'Disponible para el equipo.' },
-    limit: { type: 'number', title: 'Límite', description: 'Entre 1 y 100 elementos.', minimum: 1, maximum: 100 },
+    limit: { type: 'integer', title: 'Límite', description: 'Entre 1 y 100 elementos.', minimum: 1, maximum: 100 },
+    settings: { type: 'object', title: 'Configuración JSON', description: 'Los cambios se aplican cuando el objeto es válido.' },
   },
 }));
-const hints = computed(() => ({ fields: { name: { placeholder: placeholder.value }, visibility: visibilityHint } }));
-const fields = computed(() => [
-  describeField('name', nameSchema.value, { placeholder: placeholder.value }, undefined, localize),
-  describeField('visibility', visibilitySchema, visibilityHint, undefined, localize),
-  describeField('enabled', schema.value.properties.enabled, undefined, undefined, localize),
-  describeField('limit', schema.value.properties.limit, undefined, undefined, localize),
-]);
+const hints = computed(() => ({
+  fields: {
+    name: { placeholder: placeholder.value },
+    visibility: visibilityHint,
+    limit: { showIf: { key: 'enabled', equals: true } },
+    settings: { advanced: true },
+  },
+}));
+const fields = computed(() => describeForm(schema.value, hints.value, values.value, {}, localize).basic);
 const optionField = computed(() => describeField('visibility', { ...visibilitySchema, title: nameLabel.value }, visibilityHint, undefined, localize));
 const mediaField = computed(() => describeField('path', { type: 'string', title: nameLabel.value }, { kind: 'media', placeholder: placeholder.value }, undefined, localize));
 const textField = computed(() => describeField('text', { type: 'string', title: nameLabel.value }, { placeholder: placeholder.value, template: true }, undefined, localize));
@@ -50,13 +56,16 @@ const viewValues = computed(() => {
   if (props.entry.id === 'SchemaOptionControl') return { visibility: values.value.visibility };
   return values.value;
 });
-function updateField(field: SchemaFieldDescriptor, value: string | number | boolean) { values.value[field.key] = value; }
-function insertVariable(action: MenuAction) { text.value += `{{${action.id}}}`; variablesOpen.value = false; }
+function updateField(field: SchemaFieldDescriptor, value: JsonValue) { values.value[field.key] = value; }
+function insertVariable(action: MenuAction, insert: (token: string) => void) {
+  insert(`{{ ${action.id} }}`);
+  variablesOpen.value = false;
+}
 </script>
 
 <template>
   <div class="schema-preview">
-    <component :is="entry.component" v-if="entry.id === 'BaseSchemaForm'" v-model="values" :schema="schema" :ui-hints="hints" :field-errors="errors" :disabled="Boolean(overrides.disabled)" :compact="Boolean(overrides.compact)" :switches="Boolean(overrides.switches)" />
+    <component :is="entry.component" v-if="entry.id === 'BaseSchemaForm'" v-model="values" :schema="schema" :ui-hints="hints" :field-errors="errors" :disabled="Boolean(overrides.disabled)" :compact="Boolean(overrides.compact)" :switches="Boolean(overrides.switches)" @draft-errors="draftErrors = $event" />
     <component :is="entry.component" v-else-if="entry.id === 'SchemaFieldRows'" :fields="fields" :values="values" :form-id="formId" :field-errors="errors" :disabled="Boolean(overrides.disabled)" :compact="Boolean(overrides.compact)" :switches="Boolean(overrides.switches)" @update="updateField" />
     <div v-else class="schema-preview__single">
       <label :for="controlId">{{ nameLabel }}</label>
@@ -69,7 +78,8 @@ function insertVariable(action: MenuAction) { text.value += `{{${action.id}}}`; 
     </div>
     <template v-if="detail">
       <Button size="sm" class="schema-preview__values-toggle" :aria-expanded="showValues" @click="showValues = !showValues">{{ showValues ? 'Ocultar valores' : 'Ver valores' }}</Button>
-      <BaseJsonView v-if="showValues" :value="viewValues" label="Valores de ejemplo" :max-height="180" />
+      <p v-if="showValues && draftErrors.settings" class="schema-preview__hint">Se muestra la última configuración válida.</p>
+      <JsonView v-if="showValues" :value="viewValues" label="Valores de ejemplo" :max-height="220" switchable line-numbers />
     </template>
   </div>
 </template>

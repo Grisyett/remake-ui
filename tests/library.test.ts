@@ -25,6 +25,19 @@ describe('portable component examples', () => {
     for (const id of [...legacy, ...Object.keys(libraryExamples)]) compileExample(id);
   });
 
+  test('advanced form and JSON examples use the advanced package and contain safe, compilable overrides', () => {
+    for (const id of ['BaseJsonView', 'BaseJsonDiff', 'BaseSchemaForm']) {
+      const { vue } = compileExample(id);
+      expect(vue).toContain("from '@remakelive/ui/advanced'");
+      expect(vue).toContain("import '@remakelive/ui/advanced.css'");
+    }
+    const example = compileExample('BaseSchemaForm', { fieldLabel: '</script><img src=x>', switches: true });
+    expect(example.vue.match(/<\/script>/g)).toHaveLength(1);
+    expect(example.vue).not.toContain('<img');
+    expect(example.tag).not.toContain('field-label');
+    expect(example.tag).toContain(':switches="true"');
+  });
+
   test('overrides replace defaults, escape hostile content, and retain the notification tone', () => {
     const text = '</script><img onerror="evil()"> {{ injected }}';
     const password = compileExample('PasswordInput', { label: text, disabled: true });

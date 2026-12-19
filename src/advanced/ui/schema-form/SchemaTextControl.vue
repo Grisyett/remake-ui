@@ -1,52 +1,102 @@
 <script setup lang="ts">
-import type { Ref } from 'vue';
+import { computed, nextTick, useId, type Ref } from 'vue';
 import { useUiLocale } from '../../locale';
 import type { JsonValue } from '../../types';
+import JsonEditor from '../../../JsonEditor.vue';
 import BaseTextArea from '../../../fields/TextArea.vue';
 import BaseTextField from '../../../fields/TextField.vue';
 import BaseIconButton from '../button/BaseIconButton.vue';
 import BaseMenu from '../menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '../menu/menu-types';
 import IconPlus from '../../../../packages/icons/icons/IconPlus.vue';
-import { parseJsonField } from './lib/schema-fields';
 import type { SchemaFieldControlProps } from './lib/schema-control-props';
-defineProps<Pick<SchemaFieldControlProps, 'field' | 'controlId' | 'invalid' | 'disabled' | 'icon'> & {
+import { watchDraftError } from './lib/schema-draft-errors';
+import { useJsonFieldDraft } from './lib/use-json-field-draft';
+
+const props = defineProps<Pick<SchemaFieldControlProps,
+  'field' | 'controlId' | 'invalid' | 'disabled' | 'icon' | 'required' | 'describedBy'
+> & {
   text: string;
   variableItems: MenuEntry[];
   showVariables: boolean;
   variablesOpen: boolean;
   anchor: Ref<HTMLElement | null>;
 }>();
-const emit = defineEmits<{ update: [value: JsonValue]; variablesOpen: [value: boolean]; variable: [action: MenuAction] }>();
+const emit = defineEmits<{
+  update: [value: JsonValue];
+  draftError: [message: string];
+  variablesOpen: [value: boolean];
+  variable: [action: MenuAction, insert: (token: string) => void];
+}>();
 const { t } = useUiLocale();
+const errorId = useId();
+const { text: source, error, invalid: invalidJson, edit, locked } = useJsonFieldDraft(props, value => emit('update', value));
+
+const draftError = computed(() => {
+  if (!error.value) return '';
+  if (error.value === 'numberRange') return t('jsonView.editor.numberRange');
+  return t(props.field.arrayJson ? 'schemaForm.invalidArray' : 'schemaForm.invalidObject');
+});
+watchDraftError(draftError, message => emit('draftError', message));
+
+const control = computed(() => ({
+  id: props.controlId,
+  class: 'schema-control__grow',
+  modelValue: source.value,
+  placeholder: props.field.placeholder,
+  invalid: props.invalid || invalidJson.value,
+  disabled: locked.value,
+  'aria-describedby': invalidJson.value ? [props.describedBy, errorId].filter(Boolean).join(' ') : props.describedBy,
+  'aria-required': props.required || undefined,
+  onFocus: rememberEditor,
+}));
+
+let editor: HTMLInputElement | HTMLTextAreaElement | null = null;
+
+function rememberEditor(event: FocusEvent): void {
+  editor = event.target as HTMLInputElement | HTMLTextAreaElement;
+}
+
+function insert(token: string): void {
+  if (locked.value) return;
+  const input = editor?.isConnected ? editor : null;
+  const value = input?.value ?? source.value;
+  const start = input?.selectionStart ?? value.length;
+  const end = input?.selectionEnd ?? start;
+  const next = value.slice(0, start) + token + value.slice(end);
+  if (props.field.maxLength !== undefined && next.length > props.field.maxLength) return;
+  edit(next);
+  if (!input) return;
+  void nextTick(() => {
+    input.focus();
+    input.setSelectionRange(start + token.length, start + token.length);
+  });
+}
 </script>
 
 <template>
-  <span
-    class="schema-control__text"
-  >
+  <div class="schema-control__text">
+    <JsonEditor
+      v-if="field.kind === 'json'"
+      v-bind="control"
+      :label="field.label"
+      :rows="8"
+      :max-length="field.maxLength"
+      @update:model-value="edit"
+    />
     <BaseTextArea
-      v-if="field.kind === 'json' || field.kind === 'textarea'"
-      :id="controlId"
-      class="schema-control__grow"
-      :model-value="text"
+      v-else-if="field.kind === 'textarea'"
+      v-bind="control"
       :rows="field.monospace ? 8 : 5"
       :monospace="field.monospace"
       :max-length="field.maxLength"
-      :placeholder="field.placeholder"
-      :invalid="invalid"
-      :disabled="disabled"
-      @update:model-value="emit('update', field.kind === 'json' ? parseJsonField($event, field) : $event)"
+      @update:model-value="edit"
     />
     <BaseTextField
       v-else
-      :id="controlId"
-      class="schema-control__grow"
-      :model-value="text"
-      :placeholder="field.placeholder"
-      :invalid="invalid"
-      :disabled="disabled"
-      @update:model-value="emit('update', $event)"
+      v-bind="control"
+      :maxlength="field.maxLength"
+      @update:model-value="edit"
     >
       <template
         v-if="icon"
@@ -65,7 +115,9 @@ const { t } = useUiLocale();
       <BaseIconButton
         :label="t('schemaForm.insertVariable')"
         variant="default"
-        :disabled="disabled"
+        aria-haspopup="menu"
+        :aria-expanded="variablesOpen && !locked"
+        :disabled="locked"
         @click="emit('variablesOpen', !variablesOpen)"
       >
         <IconPlus />
@@ -73,12 +125,19 @@ const { t } = useUiLocale();
     </span>
     <BaseMenu
       v-if="showVariables"
-      :open="variablesOpen"
+      :open="variablesOpen && !locked"
       :items="variableItems"
       :anchor="anchor.value"
       placement="bottom-end"
+      focus-first
       @update:open="emit('variablesOpen', $event)"
-      @select="emit('variable', $event)"
+      @select="emit('variable', $event, insert)"
     />
-  </span>
+    <span
+      v-if="invalidJson"
+      :id="errorId"
+      class="schema-control__error"
+      role="status"
+    >{{ draftError }}</span>
+  </div>
 </template>

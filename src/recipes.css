@@ -234,6 +234,8 @@
 .rm-json-editor { position: relative; box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-json-bg); }
 .rm-json-editor:focus-within { border-color: var(--color-border-focus); box-shadow: var(--focus-ring); }
 .rm-json-editor--invalid { border-color: var(--color-text-danger); }
+.rm-json-editor--disabled { opacity: .6; }
+.rm-json-editor__input:disabled { cursor: not-allowed; }
 .rm-json-editor__input, .rm-json-editor__highlight { box-sizing: border-box; width: 100%; margin: 0; padding: var(--space-5); border: 0; font: 13px/1.5 var(--font-family-mono, monospace); letter-spacing: normal; tab-size: 2; white-space: pre; overflow-wrap: normal; }
 .rm-json-editor__input { position: relative; display: block; min-width: 0; resize: vertical; overflow: auto; outline: none; background: transparent; color: var(--color-text); caret-color: var(--color-text); }
 .rm-json-editor__highlight { position: absolute; inset: 0; height: 100%; overflow: hidden; color: var(--color-text); pointer-events: none; }

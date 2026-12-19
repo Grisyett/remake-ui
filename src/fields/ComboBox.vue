@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useAnchoredPosition } from './use-anchored-position';
 import { useOutsidePointer } from './use-outside-pointer';
 import { useSplitAttrs } from './use-split-attrs';
@@ -50,6 +50,10 @@ function setActive(index: number): void {
   scrollActiveIntoView();
 }
 
+watch(() => props.disabled, disabled => {
+  if (disabled) close();
+});
+
 function show(): void {
   if (props.disabled || open.value) return;
   if (trigger.value) {
@@ -60,7 +64,8 @@ function show(): void {
   }
   teleportTarget.value = trigger.value?.closest('dialog[open]') ?? 'body';
   open.value = true;
-  setActive(selectedIndex.value >= 0 ? selectedIndex.value : firstEnabledIndex(props.options));
+  const current = selectedIndex.value;
+  setActive(current >= 0 && !props.options[current]?.disabled ? current : firstEnabledIndex(props.options));
 }
 
 function close(): void {
@@ -69,7 +74,7 @@ function close(): void {
 
 function select(index: number): void {
   const option = props.options[index];
-  if (!option || option.disabled) return;
+  if (props.disabled || !option || option.disabled) return;
   model.value = option.value;
   close();
   trigger.value?.focus();
@@ -149,7 +154,7 @@ defineExpose({ focus: () => trigger.value?.focus() });
       role="combobox"
       aria-haspopup="listbox"
       :aria-expanded="open"
-      :aria-controls="`${id}-listbox`"
+      :aria-controls="open ? `${id}-listbox` : undefined"
       :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
       :disabled="disabled"
       @click="toggle"
@@ -176,9 +181,8 @@ defineExpose({ focus: () => trigger.value?.focus() });
         </svg>
       </span>
     </button>
-    <Teleport :to="teleportTarget">
+    <Teleport v-if="open" :to="teleportTarget">
       <ul
-        v-if="open"
         :id="`${id}-listbox`"
         ref="listbox"
         class="base-combo-box__listbox"

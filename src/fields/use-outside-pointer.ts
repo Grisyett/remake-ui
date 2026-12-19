@@ -1,4 +1,4 @@
-import { onScopeDispose, watch, type Ref } from 'vue';
+import { watch, type Ref } from 'vue';
 
 export function useOutsidePointer(
   elements: ReadonlyArray<Readonly<Ref<HTMLElement | null>>>,
@@ -11,17 +11,13 @@ export function useOutsidePointer(
     handler(event);
   };
 
-  const stop = watch(
+  watch(
     active,
-    (isActive) => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      if (isActive) document.addEventListener('pointerdown', onPointerDown, true);
+    (isActive, _, onCleanup) => {
+      if (!isActive || typeof document === 'undefined') return;
+      document.addEventListener('pointerdown', onPointerDown, true);
+      onCleanup(() => document.removeEventListener('pointerdown', onPointerDown, true));
     },
     { immediate: true },
   );
-
-  onScopeDispose(() => {
-    stop();
-    document.removeEventListener('pointerdown', onPointerDown, true);
-  });
 }

@@ -99,6 +99,99 @@ an `openMediaPicker` callback; hosts handle file selection and map application
 specific schema hints and options to the generic `custom-search` field.
 File-drop paste is scoped to the drop zone or its enclosing import dialog.
 
+### Schema forms
+
+`SchemaForm` edits an object through `v-model`. It displays missing defaults
+without emitting an update on mount. Call `withSchemaDefaults` to include
+defaults in the initial model. It preserves explicit values, clones structured
+defaults and skips password and secret fields.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { SchemaForm, JsonView, withSchemaDefaults } from '@remakelive/ui/advanced'
+import '@remakelive/ui/styles.css'
+import '@remakelive/ui/advanced.css'
+
+const schema = {
+  type: 'object',
+  required: ['name'],
+  properties: {
+    name: { type: 'string', title: 'Project', maxLength: 60 },
+    enabled: { type: 'boolean', title: 'Enabled', default: true },
+    limit: { type: 'integer', title: 'Limit', minimum: 1, default: 20 },
+    settings: { type: 'object', title: 'Settings', default: { labels: [] } },
+  },
+}
+const hints = {
+  fields: { limit: { showIf: { key: 'enabled', equals: true } } },
+  groups: [{ id: 'extra', label: 'Configuration', fields: ['settings'], advanced: true }],
+}
+const values = ref(withSchemaDefaults({ name: 'North' }, schema, hints))
+const draftErrors = ref<Readonly<Record<string, string>>>({})
+</script>
+
+<template>
+  <div class="rm-theme">
+    <SchemaForm v-model="values" :schema="schema" :ui-hints="hints"
+      :field-errors="values.name ? {} : { name: 'Enter a project name.' }"
+      @draft-errors="draftErrors = $event" />
+    <p v-if="Object.keys(draftErrors).length">The preview uses the last valid values.</p>
+    <JsonView :value="values" switchable line-numbers />
+  </div>
+</template>
+```
+
+- The host handles validation and submission. `required` marks fields,
+  `readOnly` disables edits and `fieldErrors` associates messages with their
+  controls. Newly reported errors reveal the relevant advanced section.
+- `showIf` accepts `equals`, `notEquals`, `hasPrefix` and `lacksPrefix` with a
+  single value or a list. Hiding a field keeps its committed value.
+- Numeric enums emit numbers. Arrays of strings use tags or checkbox groups.
+  String dictionaries with `additionalProperties: { type: 'string' }` use
+  key-value rows. Set `kind: 'keyvalue'` explicitly to request this editor for
+  an untyped dictionary.
+- Other objects and arrays use a JSON editor. The field retains incomplete
+  drafts locally and emits only the expected data shape. Use `@draft-errors`
+  to block saving while a draft has errors. A string with `format: 'json'`
+  remains raw text.
+- Drafts belong to the mounted form. When switching records, set `:key="record.id"`
+  on `SchemaForm` and clear the host's draft errors with the record change.
+  Changing the model alone cannot distinguish a new record with identical
+  committed values from an update to the current record.
+- Temporarily disabling the form preserves incomplete drafts. A media selection
+  can still apply after the form is enabled again if the target field and its
+  value stayed the same. A response received while disabled is ignored.
+  Making a field read-only clears its draft and cancels any pending selection.
+
+### JSON components
+
+The root `JsonEditor` edits raw text. Its native attributes target the
+textarea. It exposes `focus()`, `select()`, `selection()` and `setSelection()`.
+The advanced `JsonEditor` also provides an object preview and emits
+`@validation` with `{ value, error }`, including on mount. It checks
+`maxChars` (200,000 by default) before parsing. In Edit mode, **Copy original text**
+sends the draft to the Clipboard API. If a textarea fallback would change line
+endings, the editor reports failure. For a valid object, switch to Preview and
+choose **Copy formatted JSON** to copy a pretty-printed version. Both modes
+emit `@copy` with the text copied successfully and leave the source unchanged.
+
+Structured JSON inputs reject non-finite numbers, unsafe integers and fractions
+that would silently round to an integer, including zero. Other decimals use
+JavaScript number precision. Represent exact decimal amounts and large
+identifiers as strings. `JsonView`
+shows such source documents and malformed JSON as plain text. Passing
+`source` preserves the original text when copying unless `sortKeys` is set.
+In tree mode, use the arrow keys, Home and End to navigate branches.
+The tree displays an ellipsis when counting hidden properties would require
+running getters or custom serializers. Preview limits also bound the number
+of property values inspected, including omitted properties. Copy still covers
+the full document.
+
+`JsonDiff` compares `before` and `after`. Set `switchable` to offer unified and
+side-by-side layouts. `maxLines` and `maxChars` bound the displayed output of
+both the viewer and the diff. A truncated diff cannot confirm equality.
+
 ## Optional design inspector
 
 The optional `@remakelive/ui/devtools` entry requires 0.1.0-dev.3 or a source
@@ -135,6 +228,8 @@ generate compatible utilities by scanning the packaged
 `packages/devtools/*.vue` files. The supplied stylesheet contains global utility
 classes and a reset, so hosts with conflicting utilities should prefer their own
 scoped build. Its controls use the host's theme tokens and component styles.
+The inspector teleports its panel to `body`. Put `class="rm-theme"` on the
+`body` or `html` element so the panel inherits its positioning and color tokens.
 
 `packages/tokens`, `packages/icons`, `packages/themes` and `packages/devtools` are private source packages used by this repository; they are not separate published npm packages. Icons are also exported from the UI package's `/icons` entrypoint. The development inspector needs an adapter for UI controls, translations, routes and property lookup; the gallery provides one.
 

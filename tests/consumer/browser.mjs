@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+async function replaceDuringComposition(editor, replace, expected) {
+  await editor.focus();
+  await editor.dispatchEvent('compositionstart');
+  await editor.evaluate(input => { input.value = 'unfinished'; });
+  await replace.evaluate(button => button.click());
+  await editor.dispatchEvent('compositionend');
+  assert.equal(await editor.inputValue(), expected);
+}
+
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
@@ -8,6 +17,14 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true }));
   await page.goto(process.env.CONSUMER_URL ?? 'http://127.0.0.1:4399');
+  const dynamic = page.getByTestId('dynamic-attrs');
+  const toggleAttrs = dynamic.getByRole('button');
+  for (const state of [false, true, false, true]) {
+    assert.equal(await dynamic.locator('textarea').getAttribute('name'), state ? 'data' : null);
+    assert.equal(await dynamic.locator('textarea').evaluate(input => input.required), state);
+    assert.equal(await dynamic.locator('input').getAttribute('aria-invalid'), state ? 'true' : null);
+    await toggleAttrs.click();
+  }
   const colorRow = page.getByTestId('color-row');
   const checkColorAssociation = async () => {
     const attrs = await colorRow.evaluate(row => {
@@ -49,6 +66,40 @@ try {
   const explicitRow = page.getByTestId('explicit-row');
   assert.equal(await explicitRow.locator('label').getAttribute('for'), 'explicit-field');
   assert.equal(await explicitRow.locator('input').first().getAttribute('id'), null);
+  const record = page.getByTestId('record-form');
+  const details = record.getByLabel('Details', { exact: true });
+  await details.fill('[');
+  assert.match(await record.locator('output').textContent(), /invalidObject/);
+  await record.getByText('Change permissions').click();
+  assert.equal(await details.isDisabled(), true);
+  assert.equal(await details.inputValue(), '{}');
+  assert.equal(await record.locator('output').textContent(), '{}');
+  await record.getByText('Change permissions').click();
+  await details.fill('[');
+  await record.getByText('Next record').click();
+  assert.equal(await details.inputValue(), '{}');
+  assert.equal(await record.locator('output').textContent(), '{}');
+  await details.fill('{');
+  await details.fill('{"valid":true}');
+  assert.equal(await details.count(), 0);
+  assert.equal(await record.locator('output').textContent(), '{}');
+  for (const name of ['branches', 'shallowBranches']) {
+    const tree = page.getByTestId(name);
+    const firstBranch = tree.getByRole('button', { name: /^0\b/ });
+    await firstBranch.click();
+    assert.equal(await firstBranch.getAttribute('aria-expanded'), 'true');
+    await tree.getByText('Prepend branch').click();
+    assert.equal(await firstBranch.getAttribute('aria-expanded'), 'false', name);
+    assert.equal(await tree.getByRole('button', { name: /^1\b/ }).getAttribute('aria-expanded'), 'true', name);
+    assert.equal(await tree.getByRole('button', { name: /^3\b/ }).getAttribute('aria-expanded'), 'false', name);
+  }
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const serialized = page.getByTestId('serialized');
+  assert.match(await serialized.textContent(), /private item/);
+  await serialized.getByRole('button', { name: 'jsonView.tree' }).click();
+  assert.match(await serialized.textContent(), /private item/);
+  await serialized.getByRole('button', { name: 'jsonView.copy' }).click();
+  await page.waitForFunction(async () => await navigator.clipboard.readText() === JSON.stringify(['private item'], null, 2));
   await page.getByRole('button', { name: 'Open dialog' }).click();
   const dialog = page.getByRole('dialog', { name: 'Example dialog' });
   assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);
@@ -69,6 +120,95 @@ try {
   assert.equal(await page.getByTestId('choice-result').textContent(), 'two');
   await dialog.getByLabel('Name').fill('Grace');
   assert.equal(await page.getByTestId('schema-result').textContent(), 'Grace');
+  const name = dialog.getByLabel('Name', { exact: true });
+  assert.equal(await name.getAttribute('aria-required'), 'true');
+  await name.evaluate(input => input.setSelectionRange(1, 3));
+  await dialog.getByRole('button', { name: 'schemaForm.insertVariable' }).click();
+  await dialog.getByRole('menuitem', { name: 'Insert project' }).click();
+  assert.equal(await name.inputValue(), 'G{{ project }}ce');
+  const readModel = async () => JSON.parse(await page.getByTestId('schema-model').textContent());
+  const readErrors = async () => JSON.parse(await page.getByTestId('draft-errors').textContent());
+  const ratio = dialog.getByLabel('Ratio');
+  assert.equal(await ratio.inputValue(), '0.25');
+  await ratio.fill('0.125');
+  await ratio.press('Enter');
+  assert.equal((await readModel()).ratio, 0.125);
+  const level = dialog.getByRole('combobox', { name: 'Level' });
+  await level.click();
+  await dialog.getByRole('option', { name: '1' }).click();
+  assert.equal((await readModel()).level, 1);
+  await name.fill('');
+  assert.equal(await name.getAttribute('aria-invalid'), 'true');
+  assert.deepEqual(await name.evaluate(input => input.ariaDescribedByElements.map(el => el.textContent.trim())),
+    ['Project title', 'Enter a name']);
+  const settings = dialog.getByLabel('Settings', { exact: true });
+  await settings.waitFor({ state: 'visible' });
+  await settings.fill('[1]');
+  assert.deepEqual((await readModel()).settings, { count: 2 });
+  assert.deepEqual(await readErrors(), { settings: 'schemaForm.invalidObject' });
+  await settings.fill('{ "count": 3 }');
+  assert.equal(await settings.inputValue(), '{ "count": 3 }');
+  assert.deepEqual((await readModel()).settings, { count: 3 });
+  assert.deepEqual(await readErrors(), {});
+  await settings.fill('{');
+  await level.click();
+  await dialog.getByRole('option', { name: '0' }).click();
+  assert.equal(await settings.count(), 0);
+  assert.deepEqual(await readErrors(), {});
+  assert.deepEqual((await readModel()).settings, { count: 3 });
+  await name.fill('Grace');
+  const editor = dialog.getByRole('textbox', { name: 'Raw JSON', exact: true });
+  await dialog.getByRole('button', { name: 'jsonView.editor.preview' }).click();
+  assert.equal(await editor.isVisible(), false);
+  await dialog.getByRole('button', { name: 'Replace source' }).click();
+  assert.equal(await editor.inputValue(), '[');
+  assert.equal(await editor.getAttribute('aria-invalid'), 'true');
+  await editor.fill('{}');
+  await replaceDuringComposition(editor, dialog.getByRole('button', { name: 'Replace source' }), '[');
+  await editor.dispatchEvent('compositionstart');
+  await editor.evaluate(input => { input.value = '{"name":"春"}'; });
+  await editor.dispatchEvent('compositionend');
+  assert.equal(await editor.getAttribute('aria-invalid'), null);
+  const raw = ' { "id": 9007199254740993 }\n';
+  await editor.fill(raw);
+  assert.equal(await editor.getAttribute('aria-invalid'), 'true');
+  await dialog.locator('.base-json-editor').getByRole('button', { name: 'jsonView.copySource' }).click();
+  await page.waitForFunction(async expected => await navigator.clipboard.readText() === expected, raw);
+  // Exercise the actual textarea fallback inside an open native modal.
+  await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', {
+    configurable: true, value: async () => { throw new Error('Unavailable'); },
+  }));
+  const other = '{"fallback":1}';
+  await editor.fill(other);
+  await dialog.locator('.base-json-editor').getByRole('button', { name: /^jsonView\.cop/ }).click();
+  await page.waitForFunction(async expected => await navigator.clipboard.readText() === expected, other);
+  await dialog.getByRole('button', { name: 'Use CRLF' }).click();
+  await dialog.locator('.base-json-editor').getByRole('button', { name: /^jsonView\.cop/ }).click();
+  await dialog.locator('.base-json-editor').getByText('jsonView.copyFailed').waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), other);
+  assert.equal(await page.getByTestId('copied-text').textContent(), other);
+  await dialog.getByRole('button', { name: 'jsonView.editor.preview' }).click();
+  assert.equal(await dialog.locator('.base-json-editor').getByRole('button', { name: /^jsonView\.cop/ }).count(), 1);
+  await dialog.getByRole('button', { name: 'jsonView.copyFormatted' }).click();
+  await page.waitForFunction(async () => await navigator.clipboard.readText() === '{}');
+  assert.equal(await page.getByTestId('copied-text').textContent(), '{}');
+  await dialog.getByRole('button', { name: 'jsonView.editor.edit' }).click();
+  assert.equal(JSON.parse(await page.getByTestId('source-text').textContent()), '{\r\n}');
+  assert.equal(await dialog.getByText('jsonView.copyFailed').count(), 0);
+  await editor.fill('[');
+  assert.equal(await dialog.getByRole('button', { name: 'jsonView.copyFormatted' }).count(), 0);
+  await page.evaluate(() => Reflect.deleteProperty(navigator.clipboard, 'writeText'));
+  const view = dialog.getByRole('region', { name: 'Document', exact: true });
+  await dialog.getByRole('button', { name: 'jsonView.tree' }).click();
+  const branch = view.getByRole('button', { name: '"details"' });
+  await branch.press('ArrowRight');
+  assert.equal(await branch.getAttribute('aria-expanded'), 'true');
+  await dialog.getByRole('button', { name: 'Increment count' }).click();
+  assert.match(await view.textContent(), /count.*3/);
+  const changes = dialog.getByRole('region', { name: 'Changes' });
+  assert.match(await changes.textContent(), /count.*3/);
+  await branch.press('ArrowLeft');
+  assert.equal(await branch.getAttribute('aria-expanded'), 'false');
   assert.match(await dialog.textContent(), /Saved/);
   assert.match(await dialog.textContent(), /First row/);
   assert.match(await dialog.textContent(), /count/);
@@ -90,7 +230,6 @@ try {
   await page.getByRole('button', { name: 'Open import' }).click();
   assert.equal(await paste('[aria-label="Manual note"]', 'keep in input'), true);
   assert.equal(await page.getByTestId('import-result').textContent(), '');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.evaluate(() => navigator.clipboard.writeText('header paste'));
   const importDialog = page.getByRole('dialog', { name: 'Import' });
   await importDialog.locator('.base-dialog__header').getByRole('button', { name: 'Cerrar' }).focus();
