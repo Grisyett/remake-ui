@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const browser = await chromium.launch();
@@ -59,5 +60,31 @@ try {
   assert.deepEqual(await state(reducedDialog), ['on', 'none', 'all']);
   await reduced.keyboard.press('Escape');
   await reducedDialog.waitFor({state: 'hidden'});
+  if (process.env.MOTION_MEDIA) {
+    await mkdir(process.env.MOTION_MEDIA, { recursive: true });
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 760 }, reducedMotion: 'no-preference',
+      recordVideo: { dir: process.env.MOTION_MEDIA, size: { width: 1280, height: 760 } },
+    });
+    const demo = await context.newPage();
+    await demo.goto(url);
+    await demo.getByRole('heading', { name: 'Component motion' }).waitFor();
+    await openDialog(demo).click();
+    await demo.screenshot({path: `${process.env.MOTION_MEDIA}/dialog.png`});
+    await demo.waitForTimeout(550);
+    await demo.keyboard.press('Escape');
+    await demo.getByRole('button', {name: /Alert actions/}).click();
+    await demo.screenshot({path: `${process.env.MOTION_MEDIA}/menu.png`});
+    await demo.waitForTimeout(550);
+    await demo.keyboard.press('Escape');
+    await demo.getByRole('button', {name: 'Show confirmation'}).click();
+    await demo.waitForTimeout(700);
+    await demo.getByRole('switch', {name: 'Enable motion'}).click();
+    await openDialog(demo).click();
+    await demo.waitForTimeout(550);
+    await demo.keyboard.press('Escape');
+    await context.close();
+    await demo.video().saveAs(`${process.env.MOTION_MEDIA}/remake-ui-motion.webm`);
+  }
   console.log('Real component motion: scope, reduced-motion, focus, Escape, menu, popover, toast, and interruption passed.');
 } finally { await browser.close(); }

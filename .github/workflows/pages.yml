@@ -41,7 +41,18 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          node "$RUNNER_TEMP/remake-motion/motion-browser.mjs"
+          MOTION_MEDIA="$RUNNER_TEMP/remake-motion-media" node "$RUNNER_TEMP/remake-motion/motion-browser.mjs"
+      - name: Upload real motion lab recording
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: remake-ui-motion
+          path: |
+            ${{ runner.temp }}/remake-motion-media/dialog.png
+            ${{ runner.temp }}/remake-motion-media/menu.png
+            ${{ runner.temp }}/remake-motion-media/remake-ui-motion.webm
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist-demo
