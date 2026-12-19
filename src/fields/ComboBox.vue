@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
+import { useComponentMotion } from '../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useAnchoredPosition } from './use-anchored-position';
 import { useOutsidePointer } from './use-outside-pointer';

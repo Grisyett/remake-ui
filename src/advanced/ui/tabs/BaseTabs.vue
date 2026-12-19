@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { enter } from '../../lib/motion';
 import { firstEnabledIndex, lastEnabledIndex, stepEnabledIndex } from '../../../fields/list-navigation';
