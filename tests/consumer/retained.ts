@@ -89,6 +89,47 @@ export async function checkCallbacks() {
     unmount();
   }
 
+  for (const key of [undefined, positional]) {
+    const { rules, callbacks, writes, unmount } = conditions(key, true);
+    const shared = rules.value[0];
+    rules.value = [shared, shared];
+    await nextTick();
+    const first = callbacks[0];
+    // The host removes the first occurrence without invoking the slot's remove.
+    rules.value = [shared];
+    await nextTick();
+    first.update('late');
+    first.duplicate();
+    first.remove();
+    check(!writes.length && rules.value[0] === shared, 'removed shared occurrence ' + (key?.name ?? 'default'));
+    unmount();
+  }
+  {
+    const { rules, callbacks, writes, unmount } = conditions(positional, true);
+    const [shared, other] = rules.value;
+    const independent = callbacks[1];
+    rules.value = [shared, shared];
+    await nextTick();
+    independent.update('late');
+    check(!writes.length, 'positional key transferred into a shared row');
+    writes.length = 0;
+    const second = callbacks[1];
+    rules.value = [shared, other];
+    await nextTick();
+    second.update('late');
+    check(!writes.length && rules.value[1] === other, 'positional key transferred from a shared row');
+    unmount();
+  }
+  {
+    const { rules, callbacks, unmount } = conditions(stable, true);
+    const survivor = callbacks[1];
+    rules.value = [{ ...rules.value[1] }];
+    await nextTick();
+    survivor.update('current');
+    check(rules.value[0].id === 'B' && rules.value[0].value === 'current', 'reconstructed keyed survivor');
+    unmount();
+  }
+
   for (const [name, key, same, recreate] of [
     ['default', undefined, false, false],
     ['stable', stable, false, true],

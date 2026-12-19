@@ -76,14 +76,27 @@ const descriptors = computed(() => {
 // A surviving object can move into a removed row's index-based host key.
 type Row = (typeof descriptors.value)[number] & { token: symbol };
 const removing = new Set<symbol>();
+function serialCounts(items: readonly { serial: number }[]) {
+  const counts = new Map<number, number>();
+  for (const { serial } of items) counts.set(serial, (counts.get(serial) ?? 0) + 1);
+  return counts;
+}
+
 const rows = computed<Row[]>((previous = []) => {
+  const before = serialCounts(previous);
+  const after = serialCounts(descriptors.value);
   const byIdentity = new Map(previous.map(row => [row.identity, row]));
   const byKey = new Map(previous.map(row => [row.key, row]));
   const live = new Set(descriptors.value.map(row => row.identity));
   return descriptors.value.map(row => {
     const keyed = byKey.get(row.key);
     const prior = byIdentity.get(row.identity) ?? (keyed && !live.has(keyed.identity) ? keyed : undefined);
-    const token = prior && !removing.has(prior.token)
+    // Occurrence indices become ambiguous when a shared rule gains or loses a copy.
+    // Only independent rows can inherit a token through a reconstructed host key.
+    const continuous = prior && (prior.serial === row.serial
+      ? before.get(row.serial) === after.get(row.serial)
+      : before.get(prior.serial) === 1 && after.get(row.serial) === 1);
+    const token = continuous && !removing.has(prior.token)
       && prior.fieldId === row.fieldId && prior.operatorId === row.operatorId && prior.inputKind === row.inputKind
       ? prior.token : Symbol();
     return { ...row, token };
