@@ -6,15 +6,16 @@ export interface SpinRange {
 }
 
 export function precisionOf(step: number): number {
-  const [, decimals = ''] = String(step).split('.');
-  return decimals.length;
+  const [mantissa, exponent = '0'] = String(step).split('e');
+  const [, decimals = ''] = mantissa.split('.');
+  return Math.max(0, decimals.length - Number(exponent));
 }
 
 export function normalizeSpinValue(value: number, range: SpinRange): number {
   const min = range.min ?? -Infinity;
   const max = range.max ?? Infinity;
   const clamped = Math.min(Math.max(value, min), max);
-  return Number(clamped.toFixed(range.precision));
+  return Number(formatSpinValue(clamped, range.precision));
 }
 
 export function stepSpinValue(value: number, direction: number, range: SpinRange): number {
@@ -29,5 +30,6 @@ export function parseSpinValue(text: string): number | null {
 }
 
 export function formatSpinValue(value: number, precision: number): string {
-  return value.toFixed(precision);
+  // toFixed accepts at most 100 digits. Smaller steps use exponential notation.
+  return precision > 100 ? String(value) : value.toFixed(Math.max(0, precision));
 }

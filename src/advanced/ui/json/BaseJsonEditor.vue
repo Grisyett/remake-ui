@@ -1,115 +1,116 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, useId, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import BaseButton from '../../../Button.vue';
+import { useSplitAttrs } from '../../../fields/use-split-attrs';
 import BaseIconButton from '../button/BaseIconButton.vue';
 import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
 import IconCopy from '../../../../packages/icons/icons/IconCopy.vue';
-import BaseTextArea from '../../../fields/TextArea.vue';
+import JsonEditor from '../../../JsonEditor.vue';
 import BaseJsonView from './BaseJsonView.vue';
 import { useJsonCopy } from './use-json-copy';
+import { DEFAULT_EDITOR_MAX_CHARS, useJsonEditor, type JsonEditorValidation } from './use-json-editor';
+
+defineOptions({ inheritAttrs: false });
 
 /**
- * JSON editing surface: a plain text area plus a live-validated preview built
- * from the existing BaseJsonView. Keeps the raw text as the source of truth so
- * comments/formatting are never rewritten behind the user's back.
+ * Edit a JSON object as text. Validation and preview never rewrite the source.
  */
 const props = withDefaults(defineProps<{
   label?: string;
   rows?: number;
   maxChars?: number;
   placeholder?: string;
-}>(), { rows: 10, maxChars: 200_000, label: undefined, placeholder: undefined });
+  highlight?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+}>(), { rows: 10, maxChars: DEFAULT_EDITOR_MAX_CHARS, highlight: true, label: undefined, placeholder: undefined });
 
 const text = defineModel<string>({ default: '' });
 const emit = defineEmits<{
-  validation: [result: { value?: Record<string, unknown>; error: string }];
+  validation: [result: JsonEditorValidation];
+  copy: [text: string];
 }>();
 const { t } = useUiLocale();
+const { rootAttrs, controlAttrs } = useSplitAttrs();
+const errorId = useId();
+const { mode, validation, canPreview, oversized } = useJsonEditor(text, props, t);
+const describedBy = computed(() => [
+  controlAttrs.value['aria-describedby'], validation.value.error && errorId,
+].filter(Boolean).join(' ') || undefined);
+watch(validation, ({ value, error }) => emit('validation', { value, error }), { immediate: true });
 
-const mode = ref<'edit' | 'preview'>('edit');
-const parsed = computed<Record<string, unknown> | undefined>(() => {
-  try {
-    const value: unknown = JSON.parse(text.value);
-    return value && typeof value === 'object' && !Array.isArray(value)
-      ? value as Record<string, unknown>
-      : undefined;
-  } catch {
-    return undefined;
-  }
-});
-const error = computed(() => {
-  if (!text.value.trim()) return t('jsonView.editor.empty');
-  if (text.value.length > props.maxChars) return t('jsonView.editor.tooLarge');
-  if (!parsed.value) return t('jsonView.editor.objectRequired');
-  return '';
-});
-
-watch(
-  [text, error],
-  () => emit('validation', { value: parsed.value, error: error.value }),
-  { immediate: true },
-);
-
-const { copied, copy } = useJsonCopy(() => JSON.stringify(parsed.value ?? {}, null, 2), () => {});
-const tr = (key: string): string => String(t(`jsonView.editor.${key}`));
+// Re-serializing can round large integers and overflow the stack on deep documents.
+const { copied, failed, copy } = useJsonCopy(() => text.value, (source) => emit('copy', source));
 </script>
 
 <template>
-  <div class="base-json-editor">
+  <div v-bind="rootAttrs" class="base-json-editor">
     <div class="base-json-editor__toolbar">
       <BaseButton
         size="sm"
         :variant="mode === 'edit' ? 'primary' : 'default'"
+        :pressed="mode === 'edit'"
+        :disabled="disabled"
         @click="mode = 'edit'"
       >
-        {{ tr('edit') }}
+        {{ t('jsonView.editor.edit') }}
       </BaseButton>
       <BaseButton
         size="sm"
         :variant="mode === 'preview' ? 'primary' : 'default'"
-        :disabled="Boolean(error)"
+        :pressed="mode === 'preview'"
+        :disabled="!canPreview"
         @click="mode = 'preview'"
       >
-        {{ tr('preview') }}
+        {{ t('jsonView.editor.preview') }}
       </BaseButton>
       <BaseIconButton
         :label="copied ? t('jsonView.copied') : t('jsonView.copy')"
         size="sm"
-        :disabled="Boolean(error)"
+        :disabled="disabled || !text"
         @click="copy"
       >
         <IconCheck v-if="copied" />
         <IconCopy v-else />
       </BaseIconButton>
+      <span :class="failed ? 'base-json-editor__error' : 'base-json__status'" role="status">
+        {{ failed ? t('jsonView.copyFailed') : copied ? t('jsonView.copied') : '' }}
+      </span>
     </div>
 
-    <BaseTextArea
-      v-if="mode === 'edit'"
+    <JsonEditor
+      v-show="mode === 'edit'"
+      v-bind="controlAttrs"
       v-model="text"
       :rows="rows"
-      monospace
-      :invalid="Boolean(error)"
-      :aria-label="label ?? tr('label')"
+      :highlight="highlight && mode === 'edit' && !oversized"
+      :disabled="disabled"
+      :readonly="readonly"
+      :invalid="Boolean(validation.error)"
+      :label="label ?? t('jsonView.editor.label')"
+      :aria-describedby="describedBy"
       :placeholder="placeholder"
     />
     <BaseJsonView
-      v-else
-      :value="parsed"
-      :label="label ?? tr('label')"
+      v-if="mode === 'preview'"
+      :value="validation.value"
+      :label="label ?? t('jsonView.editor.label')"
+      :copyable="false"
       max-height="40vh"
       line-numbers
       switchable
       :max-lines="500"
-      :max-chars="200000"
+      :max-chars="DEFAULT_EDITOR_MAX_CHARS"
     />
 
     <p
-      v-if="error"
+      v-if="validation.error"
+      :id="errorId"
       class="base-json-editor__error"
       role="status"
     >
-      {{ error }}
+      {{ validation.error }}
     </p>
   </div>
 </template>

@@ -1,4 +1,4 @@
-import { nextTick, onScopeDispose, ref, watch, type CSSProperties, type Ref } from 'vue';
+import { nextTick, ref, watch, type CSSProperties, type Ref } from 'vue';
 import { computeAnchoredPosition, type AnchorTarget, type Placement } from './anchored-position';
 
 export interface AnchoredPositionOptions {
@@ -19,7 +19,7 @@ export function useAnchoredPosition(
   const update = (): void => {
     const anchorElement = anchor.value;
     const floatingElement = floating.value;
-    if (!anchorElement || !floatingElement) return;
+    if (!anchorElement || !floatingElement || typeof window === 'undefined') return;
     const anchorRect = anchorElement.getBoundingClientRect();
     const minWidth = options.matchAnchorWidth ? anchorRect.width : 0;
     const width = Math.max(floatingElement.offsetWidth, minWidth);
@@ -47,20 +47,24 @@ export function useAnchoredPosition(
 
   watch(
     open,
-    async (isOpen) => {
-      listen(false);
+    async (isOpen, _, onCleanup) => {
+      if (typeof window === 'undefined') return;
       if (!isOpen) {
         style.value = { ...style.value, opacity: 0 };
         return;
       }
+      let cancelled = false;
+      onCleanup(() => {
+        cancelled = true;
+        listen(false);
+      });
       await nextTick();
+      if (cancelled) return;
       update();
       listen(true);
     },
     { immediate: true },
   );
-
-  onScopeDispose(() => listen(false));
 
   return { style, placement, update };
 }

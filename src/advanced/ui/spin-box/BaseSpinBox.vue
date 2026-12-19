@@ -23,7 +23,8 @@ const props = withDefaults(
     min?: number;
     max?: number;
     step?: number;
-    precision?: number;
+    /** Use 'auto' to accept fractional input independently of the step size. */
+    precision?: number | 'auto';
     suffix?: string;
     size?: ControlSize;
     /** Vertical arrows inside the field (default) or flat −/+ buttons at the trailing edge. */
@@ -44,10 +45,14 @@ const range = computed<SpinRange>(() => ({
   min: props.min,
   max: props.max,
   step: props.step,
-  precision: props.precision ?? precisionOf(props.step),
+  precision: props.precision === 'auto'
+    ? Math.max(precisionOf(currentValue()), precisionOf(props.step), precisionOf(props.min ?? 0), precisionOf(props.max ?? 0))
+    : props.precision ?? precisionOf(props.step),
 }));
 
-const text = computed(() => draft.value ?? formatSpinValue(model.value, range.value.precision));
+const text = computed(() => draft.value ?? (
+  props.precision === 'auto' ? String(model.value) : formatSpinValue(model.value, range.value.precision)
+));
 const editable = computed(() => !props.disabled && !props.readonly);
 const atMin = computed(() => props.min !== undefined && model.value <= props.min);
 const atMax = computed(() => props.max !== undefined && model.value >= props.max);
@@ -58,7 +63,7 @@ function currentValue(): number {
 
 function commit(): void {
   const parsed = draft.value === null ? null : parseSpinValue(draft.value);
-  if (parsed !== null) model.value = normalizeSpinValue(parsed, range.value);
+  if (editable.value && parsed !== null) model.value = normalizeSpinValue(parsed, range.value);
   draft.value = null;
 }
 

@@ -2,12 +2,20 @@ import { allowedOverrides, type PropValue } from './previewProps';
 import { libraryExamples } from './libraryExamples';
 import { iconNames } from '../packages/icons/names';
 
-type Example = { name: string; attrs: string; content?: string; setup?: string; before?: string; after?: string };
+type Example = { advanced?: boolean; name: string; attrs: string; content?: string; setup?: string; before?: string; after?: string };
 const examples: Record<string, Example> = {
   BaseButton: { name: 'Button', attrs: 'variant="primary"', content: 'Crear proyecto' },
   BaseAlert: { name: 'Alert', attrs: 'title="Información disponible"', content: 'Tu espacio está listo.' },
   BaseNotification: { name: 'Notification', attrs: 'tone="ok" message="Los cambios están disponibles." dismiss-label="Cerrar"' },
   BaseEmptyState: { name: 'EmptyState', attrs: 'title="Aún no hay proyectos" description="Todo comienza con una idea."' },
+  BaseJsonView: {
+    advanced: true, name: 'JsonView', attrs: ':value="value" line-numbers switchable label="Documento JSON"',
+    setup: "const value = ref({ nombre: 'Proyecto Norte', equipo: { miembros: 4 } });",
+  },
+  BaseJsonDiff: {
+    advanced: true, name: 'JsonDiff', attrs: ':before="before" :after="after" switchable label="Cambios"',
+    setup: "const before = { nombre: 'Proyecto Norte', activo: false };\nconst after = ref({ ...before, activo: true });",
+  },
   BaseJsonEditor: { name: 'JsonEditor', attrs: 'v-model="value" label="JSON"', setup: "const value = ref('{\\n  \"nombre\": \"Proyecto\"\\n}');" },
   BaseTextField: { name: 'TextField', attrs: 'v-model="value" aria-label="Name"', setup: "const value = ref('');" },
   BaseTextArea: { name: 'TextArea', attrs: 'v-model="value" aria-label="Description"', setup: "const value = ref('');" },
@@ -35,6 +43,31 @@ const examples: Record<string, Example> = {
   NavigationList: { name: 'NavigationList', attrs: 'v-model="value" :items="items" label="Secciones"', setup: "const value = ref('projects');\nconst items = [{ id: 'projects', label: 'Proyectos' }, { id: 'shared', label: 'Compartidos' }];" },
 };
 for (const [name, definition] of Object.entries(libraryExamples)) examples[name] = { ...definition, name };
+function schemaExample(fieldLabel?: PropValue): Example {
+  // A label belongs in the schema, never in an attribute on SchemaForm.
+  const title = JSON.stringify(fieldLabel ?? 'Nombre').replaceAll('<', '\\u003c');
+  return {
+    advanced: true,
+    name: 'SchemaForm',
+    attrs: 'v-model="value" :schema="schema" :ui-hints="hints"',
+    setup: `const value = ref({ name: 'Proyecto Norte', enabled: true, limit: 20, settings: { labels: ['diseño'] } });
+const schema = {
+  type: 'object',
+  required: ['name'],
+  properties: {
+    name: { type: 'string', title: ${title}, maxLength: 60 },
+    enabled: { type: 'boolean', title: 'Activado' },
+    limit: { type: 'integer', title: 'Límite', minimum: 1, maximum: 100 },
+    settings: { type: 'object', title: 'Configuración JSON' },
+  },
+};
+const hints = { fields: {
+  limit: { showIf: { key: 'enabled', equals: true } },
+  settings: { advanced: true },
+} };`,
+  };
+}
+
 function escapeAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{/g, '&#123;').replace(/\}/g, '&#125;');
 }
@@ -46,9 +79,13 @@ export function exampleCode(id: string, overrides: Record<string, PropValue>): {
     const tag = id === 'BaseIcon' ? `<BaseIcon${attrs}><path d="M3 8h10M8 3v10" /></BaseIcon>` : `<${id}${attrs} />`;
     return { tag, props, portable: true, vue: `<script setup lang="ts">\nimport { ${id} } from '@remakelive/ui/icons';\nimport '@remakelive/ui/styles.css';\nimport '@remakelive/ui/advanced.css';\n</script>\n\n<template>\n  <div class="rm-theme">${tag}</div>\n</template>` };
   }
-  const example = Object.hasOwn(examples, id) ? examples[id] : undefined;
+  const example = id === 'BaseSchemaForm'
+    ? schemaExample(safe.fieldLabel)
+    : Object.hasOwn(examples, id) ? examples[id] : undefined;
   if (!example) return { tag: '', props, vue: '', portable: false };
-  const attributes = Object.entries(safe).map(([key, value]) => `:${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}="${escapeAttribute(JSON.stringify(value))}"`);
+  const attributes = Object.entries(safe)
+    .filter(([key]) => key !== 'fieldLabel')
+    .map(([key, value]) => `:${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}="${escapeAttribute(JSON.stringify(value))}"`);
   // An override replaces the example's initial attribute rather than duplicating it.
   const initial = example.attrs.replace(/(^|\s)(:?)([\w-]+)="[^"]*"/g, (match, space: string, _binding: string, key: string) => {
     const camel = key.replace(/-([a-z])/g, (_: string, letter: string) => letter.toUpperCase());
@@ -56,7 +93,12 @@ export function exampleCode(id: string, overrides: Record<string, PropValue>): {
   }).trim();
   const attrs = [initial, ...attributes].filter(Boolean).join(' ');
   const tag = example.content ? `<${example.name}${attrs ? ` ${attrs}` : ''}>${example.content}</${example.name}>` : `<${example.name}${attrs ? ` ${attrs}` : ''} />`;
-  const imports = `${example.setup ? "import { ref } from 'vue';\n" : ''}import { ${example.name} } from '@remakelive/ui';\nimport '@remakelive/ui/styles.css';`;
+  const imports = [
+    example.setup && "import { ref } from 'vue';",
+    `import { ${example.name} } from '@remakelive/ui${example.advanced ? '/advanced' : ''}';`,
+    "import '@remakelive/ui/styles.css';",
+    example.advanced && "import '@remakelive/ui/advanced.css';",
+  ].filter(Boolean).join('\n');
   const vue = `<script setup lang="ts">\n${imports}${example.setup ? `\n\n${example.setup}` : ''}\n</script>\n\n<template>\n  <div class="rm-theme">\n    ${[example.before, tag, example.after].filter(Boolean).join('\n    ')}\n  </div>\n</template>`;
   return { tag, props, vue, portable: true };
 }

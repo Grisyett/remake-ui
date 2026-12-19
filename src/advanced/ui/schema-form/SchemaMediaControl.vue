@@ -1,24 +1,30 @@
 <script setup lang="ts">
+import { useId } from 'vue';
 import { useUiLocale } from '../../locale';
 import BaseButton from '../../../Button.vue';
 import BaseTextField from '../../../fields/TextField.vue';
 import { mediaPath } from './lib/schema-fields';
 import type { SchemaFieldControlProps } from './lib/schema-control-props';
-defineProps<Pick<SchemaFieldControlProps, 'field' | 'value' | 'controlId' | 'invalid' | 'disabled'> & { pickerError: string; canPick: boolean }>();
+
+defineProps<Pick<SchemaFieldControlProps,
+  'field' | 'value' | 'controlId' | 'invalid' | 'disabled' | 'required' | 'describedBy'
+> & { pickerError: string; canPick: boolean }>();
 const emit = defineEmits<{ updatePath: [path: string]; pick: [] }>();
 const { t } = useUiLocale();
+const errorId = useId();
 </script>
 
 <template>
-  <span
-    class="schema-control__media"
-  >
+  <span class="schema-control__media">
     <BaseTextField
       :id="controlId"
       class="schema-control__grow"
       :model-value="mediaPath(value)"
       :placeholder="field.placeholder"
+      :maxlength="field.maxLength"
       :invalid="invalid || Boolean(pickerError)"
+      :aria-describedby="pickerError ? [describedBy, errorId].filter(Boolean).join(' ') : describedBy"
+      :aria-required="required || undefined"
       :disabled="disabled"
       @update:model-value="emit('updatePath', $event)"
     />
@@ -31,6 +37,7 @@ const { t } = useUiLocale();
     </BaseButton>
     <span
       v-if="pickerError"
+      :id="errorId"
       class="schema-control__error"
       role="alert"
     >{{ pickerError }}</span>

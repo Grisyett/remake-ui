@@ -1,18 +1,20 @@
-/* src/web/shared/ui/json/BaseJsonEditor.vue. */
 .base-json-editor {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--space-2);
 }
 
 .base-json-editor__toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
 .base-json-editor__error {
   margin: 0;
-  color: var(--color-danger-hover);
+  color: var(--color-text-danger);
+  overflow-wrap: anywhere;
   font-size: var(--font-size-sm);
 }

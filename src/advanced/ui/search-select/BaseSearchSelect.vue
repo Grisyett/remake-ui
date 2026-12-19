@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import IconChevronDown from '../../../../packages/icons/icons/IconChevronDown.vue';
 import { stepEnabledIndex, firstEnabledIndex, lastEnabledIndex } from '../../../fields/list-navigation';
@@ -44,6 +44,10 @@ const optionId = (index: number): string => `${id}-option-${index}`;
 const { style } = useAnchoredPosition(root, listbox, open, { offset: 1, matchAnchorWidth: true });
 useOutsidePointer([root, listbox], open, () => close(true));
 
+watch(() => props.disabled, disabled => {
+  if (disabled) close(false);
+});
+
 function show(): void {
   if (props.disabled || open.value) return;
   if (root.value) {
@@ -54,7 +58,8 @@ function show(): void {
   }
   teleportTarget.value = root.value?.closest('dialog[open]') ?? 'body';
   open.value = true;
-  activeIndex.value = Math.max(0, filtered.value.findIndex((option) => option.value === model.value));
+  const selectedIndex = filtered.value.findIndex(option => option.value === model.value && !option.disabled);
+  setActive(selectedIndex >= 0 ? selectedIndex : firstEnabledIndex(filtered.value));
 }
 
 function close(commit: boolean): void {
@@ -65,7 +70,7 @@ function close(commit: boolean): void {
 
 function select(index: number): void {
   const option = filtered.value[index];
-  if (!option || option.disabled) return;
+  if (props.disabled || !option || option.disabled) return;
   model.value = option.value;
   query.value = null;
   open.value = false;
@@ -85,6 +90,11 @@ function onInput(event: Event): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (props.disabled || event.isComposing) return;
+  if (event.key === 'Tab') {
+    close(true);
+    return;
+  }
   const actions: Record<string, () => void> = {
     ArrowDown: () => (open.value ? setActive(stepEnabledIndex(filtered.value, activeIndex.value, 1)) : show()),
     ArrowUp: () => open.value && setActive(stepEnabledIndex(filtered.value, activeIndex.value, -1)),
@@ -128,7 +138,7 @@ function onKeydown(event: KeyboardEvent): void {
       autocomplete="off"
       aria-autocomplete="list"
       :aria-expanded="open"
-      :aria-controls="`${id}-listbox`"
+      :aria-controls="open ? `${id}-listbox` : undefined"
       :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
       :value="text"
       :placeholder="placeholder"
@@ -147,9 +157,8 @@ function onKeydown(event: KeyboardEvent): void {
     >
       <IconChevronDown :size="12" />
     </button>
-    <Teleport :to="teleportTarget">
+    <Teleport v-if="open" :to="teleportTarget">
       <ul
-        v-if="open"
         :id="`${id}-listbox`"
         ref="listbox"
         class="base-search-select__listbox popup-list"

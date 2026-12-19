@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, toRaw } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import BaseIconButton from '../button/BaseIconButton.vue';
 import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
@@ -10,15 +10,16 @@ import IconExpandAll from '../../../../packages/icons/icons/IconExpandAll.vue';
 import IconTree from '../../../../packages/icons/icons/IconTree.vue';
 import IconWrapText from '../../../../packages/icons/icons/IconWrapText.vue';
 import { buildTree, DEFAULT_TREE_DEPTH, expandableIds, ROOT_ID } from './json-tree';
-import { DEFAULT_MAX_CHARS, DEFAULT_MAX_LINES, plainTextLines, prettyJson, tokenizeJson, type JsonLines } from './json-tokens';
+import { DEFAULT_MAX_CHARS, plainTextLines, prettyJson, tokenizeJson, type JsonLines } from './json-tokens';
 import JsonTreeView from './JsonTreeView.vue';
 import { useJsonCopy } from './use-json-copy';
+import { parseJsonInput } from './json-input';
 
 const props = withDefaults(
   defineProps<{
     /** Any JSON-serializable value. Ignored when `source` is given. */
     value?: unknown;
-    /** Raw JSON text. Invalid JSON is shown as plain text instead of failing. */
+    /** Raw JSON text, copied verbatim unless sorting keys. Invalid JSON displays as plain text. */
     source?: string;
     /** Accessible name of the scrollable region. Defaults to a generic "JSON document". */
     label?: string;
@@ -29,7 +30,7 @@ const props = withDefaults(
     copyable?: boolean;
     /** CSS length (or pixels) after which the area scrolls. */
     maxHeight?: string | number;
-    /** Lines kept before the output is cut with a notice. */
+    /** Lines kept before the output is cut with a notice. Defaults to 5000 code lines or 2000 tree rows. */
     maxLines?: number;
     maxChars?: number;
     /** Print object keys in code order so equal documents look identical. */
@@ -43,7 +44,7 @@ const props = withDefaults(
     label: undefined,
     copyable: true,
     maxHeight: undefined,
-    maxLines: DEFAULT_MAX_LINES,
+    maxLines: undefined,
     maxChars: DEFAULT_MAX_CHARS,
     treeDepth: DEFAULT_TREE_DEPTH,
   },
@@ -55,8 +56,9 @@ const wrap = defineModel<boolean>('wrap', { default: true });
 const { t } = useUiLocale();
 
 const parsed = computed<{ ok: true; value: unknown } | { ok: false }>(() => {
-  if (props.source === undefined) return { ok: true, value: toRaw(props.value) };
-  try { return { ok: true, value: JSON.parse(props.source) as unknown }; } catch { return { ok: false }; }
+  if (props.source === undefined) return { ok: true, value: props.value };
+  const input = parseJsonInput(props.source);
+  return input.error ? { ok: false } : { ok: true, value: input.value };
 });
 const limits = computed(() => ({ maxLines: props.maxLines, maxChars: props.maxChars, sortKeys: props.sortKeys }));
 const shownMode = computed(() => (mode.value === 'tree' && parsed.value.ok ? 'tree' : 'code'));
@@ -68,8 +70,11 @@ const code = computed<JsonLines>(() => {
 });
 
 const expanded = shallowRef<ReadonlySet<string>>(new Set([ROOT_ID]));
+// Ids are index paths. An unrelated document or a new key order must not expand the wrong branch.
+watch([parsed, () => props.sortKeys], () => { expanded.value = new Set([ROOT_ID]); });
+const treeOptions = computed(() => ({ maxDepth: props.treeDepth, maxRows: props.maxLines, maxChars: props.maxChars, sortKeys: props.sortKeys }));
 const tree = computed(() => (shownMode.value === 'tree' && parsed.value.ok
-  ? buildTree(parsed.value.value, { expanded: expanded.value, maxDepth: props.treeDepth, sortKeys: props.sortKeys })
+  ? buildTree(parsed.value.value, { ...treeOptions.value, expanded: expanded.value })
   : { rows: [], truncated: false }));
 const truncated = computed(() => (shownMode.value === 'code' ? code.value.truncated : tree.value.truncated));
 const digits = computed(() => String(Math.max(code.value.lines.length, 1)).length);
@@ -81,14 +86,17 @@ function toggle(id: string): void {
   expanded.value = next;
 }
 function expandAll(): void {
-  if (parsed.value.ok) expanded.value = expandableIds(parsed.value.value, { maxDepth: props.treeDepth, sortKeys: props.sortKeys });
+  if (parsed.value.ok) expanded.value = expandableIds(parsed.value.value, treeOptions.value);
 }
 function collapseAll(): void {
   expanded.value = new Set();
 }
 
-const { copied, copy } = useJsonCopy(
-  () => parsed.value.ok ? prettyJson(parsed.value.value, { sortKeys: props.sortKeys }) : (props.source ?? ''),
+const { copied, failed, copy } = useJsonCopy(
+  () => {
+    if (props.source !== undefined && !props.sortKeys) return props.source;
+    return parsed.value.ok ? prettyJson(parsed.value.value, { sortKeys: props.sortKeys }) : (props.source ?? '');
+  },
   (text) => emit('copy', text),
 );
 
@@ -119,6 +127,7 @@ const { copied, copy } = useJsonCopy(
       <template v-if="shownMode === 'tree'">
         <BaseIconButton
           :label="t('jsonView.expandAll')"
+          :disabled="!tree.rows.some(row => row.expandable && !row.open)"
           size="sm"
           @click="expandAll"
         >
@@ -126,6 +135,7 @@ const { copied, copy } = useJsonCopy(
         </BaseIconButton>
         <BaseIconButton
           :label="t('jsonView.collapseAll')"
+          :disabled="!tree.rows.some(row => row.open)"
           size="sm"
           @click="collapseAll"
         >
@@ -133,7 +143,6 @@ const { copied, copy } = useJsonCopy(
         </BaseIconButton>
       </template>
       <BaseIconButton
-        v-else
         :label="t('jsonView.wrap')"
         size="sm"
         :pressed="wrap"
@@ -143,18 +152,19 @@ const { copied, copy } = useJsonCopy(
       </BaseIconButton>
       <BaseIconButton
         v-if="copyable"
-        :label="t('jsonView.copy')"
+        :label="copied ? t('jsonView.copied') : t('jsonView.copy')"
         size="sm"
         @click="copy"
       >
         <IconCheck v-if="copied" />
         <IconCopy v-else />
       </BaseIconButton>
-      <span
-        class="base-json__status"
-        role="status"
-      >{{ copied ? t('jsonView.copied') : '' }}</span>
     </div>
+    <p
+      v-if="copyable"
+      :class="failed ? 'base-json__notice base-json__notice--error' : 'base-json__status'"
+      role="status"
+    >{{ failed ? t('jsonView.copyFailed') : copied ? t('jsonView.copied') : '' }}</p>
     <div
       class="base-json__scroll"
       role="region"

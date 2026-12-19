@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { JsonValue } from '../../types';
 import BaseCheckbox from '../../../fields/Checkbox.vue';
 import BaseSwitch from '../../../fields/Switch.vue';
@@ -9,23 +10,40 @@ import BaseSlider from '../../../fields/Slider.vue';
 import BaseSpinBox from '../spin-box/BaseSpinBox.vue';
 import BaseTagsInput from '../tags-input/BaseTagsInput.vue';
 import BasePasswordField from '../text-field/BasePasswordField.vue';
-import { numericValue, stringList, stringRecord } from './lib/schema-fields';
+import { numericValue, stringList, stringRecord, type SchemaOption } from './lib/schema-fields';
 import type { SchemaFieldControlProps } from './lib/schema-control-props';
 import { useSchemaFieldInput } from './lib/use-schema-field-input';
 import SchemaOptionControl from './SchemaOptionControl.vue';
 import SchemaMediaControl from './SchemaMediaControl.vue';
 import SchemaTextControl from './SchemaTextControl.vue';
+
 const props = defineProps<SchemaFieldControlProps>();
-const emit = defineEmits<{ update: [value: JsonValue] }>();
+const emit = defineEmits<{ update: [value: JsonValue]; draftError: [message: string] }>();
 const input = useSchemaFieldInput(props, (value) => emit('update', value));
 const { text } = input;
+const controlAttrs = computed(() => ({
+  id: props.controlId,
+  'aria-describedby': props.describedBy,
+  'aria-invalid': props.invalid || undefined,
+}));
+const selected = computed(() => new Set(stringList(props.value)));
+const numberValue = computed(() => numericValue(props.value, props.field));
+
+function toggleOption(option: SchemaOption, checked: boolean): void {
+  if (props.disabled || option.disabled || selected.value.has(option.value) === checked) return;
+  const next = new Set(selected.value);
+  if (checked) next.add(option.value);
+  else next.delete(option.value);
+  emit('update', [...next]);
+}
 </script>
 
 <template>
   <component
     :is="switches ? BaseSwitch : BaseCheckbox"
     v-if="field.kind === 'boolean'"
-    :id="controlId"
+    v-bind="controlAttrs"
+    :aria-required="required || undefined"
     :model-value="value === true || value === 'true'"
     :disabled="disabled"
     @update:model-value="emit('update', $event)"
@@ -38,6 +56,8 @@ const { text } = input;
     :field="field"
     :value="value"
     :control-id="controlId"
+    :described-by="describedBy"
+    :required="required"
     :invalid="invalid"
     :disabled="disabled"
     :icon="icon"
@@ -46,6 +66,9 @@ const { text } = input;
 
   <BaseKeyValueEditor
     v-else-if="field.kind === 'keyvalue'"
+    v-bind="controlAttrs"
+    role="group"
+    :aria-label="field.label"
     :model-value="stringRecord(value)"
     :disabled="disabled"
     @update:model-value="emit('update', $event)"
@@ -53,7 +76,8 @@ const { text } = input;
 
   <BaseDateField
     v-else-if="field.kind === 'date' || field.kind === 'time'"
-    :id="controlId"
+    v-bind="controlAttrs"
+    :aria-required="required || undefined"
     :type="field.kind"
     :model-value="text"
     :disabled="disabled"
@@ -62,7 +86,8 @@ const { text } = input;
 
   <BaseColorField
     v-else-if="field.kind === 'color'"
-    :id="controlId"
+    v-bind="controlAttrs"
+    :aria-required="required || undefined"
     :model-value="text || '#000000'"
     :disabled="disabled"
     @update:model-value="emit('update', $event)"
@@ -70,8 +95,11 @@ const { text } = input;
 
   <BasePasswordField
     v-else-if="field.kind === 'secret'"
-    :id="controlId"
+    v-bind="controlAttrs"
+    :aria-required="required || undefined"
     :model-value="text"
+    :placeholder="field.placeholder"
+    :maxlength="field.maxLength"
     autocomplete="current-password"
     :invalid="invalid"
     :disabled="disabled"
@@ -93,24 +121,26 @@ const { text } = input;
     class="schema-control__range"
   >
     <BaseSlider
-      :id="controlId"
-      :model-value="numericValue(value, field)"
+      v-bind="controlAttrs"
+      :model-value="numberValue"
       :min="field.min ?? 0"
       :max="field.max ?? 100"
       :step="field.step ?? 1"
       :disabled="disabled"
       @update:model-value="emit('update', $event)"
     />
-    <span class="schema-control__range-value">{{ numericValue(value, field) }}</span>
+    <span class="schema-control__range-value">{{ numberValue }}</span>
   </span>
 
   <BaseSpinBox
     v-else-if="field.kind === 'number' || field.kind === 'rating'"
-    :id="controlId"
-    :model-value="numericValue(value, field)"
-    :min="field.kind === 'rating' ? 0 : field.min"
+    v-bind="controlAttrs"
+    :aria-required="required || undefined"
+    :model-value="numberValue"
+    :min="field.min ?? (field.kind === 'rating' ? 0 : undefined)"
     :max="field.kind === 'rating' ? (field.max ?? 5) : field.max"
     :step="field.step ?? 1"
+    :precision="field.kind === 'number' && !field.integer && field.step === undefined ? 'auto' : undefined"
     :orientation="compact ? 'horizontal' : undefined"
     :disabled="disabled"
     @update:model-value="emit('update', $event)"
@@ -128,7 +158,8 @@ const { text } = input;
 
   <span
     v-else-if="field.kind === 'multiselect'"
-    :id="controlId"
+    v-bind="controlAttrs"
+    :aria-label="field.label"
     class="schema-control__choices"
     role="group"
   >
@@ -136,15 +167,9 @@ const { text } = input;
       :is="switches ? BaseSwitch : BaseCheckbox"
       v-for="option in field.options"
       :key="option.value"
-      :model-value="stringList(value).includes(option.value)"
-      :disabled="disabled"
-      @update:model-value="
-        (checked: boolean) =>
-          emit(
-            'update',
-            checked ? [...stringList(value), option.value] : stringList(value).filter((entry) => entry !== option.value),
-          )
-      "
+      :model-value="selected.has(option.value)"
+      :disabled="disabled || option.disabled"
+      @update:model-value="toggleOption(option, $event)"
     >
       {{ option.label }}
     </component>
@@ -152,7 +177,8 @@ const { text } = input;
 
   <BaseTagsInput
     v-else-if="field.kind === 'tags'"
-    :id="controlId"
+    v-bind="controlAttrs"
+    :aria-required="required || undefined"
     :model-value="stringList(value)"
     :placeholder="field.placeholder"
     :disabled="disabled"
@@ -164,6 +190,8 @@ const { text } = input;
     :field="field"
     :value="value"
     :control-id="controlId"
+    :described-by="describedBy"
+    :required="required"
     :invalid="invalid"
     :disabled="disabled"
     :picker-error="input.pickerError.value"
@@ -175,6 +203,8 @@ const { text } = input;
     v-else
     :field="field"
     :control-id="controlId"
+    :described-by="describedBy"
+    :required="required"
     :invalid="invalid"
     :disabled="disabled"
     :icon="icon"
@@ -184,6 +214,7 @@ const { text } = input;
     :variables-open="input.variablesOpen.value"
     :anchor="input.variablesAnchor"
     @update="emit('update', $event)"
+    @draft-error="emit('draftError', $event)"
     @variables-open="input.variablesOpen.value = $event"
     @variable="input.insertVariable"
   />

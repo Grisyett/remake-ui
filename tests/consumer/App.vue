@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent, provide, ref } from 'vue';
 import { Button, ColorField, FormRow } from '@remakelive/ui';
-import { Dialog, Disclosure, FileDrop, ImportDialog, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
+import { Dialog, Disclosure, FileDrop, ImportDialog, JsonDiff, JsonEditor, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
 import { IconClose } from '@remakelive/ui/icons';
 
 const locale = ref('en');
@@ -34,8 +34,20 @@ const menuItems: MenuEntry[] = [{ id: 'open', label: 'Open item' }];
 const selected = ref('');
 const choice = ref('');
 const choices = [{ value: 'one', label: 'First choice' }, { value: 'two', label: 'Second choice' }];
-const model = ref<JsonObject>({ name: 'Ada' });
-const schema: JsonObject = { type: 'object', properties: { name: { type: 'string', title: 'Name' } } };
+const model = ref<JsonObject>({ name: 'Ada', settings: { count: 2 } });
+const schema: JsonObject = { type: 'object', required: ['name'], properties: {
+  name: { type: 'string', title: 'Name', description: 'Project title' },
+  level: { type: 'integer', title: 'Level', enum: [0, 1], default: 0 },
+  ratio: { type: 'number', title: 'Ratio', default: 0.25 },
+  settings: { type: 'object', title: 'Settings' },
+} };
+const hints = { fields: {
+  name: { template: true }, settings: { showIf: { key: 'level', equals: 1 }, advanced: true },
+} };
+const draftErrors = ref<Readonly<Record<string, string>>>({});
+const source = ref('{"raw":true}');
+const original = { details: { count: 2 } };
+const documentValue = ref({ details: { count: 2 } });
 const rows = [{ id: 'a', name: 'First row' }];
 const columns: TableColumn[] = [{ key: 'name', label: 'Project' }];
 const rowKey = (row: { id: string; name: string }) => row.id;
@@ -73,9 +85,22 @@ const pasted = ref('');
       <output data-testid="menu-result">{{ selected }}</output>
       <SearchSelect v-model="choice" :options="choices" aria-label="Choice" />
       <output data-testid="choice-result">{{ choice }}</output>
-      <SchemaForm v-model="model" :schema="schema" />
+      <SchemaForm
+        v-model="model"
+        :schema="schema"
+        :ui-hints="hints"
+        :suggestions-for="() => [{ value: 'project', label: 'Insert project' }]"
+        :field-errors="model.name ? {} : { name: 'Enter a name', settings: 'Review settings' }"
+        @draft-errors="draftErrors = $event"
+      />
       <output data-testid="schema-result">{{ model.name }}</output>
-      <JsonView :value="{ count: 2 }" />
+      <output data-testid="schema-model">{{ JSON.stringify(model) }}</output>
+      <output data-testid="draft-errors">{{ JSON.stringify(draftErrors) }}</output>
+      <JsonEditor v-model="source" label="Raw JSON" :rows="2" />
+      <button type="button" @click="source = '['">Replace source</button>
+      <button type="button" @click="documentValue.details.count++">Increment count</button>
+      <JsonView :value="documentValue" label="Document" switchable />
+      <JsonDiff :before="original" :after="documentValue" label="Changes" />
       <Notification message="Saved" />
       <Table :rows="rows" :columns="columns" :row-key="rowKey" />
       <FileDrop title="Drop file" hint="Choose a file" browse-label="Browse" paste-label="Paste" paste-blocked-label="Blocked" clipboard-label="Clipboard" unreadable-label="Unreadable" @content="pasted = $event" />

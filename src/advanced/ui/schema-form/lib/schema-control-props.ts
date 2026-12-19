@@ -19,6 +19,10 @@ export interface SchemaFieldControlProps {
   value: FieldValue;
   controlId: string;
   invalid?: boolean;
+  /** Space-separated ids of the field's description and feedback. */
+  describedBy?: string;
+  /** Announce schema requirements without enabling native form validation. */
+  required?: boolean;
   disabled?: boolean;
   switches?: boolean;
   suggestions?: readonly SchemaSuggestion[];

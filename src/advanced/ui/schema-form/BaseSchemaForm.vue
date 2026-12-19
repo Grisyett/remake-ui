@@ -1,114 +1,92 @@
 <script setup lang="ts">
-import { computed, ref, useId, type Component } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useUiLocale } from '../../locale';
-import type { JsonObject, JsonValue, OpenMediaPicker } from '../../types';
+import type { JsonObject, JsonValue } from '../../types';
 import BaseDisclosure from '../disclosure/BaseDisclosure.vue';
-import { acceptsValue, describeForm, type SchemaFieldDescriptor, type SchemaOption } from './lib/schema-fields';
-import type { SchemaSuggestion } from './lib/schema-suggestion';
-import SchemaFieldRows from './SchemaFieldRows.vue';
+import { ownField } from './lib/own-field';
+import { acceptsValue, createFormResolver, type SchemaFieldDescriptor, type SchemaOption } from './lib/schema-fields';
+import type { SchemaRowOptions, SchemaRowProps } from './lib/schema-rows-props';
+import SchemaFormSections from './SchemaFormSections.vue';
 
-const props = withDefaults(
-  defineProps<{
-    schema: JsonObject;
-    uiHints?: JsonObject;
-    fieldOptions?: Readonly<Record<string, readonly SchemaOption[]>>;
-    fieldErrors?: Readonly<Record<string, string>>;
-    suggestionsFor?: (key: string) => readonly SchemaSuggestion[];
-    openMediaPicker?: OpenMediaPicker;
-    disabled?: boolean;
-    switches?: boolean;
-    /** Dense layout: no visible labels, one control per row, optional leading icons. */
-    compact?: boolean;
-    fieldIcons?: Readonly<Record<string, Component>>;
-  }>(),
-  { uiHints: undefined, fieldOptions: () => ({}), fieldErrors: () => ({}), suggestionsFor: undefined, openMediaPicker: undefined, fieldIcons: () => ({}) },
-);
+const props = defineProps<SchemaRowOptions & {
+  schema: JsonObject;
+  uiHints?: JsonObject;
+  fieldOptions?: Readonly<Record<string, readonly SchemaOption[]>>;
+}>();
 
 const model = defineModel<JsonObject>({ required: true });
+const emit = defineEmits<{
+  /** Structured JSON drafts which cannot yet be committed to the model. */
+  draftErrors: [errors: Readonly<Record<string, string>>];
+}>();
 const { t, locale, localizedText } = useUiLocale();
 const formId = useId();
 const advancedOpen = ref(false);
 
-const groups = computed(() => {
+const resolveForm = computed(() => {
   void locale.value;
-  return describeForm(props.schema, props.uiHints, model.value, props.fieldOptions, localizedText);
+  return createFormResolver(props.schema, props.uiHints, props.fieldOptions ?? {}, localizedText);
 });
+const groups = computed(() => resolveForm.value(model.value));
+const rows = computed<SchemaRowProps>(() => ({
+  formId,
+  values: model.value,
+  fieldErrors: props.fieldErrors,
+  suggestionsFor: props.suggestionsFor,
+  openMediaPicker: props.openMediaPicker,
+  disabled: props.disabled,
+  switches: props.switches,
+  compact: props.compact,
+  fieldIcons: props.fieldIcons,
+}));
+
+// Reveal new errors, but respect a user's decision to close a section while editing elsewhere.
+watch(
+  () => new Set(groups.value.advanced.filter(field => ownField(props.fieldErrors, field.key)).map(field => field.key)),
+  (keys, previous) => {
+    for (const key of keys) {
+      if (!previous?.has(key)) {
+        advancedOpen.value = true;
+        break;
+      }
+    }
+  },
+  { immediate: true },
+);
+
+const draftErrors = new Map<string, string>();
+function setDraftError(key: string, message: string): void {
+  if (message) draftErrors.set(key, message);
+  else if (!draftErrors.delete(key)) return;
+  emit('draftErrors', Object.fromEntries(draftErrors));
+}
 
 function update(field: SchemaFieldDescriptor, value: JsonValue): void {
-  if (acceptsValue(field, value)) model.value = { ...model.value, [field.key]: value };
+  if (props.disabled || !acceptsValue(field, value) || Object.is(ownField(model.value, field.key), value)) return;
+  model.value = { ...model.value, [field.key]: value };
 }
 </script>
 
 <template>
-  <div
-    class="base-schema-form"
-    :class="{ 'base-schema-form--compact': compact }"
-    data-schema-form
-  >
-    <section
-      v-for="section in groups.basicSections"
-      :key="section.id ?? 'ungrouped'"
-      class="base-schema-form__section"
-    >
-      <header
-        v-if="section.label"
-        class="base-schema-form__header"
-      >
-        <span class="base-schema-form__section-label">{{ section.label }}</span>
-        <span
-          v-if="section.hint"
-          class="base-schema-form__section-hint"
-        >{{ section.hint }}</span>
-      </header>
-      <SchemaFieldRows
-        :fields="section.fields"
-        :values="model"
-        :form-id="formId"
-        :field-errors="fieldErrors"
-        :suggestions-for="suggestionsFor"
-        :open-media-picker="openMediaPicker"
-        :disabled="disabled"
-        :switches="switches"
-        :compact="compact"
-        :field-icons="fieldIcons"
-        @update="update"
-      />
-    </section>
+  <div class="base-schema-form" :class="{ 'base-schema-form--compact': compact }" data-schema-form>
+    <SchemaFormSections
+      :sections="groups.basicSections"
+      :rows="rows"
+      @update="update"
+      @draft-error="setDraftError"
+    />
     <BaseDisclosure
       v-if="groups.advanced.length"
       v-model:open="advancedOpen"
       :title="t('schemaForm.advanced')"
       :count="groups.advanced.length"
     >
-      <section
-        v-for="section in groups.advancedSections"
-        :key="section.id ?? 'ungrouped'"
-        class="base-schema-form__section"
-      >
-        <header
-          v-if="section.label"
-          class="base-schema-form__header"
-        >
-          <span class="base-schema-form__section-label">{{ section.label }}</span>
-          <span
-            v-if="section.hint"
-            class="base-schema-form__section-hint"
-          >{{ section.hint }}</span>
-        </header>
-        <SchemaFieldRows
-          :fields="section.fields"
-          :values="model"
-          :form-id="formId"
-          :field-errors="fieldErrors"
-          :suggestions-for="suggestionsFor"
-          :open-media-picker="openMediaPicker"
-          :disabled="disabled"
-          :switches="switches"
-          :compact="compact"
-          :field-icons="fieldIcons"
-          @update="update"
-        />
-      </section>
+      <SchemaFormSections
+        :sections="groups.advancedSections"
+        :rows="rows"
+        @update="update"
+        @draft-error="setDraftError"
+      />
     </BaseDisclosure>
   </div>
 </template>

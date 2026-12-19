@@ -1,7 +1,12 @@
+import { clipJsonText, jsonLimit } from './json-limits';
 import {
+  DEFAULT_MAX_CHARS,
+  DEFAULT_MAX_LINE_CHARS,
   jsonChildren,
   resolveJsonValue,
+  type JsonChild,
   type JsonContainer,
+  type Resolved,
   type JsonToken,
 } from './json-tokens';
 
@@ -20,6 +25,8 @@ export interface TreeOptions {
   maxChildren?: number;
   /** Total rows rendered. Default 2000. */
   maxRows?: number;
+  /** Maximum number of characters in visible JSON labels and values. Default 1,000,000. */
+  maxChars?: number;
   sortKeys?: boolean;
 }
 
@@ -51,104 +58,106 @@ const DEFAULT_MAX_ROWS = 2000;
 
 const brackets = (array: boolean): [string, string] => (array ? ['[', ']'] : ['{', '}']);
 
-export function buildTree(value: unknown, options: TreeOptions): TreeModel {
-  const maxDepth = options.maxDepth ?? DEFAULT_TREE_DEPTH;
-  const maxChildren = options.maxChildren ?? DEFAULT_MAX_CHILDREN;
-  const maxRows = options.maxRows ?? DEFAULT_MAX_ROWS;
-  const sortKeys = options.sortKeys ?? false;
-  const rows: TreeRow[] = [];
-  let truncated = false;
+interface TreeFrame {
+  id: string;
+  container: JsonContainer;
+  children: JsonChild[];
+  count: number;
+  index: number;
+}
+
+/** Both rendering and Expand all follow the same visible paths, including holes and skipped keys. */
+function* treeRows(value: unknown, options: Omit<TreeOptions, 'expanded'>, expanded?: ReadonlySet<string>): Generator<TreeRow> {
+  const maxDepth = jsonLimit(options.maxDepth, DEFAULT_TREE_DEPTH);
+  const maxRows = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
+  const maxChildren = Math.min(jsonLimit(options.maxChildren, DEFAULT_MAX_CHILDREN), Math.max(0, maxRows - 1));
+  const stack: TreeFrame[] = [];
   const ancestors = new Set<object>();
 
-  const full = (): boolean => {
-    if (rows.length >= maxRows) { truncated = true; return true; }
-    return false;
-  };
+  function node(resolved: Resolved, id: string, label: string | null, labelKind: TreeRow['labelKind']): TreeRow {
+    const depth = stack.length;
+    const base = { id, depth, label, labelKind, kind: 'node' } as const;
+    if (resolved.type !== 'container' || ancestors.has(resolved.source)) {
+      const token: JsonToken = resolved.type === 'leaf'
+        ? { kind: resolved.kind, text: resolved.text }
+        : { kind: 'string', text: '"[Circular]"' };
+      return { ...base, tokens: [token], expandable: false, open: false, array: false, count: 0 };
+    }
 
-  const visit = (input: unknown, id: string, depth: number, label: string | null, labelKind: TreeRow['labelKind']): void => {
-    if (full()) return;
-    const resolved = resolveJsonValue(input);
-    if (resolved.type === 'skip') return;
-    const base = { id, depth, label, labelKind } as const;
-    if (resolved.type === 'leaf') {
-      rows.push({ ...base, kind: 'node', tokens: [{ kind: resolved.kind, text: resolved.text }], expandable: false, open: false, array: false, count: 0 });
-      return;
+    const { array, source } = resolved;
+    const shouldOpen = depth < maxDepth && (!expanded || expanded.has(id));
+    // Array length is exact without evaluating a single item. Object counts exclude unsupported properties.
+    const arrayLength = array ? (source as unknown[]).length : undefined;
+    const limit = array && !shouldOpen ? 0 : maxChildren;
+    const children = jsonChildren(resolved, options.sortKeys, array ? limit : Infinity);
+    const count = arrayLength ?? children.length;
+    const expandable = count > 0 && depth < maxDepth;
+    const open = expandable && shouldOpen;
+    if (open) {
+      ancestors.add(source);
+      stack.push({ id, container: resolved, children, count, index: 0 });
     }
-    if (ancestors.has(resolved.source)) {
-      rows.push({ ...base, kind: 'node', tokens: [{ kind: 'string', text: '"[Circular]"' }], expandable: false, open: false, array: false, count: 0 });
-      return;
-    }
-    expandContainer(resolved, base, id, depth);
-  };
+    const [start, end] = brackets(array);
+    const text = open ? start : count ? `${start}${count}${end}` : `${start}${end}`;
+    return { ...base, tokens: [{ kind: 'punct', text }], expandable, open, array, count };
+  }
 
-  const expandContainer = (
-    container: JsonContainer,
-    base: { id: string; depth: number; label: string | null; labelKind: TreeRow['labelKind'] },
-    id: string,
-    depth: number,
-  ): void => {
-    const children = jsonChildren(container, sortKeys);
-    const [start, end] = brackets(container.array);
-    const expandable = children.length > 0 && depth < maxDepth;
-    const open = expandable && options.expanded.has(id);
-    const summary = `${start}${children.length}${end}`;
-    if (!open) {
-      rows.push({ ...base, kind: 'node', tokens: [{ kind: 'punct', text: children.length === 0 ? `${start}${end}` : summary }], expandable, open: false, array: container.array, count: children.length });
-      return;
-    }
-    rows.push({ ...base, kind: 'node', tokens: [{ kind: 'punct', text: start }], expandable, open: true, array: container.array, count: children.length });
-    ancestors.add(container.source);
-    const shown = Math.min(children.length, maxChildren);
-    for (let index = 0; index < shown; index += 1) {
-      if (full()) break;
-      const child = children[index];
-      if (child === undefined) break;
-      const childId = `${id}/${index}`;
+  const root = resolveJsonValue(value);
+  if (root.type === 'skip') return;
+  yield node(root, ROOT_ID, null, null);
+  while (stack.length) {
+    const frame = stack.at(-1);
+    if (!frame) break;
+    const { id, container, count, index } = frame;
+    if (index < Math.min(count, maxChildren)) {
+      const child = frame.children[index];
+      frame.index += 1;
       const label = child.key === null ? String(index) : JSON.stringify(child.key);
-      const labelKind = child.key === null ? 'index' : 'key';
-      const value = child.value;
-      if (value.type === 'skip') continue;
-      if (value.type === 'leaf') {
-        rows.push({ id: childId, depth: depth + 1, kind: 'node', label, labelKind, tokens: [{ kind: value.kind, text: value.text }], expandable: false, open: false, array: false, count: 0 });
-      } else if (ancestors.has(value.source)) {
-        rows.push({ id: childId, depth: depth + 1, kind: 'node', label, labelKind, tokens: [{ kind: 'string', text: '"[Circular]"' }], expandable: false, open: false, array: false, count: 0 });
-      } else {
-        expandContainer(value, { id: childId, depth: depth + 1, label, labelKind }, childId, depth + 1);
-      }
+      yield node(child.value, `${id}/${index}`, label, child.key === null ? 'index' : 'key');
+      continue;
     }
-    if (children.length > shown && !full()) {
-      truncated = true;
-      rows.push({ id: `${id}:more`, depth: depth + 1, kind: 'more', label: null, labelKind: null, tokens: [], expandable: false, open: false, array: false, count: children.length - shown });
-    }
+    stack.pop();
     ancestors.delete(container.source);
-    if (rows.length < maxRows) {
-      rows.push({ id: `${id}:close`, depth, kind: 'close', label: null, labelKind: null, tokens: [{ kind: 'punct', text: end }], expandable: false, open: false, array: container.array, count: 0 });
-    } else truncated = true;
-  };
+    const closed = { label: null, labelKind: null, expandable: false, open: false };
+    if (count > index) {
+      yield { ...closed, id: `${id}:more`, depth: stack.length + 1, kind: 'more', tokens: [], array: false, count: count - index };
+    }
+    const text = container.array ? ']' : '}';
+    yield { ...closed, id: `${id}:close`, depth: stack.length, kind: 'close', tokens: [{ kind: 'punct', text }], array: container.array, count: 0 };
+  }
+}
 
-  visit(value, ROOT_ID, 0, null, null);
+export function buildTree(value: unknown, options: TreeOptions): TreeModel {
+  const maxRows = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
+  let remaining = jsonLimit(options.maxChars, DEFAULT_MAX_CHARS);
+  const rows: TreeRow[] = [];
+  let truncated = false;
+  function clip(text: string): string {
+    const kept = clipJsonText(text, Math.min(remaining, DEFAULT_MAX_LINE_CHARS));
+    if (kept !== text) truncated = true;
+    remaining -= kept.length;
+    return kept;
+  }
+  for (const row of treeRows(value, options, options.expanded)) {
+    if (rows.length >= maxRows || remaining <= 0) { truncated = true; break; }
+    if (row.kind === 'more') truncated = true;
+    if (row.label !== null) row.label = clip(row.label);
+    for (const token of row.tokens) token.text = clip(token.text);
+    rows.push(row);
+  }
   return { rows, truncated };
 }
 
 /** Ids of every container that can be expanded within the depth and count limits (for "expand all"). */
-export function expandableIds(value: unknown, options: Pick<TreeOptions, 'maxDepth' | 'sortKeys'> & { maxNodes?: number } = {}): Set<string> {
-  const maxDepth = options.maxDepth ?? DEFAULT_TREE_DEPTH;
-  const maxNodes = options.maxNodes ?? 5000;
+export function expandableIds(value: unknown, options: Pick<TreeOptions, 'maxDepth' | 'maxChildren' | 'maxRows' | 'sortKeys'> & { maxNodes?: number } = {}): Set<string> {
+  const maxNodes = jsonLimit(options.maxNodes, 5000);
+  const maxRows = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
   const ids = new Set<string>();
-  const ancestors = new Set<object>();
-  const walk = (input: unknown, id: string, depth: number): void => {
-    if (ids.size >= maxNodes || depth >= maxDepth) return;
-    const resolved = resolveJsonValue(input);
-    if (resolved.type !== 'container' || ancestors.has(resolved.source)) return;
-    const children = jsonChildren(resolved, options.sortKeys ?? false);
-    if (children.length === 0) return;
-    ids.add(id);
-    ancestors.add(resolved.source);
-    children.forEach((child, index) => {
-      if (child.value.type === 'container') walk(child.value.source, `${id}/${index}`, depth + 1);
-    });
-    ancestors.delete(resolved.source);
-  };
-  walk(value, ROOT_ID, 0);
+  let seen = 0;
+  for (const row of treeRows(value, options)) {
+    if (seen >= maxRows || ids.size >= maxNodes) break;
+    if (row.expandable) ids.add(row.id);
+    seen += 1;
+  }
   return ids;
 }

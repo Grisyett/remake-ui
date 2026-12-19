@@ -150,7 +150,8 @@
     "code": "Code view",
     "tree": "Tree view",
     "unchanged": "{count} unchanged lines",
-    "truncated": "The document is large, so only the first part is shown. Copy it to get everything.",
+    "copyFailed": "Could not copy to the clipboard.",
+    "truncated": "Only part of the document is shown.",
     "moreItems": "{count} more entries not shown",
     "sideBySide": "Side by side",
     "unified": "Unified",
@@ -188,12 +189,16 @@
       "edit": "Edit",
       "preview": "Preview",
       "empty": "Enter a JSON object.",
+      "invalid": "Invalid JSON. Check the syntax.",
+      "numberRange": "A number is outside the safe JavaScript range. Use a string to keep all digits.",
       "objectRequired": "The document must be a JSON object.",
       "tooLarge": "The document is too large to edit here."
     }
   },
   "schemaForm": {
     "advanced": "Advanced options",
+    "invalidArray": "Enter a valid JSON array.",
+    "invalidObject": "Enter a valid JSON object.",
     "browseMedia": "Browse…",
     "changeMedia": "Change…",
     "insertVariable": "Insert variable",
