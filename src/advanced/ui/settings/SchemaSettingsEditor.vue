@@ -62,17 +62,25 @@ function save(): void {
     <fieldset v-if="actions.presets.length" class="schema-settings__presets" :disabled="locked || invalid">
       <legend>{{ t('schemaSettings.presets') }}</legend>
       <div class="schema-settings__choices">
-        <button
-          v-for="preset in actions.presets"
-          :key="preset.id"
-          type="button"
-          class="schema-settings__preset"
-          :aria-pressed="matchesSettings(values, preset.values)"
-          @click="apply(preset.values)"
-        >
-          <strong>{{ preset.label }}</strong>
-          <span v-if="preset.hint">{{ preset.hint }}</span>
-        </button>
+        <template v-for="preset in actions.presets" :key="preset.id">
+          <slot
+            name="preset"
+            :preset="preset"
+            :active="matchesSettings(values, preset.values)"
+            :disabled="locked || invalid"
+            :apply="() => apply(preset.values)"
+          >
+            <button
+              type="button"
+              class="schema-settings__preset"
+              :aria-pressed="matchesSettings(values, preset.values)"
+              @click="apply(preset.values)"
+            >
+              <strong>{{ preset.label }}</strong>
+              <span v-if="preset.hint">{{ preset.hint }}</span>
+            </button>
+          </slot>
+        </template>
       </div>
     </fieldset>
     <BaseSchemaForm
@@ -92,6 +100,7 @@ function save(): void {
       @draft-errors="errors = $event"
     />
     <div class="schema-settings__footer">
+      <slot name="actions" :dirty="dirty" :invalid="blocked" :disabled="locked" />
       <span role="status" :class="{ 'schema-settings__error': blocked }">
         {{ blocked ? t('schemaSettings.invalid') : dirty ? t('schemaSettings.dirty') : t('schemaSettings.clean') }}
       </span>

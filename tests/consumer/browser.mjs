@@ -348,6 +348,14 @@ try {
   await replaceDuringComposition(code, page.getByRole('button', { name: 'Replace template' }), 'next document');
   await code.press('Control+z');
   assert.equal(await code.inputValue(), 'next document');
+  await code.evaluate(input => input.setSelectionRange(0, 4, 'backward'));
+  await page.getByRole('button', { name: 'Insert snippet' }).click();
+  assert.equal(await code.inputValue(), 'snippet document');
+  await code.press('Control+z');
+  assert.equal(await code.inputValue(), 'next document');
+  assert.deepEqual(await code.evaluate(input => [input.selectionStart, input.selectionEnd, input.selectionDirection]), [0, 4, 'backward']);
+  await code.press('Control+y');
+  assert.equal(await code.inputValue(), 'snippet document');
 
   const logs = page.getByTestId('logs');
   const copyLogs = logs.getByRole('button', { name: 'logViewer.copyAll' });

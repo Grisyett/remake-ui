@@ -9,7 +9,7 @@ import IconCopy from '../../../../packages/icons/icons/IconCopy.vue';
 import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
 import { useCopyFeedback } from '../json/use-json-copy';
 import { pasteText, useCodeHistory, type EditorSnapshot } from './code-history';
-import { highlightCode, type CodeEditorLanguage, type CodeEditorDiagnostic } from './highlight-code';
+import { highlightCode, type CodeEditorLanguage, type CodeEditorDiagnostic, type CodeEditorTokenizer } from './highlight-code';
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<{
@@ -19,6 +19,8 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   readonly?: boolean;
   language?: CodeEditorLanguage;
+  /** Override the built-in tokenizer for a custom syntax. Return null to use native text. */
+  tokenize?: CodeEditorTokenizer;
   errorMark?: CodeEditorDiagnostic | null;
 }>(), { rows: 16, language: 'template', errorMark: null });
 const model = defineModel<string>({ default: '' });
@@ -29,7 +31,7 @@ const input = useTemplateRef('input');
 const highlight = useTemplateRef('highlight');
 const composing = ref(false);
 const locked = computed(() => props.disabled || props.readonly || composing.value);
-const tokens = computed(() => composing.value ? null : highlightCode(model.value, props.language, props.errorMark));
+const tokens = computed(() => composing.value ? null : highlightCode(model.value, props.language, props.errorMark, props.tokenize));
 const inputAttrs = computed(() => props.errorMark
   ? { ...controlAttrs.value, 'aria-invalid': true }
   : controlAttrs.value);
@@ -136,6 +138,20 @@ watch(model, value => {
   }
 });
 
+/** Insert a snippet as a single undoable edit, preserving the original selection for undo. */
+function replaceSelection(text: string): void {
+  const area = input.value;
+  if (!area || locked.value) return;
+  const state = snapshot();
+  const retained = area.value.length - (state.end - state.start);
+  const replacement = pasteText(text, area.maxLength, retained);
+  if (text && !replacement) return;
+  area.setRangeText(replacement, state.start, state.end, 'end');
+  const next = snapshot(area.value);
+  record(state, next, 'insertReplacementText');
+  restore(next);
+}
+
 async function clipboard(action: 'copy' | 'cut' | 'paste'): Promise<void> {
   const area = input.value;
   if (!area || busy.value || props.disabled || composing.value || (props.readonly && action !== 'copy')) return;
@@ -148,7 +164,6 @@ async function clipboard(action: 'copy' | 'cut' | 'paste'): Promise<void> {
     if (action === 'paste') {
       try { replacement = await navigator.clipboard.readText(); }
       catch { pasteFailed.value = true; return; }
-      replacement = pasteText(replacement, area.maxLength, text.length - (state.end - state.start));
       if (!replacement) return;
     } else {
       if (state.start === state.end) return;
@@ -158,10 +173,7 @@ async function clipboard(action: 'copy' | 'cut' | 'paste'): Promise<void> {
     // Permissions can take time. Never overwrite a subsequent edit or selection.
     if (locked.value || area !== input.value || text !== area.value || state.value !== model.value
       || state.start !== area.selectionStart || state.end !== area.selectionEnd) return;
-    area.setRangeText(replacement, state.start, state.end, 'end');
-    const next = snapshot(area.value);
-    record(state, next, action);
-    restore(next);
+    replaceSelection(replacement);
   } finally {
     busy.value = false;
   }
@@ -190,7 +202,7 @@ onBeforeUnmount(() => observer?.disconnect());
 defineExpose({
   focus: () => input.value?.focus(),
   select: () => input.value?.select(),
-  selection, setSelection, undo, redo,
+  selection, setSelection, replaceSelection, undo, redo,
 });
 </script>
 
@@ -223,7 +235,7 @@ defineExpose({
       class="rm-json-editor"
       :class="{ 'rm-json-editor--highlighted': tokens, 'rm-json-editor--invalid': errorMark, 'rm-json-editor--disabled': disabled }"
     >
-      <pre v-if="tokens" ref="highlight" class="rm-json-editor__highlight" aria-hidden="true"><span v-for="(token, index) in tokens" :key="index" :class="token.kind === 'error' ? 'rm-code-editor__mark' : 'rm-json-token--' + token.kind">{{ token.text }}</span></pre>
+      <pre v-if="tokens" ref="highlight" class="rm-json-editor__highlight" aria-hidden="true"><span v-for="(token, index) in tokens" :key="index" :class="token.kind === 'error' ? 'rm-code-editor__mark' : 'rm-json-token--' + (token.kind ?? 'plain')">{{ token.text }}</span></pre>
       <textarea
         ref="input"
         v-model="draft"
