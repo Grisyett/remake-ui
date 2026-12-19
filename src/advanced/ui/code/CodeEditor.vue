@@ -56,7 +56,8 @@ function trackSelection(): void {
   const range = selection();
   hasSelection.value = !!range && range.start !== range.end;
 }
-function snapshot(value = model.value): EditorSnapshot {
+// The textarea normalizes CRLF, and the model prop can lag a synchronous edit.
+function snapshot(value = localValue): EditorSnapshot {
   const range = selection() ?? { start: value.length, end: value.length };
   return { value, ...range, direction: input.value?.selectionDirection };
 }
@@ -70,11 +71,13 @@ function write(value: string): void {
   pasteFailed.value = false;
 }
 function restore(state: EditorSnapshot): void {
+  const area = input.value;
+  if (area && area.value !== state.value) area.value = state.value;
+  setSelection(state.start, state.end, state.direction);
   write(state.value);
   void nextTick(() => {
     if (model.value !== state.value || props.disabled) return;
     input.value?.focus();
-    setSelection(state.start, state.end, state.direction);
     syncScroll();
   });
 }
@@ -142,8 +145,7 @@ watch(model, value => {
 function replaceSelection(text: string): void {
   const area = input.value;
   if (!area || locked.value) return;
-  // A preceding synchronous insertion is already in the textarea before Vue flushes.
-  const state = snapshot(area.value);
+  const state = snapshot();
   const retained = area.value.length - (state.end - state.start);
   const replacement = pasteText(text, area.maxLength, retained);
   if (text && !replacement) return;

@@ -39,6 +39,34 @@ export async function checkReview() {
     }
     if (history.join() !== 'axy,ax,a,ax,axy') failures.push('undo/redo: ' + history.join());
 
+    const area = root.querySelector('textarea')!;
+    const original = 'a\r\nbc';
+    text.value = original;
+    await nextTick();
+    code.setSelection(2, 4, 'backward');
+    code.replaceSelection('X');
+    code.undo();
+    if (text.value !== original) failures.push('undo lost original CRLF');
+    if (area.value !== 'a\nbc' || area.selectionStart !== 2 || area.selectionEnd !== 4
+      || area.selectionDirection !== 'backward') failures.push('undo deferred document or selection');
+    code.redo();
+    if (String(text.value) !== 'a\nX') failures.push('redo missed pending edit');
+    await nextTick();
+    code.undo();
+    await nextTick();
+    if (text.value !== original || area.selectionStart !== 2 || area.selectionEnd !== 4) {
+      failures.push('CRLF selection after flush');
+    }
+    code.redo();
+    code.replaceSelection('!');
+    await nextTick();
+    if (String(text.value) !== 'a\nX!') failures.push('replacement after redo');
+    code.undo();
+    code.undo();
+    code.replaceSelection('Y');
+    await nextTick();
+    if (String(text.value) !== 'a\nY') failures.push('replacement after undo');
+
     open.value = true;
     await nextTick();
     const actions = root.querySelector('dialog footer')!;
