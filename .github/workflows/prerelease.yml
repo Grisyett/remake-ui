@@ -1,8 +1,8 @@
-name: Publish development package
+name: Publish Vue package
 
 on:
   push:
-    tags: ['v*-dev.*']
+    tags: ['v*-dev.*', 'v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
@@ -24,23 +24,31 @@ jobs:
       - name: Check tag against package version
         run: |
           version=$(node -p "require('./package.json').version")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
       - run: bun install --frozen-lockfile
       - run: bun run test
       - run: bun run build
       - name: Verify packed consumer
         run: |
+          file="remakelive-ui-${GITHUB_REF_NAME#v}.tgz"
           npm pack
           mkdir -p tests/consumer/node_modules/@remakelive/ui
-          tar -xzf remakelive-ui-*.tgz --strip-components=1 -C tests/consumer/node_modules/@remakelive/ui
+          tar -xzf "$file" --strip-components=1 -C tests/consumer/node_modules/@remakelive/ui
+          packed=$(node -p "require('./tests/consumer/node_modules/@remakelive/ui/package.json').version")
+          test "$packed" = "${GITHUB_REF_NAME#v}"
           node tests/consumer/verify-package.mjs
-      - name: Publish a new prerelease
+      - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           file="remakelive-ui-${GITHUB_REF_NAME#v}.tgz"
-          digest=$(sha256sum "$file" | cut -d' ' -f1)
-          gh release create "$GITHUB_REF_NAME" "$file" --verify-tag --prerelease \
+          sha256sum "$file" > "$file.sha256"
+          digest=$(cut -d' ' -f1 "$file.sha256")
+          extra=("$file.sha256")
+          if [[ "$GITHUB_REF_NAME" == *-dev.* ]]; then
+            extra=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "$file" "${extra[@]}" --verify-tag \
             --title "Remake UI ${GITHUB_REF_NAME#v}" --generate-notes \
             --notes "Install the attached Vue package with npm or Bun. SHA-256 for $file is $digest."
