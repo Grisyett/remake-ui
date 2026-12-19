@@ -5,11 +5,13 @@ import BaseSearchSelect from '../search-select/BaseSearchSelect.vue';
 import BaseComboBox from '../../../fields/ComboBox.vue';
 import { acceptsValue, textValue } from './lib/schema-fields';
 import type { SchemaFieldControlProps } from './lib/schema-control-props';
+import { useFieldLock } from './lib/use-field-lock';
 
 const props = defineProps<Pick<SchemaFieldControlProps,
   'field' | 'value' | 'controlId' | 'invalid' | 'disabled' | 'icon' | 'required' | 'describedBy'
 >>();
 const emit = defineEmits<{ update: [value: JsonValue] }>();
+const locked = useFieldLock(props);
 const selected = computed(() => {
   const value = props.value === undefined ? props.field.defaultValue : props.value;
   return value == null ? undefined : textValue(value);
@@ -25,7 +27,7 @@ const searchOptions = computed(() =>
 );
 
 function select(value: string | undefined): void {
-  if (props.disabled) return;
+  if (locked.value) return;
   if (!props.field.numericOptions) {
     emit('update', value ?? '');
     return;
@@ -48,7 +50,7 @@ function select(value: string | undefined): void {
     :aria-invalid="invalid || undefined"
     :aria-describedby="describedBy"
     :aria-required="required || undefined"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="select"
   >
     <template
@@ -72,7 +74,7 @@ function select(value: string | undefined): void {
     :aria-invalid="invalid || undefined"
     :aria-describedby="describedBy"
     :aria-required="required || undefined"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="select"
   >
     <template

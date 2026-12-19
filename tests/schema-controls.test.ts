@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { effectScope, nextTick, reactive } from 'vue';
+import { computed, effectScope, nextTick, reactive, ref } from 'vue';
 import type { JsonObject, JsonValue, MediaSelectionHandler } from '../src/advanced/types';
+import { useDraftErrors, watchDraftError } from '../src/advanced/ui/schema-form/lib/schema-draft-errors';
 import { describeField, textValue } from '../src/advanced/ui/schema-form/lib/schema-fields';
 import { useJsonFieldDraft } from '../src/advanced/ui/schema-form/lib/use-json-field-draft';
 import { useSchemaFieldInput } from '../src/advanced/ui/schema-form/lib/use-schema-field-input';
@@ -46,6 +47,26 @@ describe('schema controls', () => {
     expect(html).toContain('rm-json-token--boolean');
   });
 
+  test('standalone controls respect the descriptor readOnly flag without a wrapping form', async () => {
+    const descriptor = field({ type: 'object', readOnly: true });
+    const html = await render(path, { ...attrs, field: descriptor, value: {} });
+    expect(html.match(/<textarea[^>]*>/)?.[0]).toContain('disabled');
+    const base = '/src/advanced/ui/schema-form/';
+    const text = await render(base + 'SchemaTextControl.vue', {
+      ...attrs, field: descriptor, text: '{}', variableItems: [], showVariables: false, variablesOpen: false, anchor: ref(null),
+    });
+    expect(text.match(/<textarea[^>]*>/)?.[0]).toContain('disabled');
+    const option = await render(base + 'SchemaOptionControl.vue', {
+      ...attrs, field: field({ enum: ['a'], readOnly: true }), value: 'a',
+    });
+    expect(option.match(/<button[^>]*>/)?.[0]).toContain('disabled');
+    const media = await render(base + 'SchemaMediaControl.vue', {
+      ...attrs, field: field({ readOnly: true }, { kind: 'media' }), value: '', canPick: true, pickerError: '',
+    });
+    expect(media.match(/<input[^>]*>/)?.[0]).toContain('disabled');
+    expect(media.match(/<button[^>]*>/)?.[0]).toContain('disabled');
+  });
+
   test('keeps explicit empty selections and disables locked choices in a labelled group', async () => {
     const options = [{ value: '', label: 'Unset' }, { value: 'a', label: 'Locked', disabled: true }];
     const choice = field({ type: 'string', default: 'a', enum: ['', 'a'] }, { options });
@@ -78,6 +99,67 @@ describe('schema controls', () => {
 });
 
 describe('structured JSON drafts', () => {
+  test('clears a reported error when a valid edit immediately removes the field', async () => {
+    const form = effectScope();
+    const snapshots: Readonly<Record<string, string>>[] = [];
+    const setError = form.run(() => useDraftErrors(errors => snapshots.push(errors)))!;
+    const control = effectScope();
+    const draft = control.run(() => {
+      const draft = useJsonFieldDraft({ field: field({ type: 'object' }), text: '{}' }, () => control.stop());
+      watchDraftError(computed(() => draft.error.value ?? ''), message => setError('config', message));
+      return draft;
+    })!;
+    draft.edit('{');
+    await nextTick();
+    expect(snapshots).toEqual([{ config: 'invalid' }]);
+    draft.edit('{"v":3}');
+    await nextTick();
+    expect(snapshots).toEqual([{ config: 'invalid' }, {}]);
+    form.stop();
+  });
+
+  test('removing a field clears only its error and replacing the form clears the rest atomically', () => {
+    const form = effectScope();
+    const snapshots: Readonly<Record<string, string>>[] = [];
+    const setError = form.run(() => useDraftErrors(errors => snapshots.push(errors)))!;
+    const controls = ['config', '__proto__', 'options'].map(key => {
+      const scope = effectScope();
+      const message = ref('');
+      scope.run(() => watchDraftError(message, value => setError(key, value)));
+      message.value = 'invalid';
+      return scope;
+    });
+    controls[0].stop();
+    expect(snapshots.at(-1)).toEqual({ ['__proto__']: 'invalid', options: 'invalid' });
+    const count = snapshots.length;
+    form.stop();
+    controls.forEach(control => control.stop());
+    expect(snapshots.slice(count)).toEqual([{}]);
+  });
+
+  test('drops invalid drafts on readOnly, while a temporary disabled state preserves them', async () => {
+    const props = reactive({ field: field({ type: 'object' }), text: '{"stored":true}', disabled: false });
+    const values: JsonValue[] = [];
+    const draft = useJsonFieldDraft(props, value => values.push(value));
+    draft.edit('{"working":');
+    props.disabled = true;
+    await nextTick();
+    expect(draft.text.value).toBe('{"working":');
+    expect(draft.invalid.value).toBe(true);
+    props.disabled = false;
+    await nextTick();
+    expect(draft.text.value).toBe('{"working":');
+    props.field = field({ type: 'object', readOnly: true });
+    await nextTick();
+    expect(draft.text.value).toBe(props.text);
+    expect(draft.invalid.value).toBe(false);
+    draft.edit('{}');
+    expect(values).toEqual([]);
+    props.field.readOnly = false;
+    await nextTick();
+    expect(draft.text.value).toBe(props.text);
+  });
+
   test('retains source formatting, protects the model and responds to external edits', async () => {
     const props = reactive({ field: field({ type: 'array' }), text: '[]', disabled: false });
     const values: JsonValue[] = [];
@@ -165,7 +247,13 @@ test('stale media callbacks cannot overwrite edits or a newer selection', async 
   props.disabled = false;
   await nextTick();
   input.pickMedia();
-  scope.stop();
+  props.field.readOnly = true;
+  await nextTick();
+  props.field.readOnly = false;
   requests[4]({ type: 'directory', directory });
+  await nextTick();
+  input.pickMedia();
+  scope.stop();
+  requests[5]({ type: 'directory', directory });
   expect(values).toEqual([directory, '/manual']);
 });

@@ -4,6 +4,8 @@ import { Button, ColorField, FormRow } from '@remakelive/ui';
 import { SchemaRenderer, type SchemaNode } from '@remakelive/ui/advanced';
 import { Dialog, Disclosure, FileDrop, ImportDialog, JsonDiff, JsonEditor, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
 import { IconClose } from '@remakelive/ui/icons';
+import { JsonEditor as RawEditor } from '@remakelive/ui';
+import { TagsInput } from '@remakelive/ui/advanced';
 
 const locale = ref('en');
 provide(uiLocaleKey, {
@@ -47,6 +49,14 @@ const hints = { fields: {
 } };
 const draftErrors = ref<Readonly<Record<string, string>>>({});
 const source = ref('{"raw":true}');
+const extraAttrs = ref(false);
+const rawText = ref('{}');
+const tags = ref<string[]>([]);
+const branches = ref([[1], [2]]);
+const recordId = ref(1);
+const record = ref<JsonObject>({ details: {} });
+const locked = ref(false);
+const recordErrors = ref<Readonly<Record<string, string>>>({});
 const original = { details: { count: 2 } };
 const documentValue = ref({ details: { count: 2 } });
 const rows = [{ id: 'a', name: 'First row' }];
@@ -70,6 +80,11 @@ function onAction(name: string, values: JsonObject) {
 <template>
   <main class="rm-theme">
     <input aria-label="Unrelated input">
+    <div data-testid="dynamic-attrs">
+      <RawEditor v-model="rawText" label="Form JSON" :rows="1" v-bind="extraAttrs ? { name: 'data', required: true } : {}" />
+      <label>Categories <TagsInput v-model="tags" v-bind="extraAttrs ? { 'aria-invalid': true } : {}" /></label>
+      <button type="button" @click="extraAttrs = !extraAttrs">Toggle field attributes</button>
+    </div>
     <Disclosure title="Color settings">
       <FormRow data-testid="color-row" label="Color" hint="Choose a color" error="Invalid color">
         <ColorField v-model="color" />
@@ -111,6 +126,7 @@ function onAction(name: string, values: JsonObject) {
       <output data-testid="draft-errors">{{ JSON.stringify(draftErrors) }}</output>
       <JsonEditor v-model="source" label="Raw JSON" :rows="2" />
       <button type="button" @click="source = '['">Replace source</button>
+      <button type="button" @click="source = '{\r\n}'">Use CRLF</button>
       <button type="button" @click="documentValue.details.count++">Increment count</button>
       <JsonView :value="documentValue" label="Document" switchable />
       <JsonDiff :before="original" :after="documentValue" label="Changes" />
@@ -124,6 +140,23 @@ function onAction(name: string, values: JsonObject) {
       <template #manual-lead><input aria-label="Manual note"></template>
     </ImportDialog>
     <output data-testid="import-result">{{ imported }}</output>
+    <section data-testid="record-form">
+      <SchemaForm
+        v-if="!record.finished"
+        :key="recordId"
+        :model-value="record"
+        :schema="{ properties: { details: { type: 'object', title: 'Details', readOnly: locked } } }"
+        @update:model-value="record = { ...$event, finished: true }"
+        @draft-errors="recordErrors = $event"
+      />
+      <output>{{ JSON.stringify(recordErrors) }}</output>
+      <button type="button" @click="recordId++">Next record</button>
+      <button type="button" @click="locked = !locked">Change permissions</button>
+    </section>
+    <div data-testid="branches">
+      <JsonView mode="tree" :value="branches" :copyable="false" />
+      <button type="button" @click="branches.unshift([0])">Prepend branch</button>
+    </div>
     <output data-testid="import-count">{{ importCount }}</output>
     <SchemaRenderer v-model="nested" :schema="layout" @action="onAction" />
     <output data-testid="saved">{{ saved }}</output>

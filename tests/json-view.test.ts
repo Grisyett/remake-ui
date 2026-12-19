@@ -96,6 +96,77 @@ describe('JSON tree', () => {
     expect(tree.truncated).toBe(true);
   });
 
+  test('budgets separators for both disclosures and leaves, including exact fits', () => {
+    const value = { list: ['🚀'], enabled: true };
+    for (const expanded of [new Set([ROOT_ID]), expandableIds(value)]) {
+      const visibleText = (maxChars: number) => {
+        const tree = buildTree(value, { expanded, maxChars });
+        const text = tree.rows.map(row => (row.label === null ? '' : row.label + ': ') +
+          row.tokens.map(token => token.text).join('')).join('');
+        return { text, truncated: tree.truncated };
+      };
+      const whole = visibleText(Infinity);
+      expect(visibleText(whole.text.length)).toEqual({ ...whole, truncated: false });
+      for (let limit = 0; limit < whole.text.length; limit++) {
+        const preview = visibleText(limit);
+        expect(preview.truncated).toBe(true);
+        expect(preview.text.length).toBeLessThanOrEqual(limit);
+        expect(preview.text).not.toMatch(/[\uD800-\uDBFF]…/);
+      }
+    }
+  });
+
+  test('skipped keys do not consume a closing bracket or create a phantom more row', () => {
+    const expanded = new Set([ROOT_ID]);
+    const value = { skip: undefined, a: 1, fn: () => {} };
+    const whole = buildTree(value, { expanded });
+    expect(whole.rows[0].count).toBe(1);
+    expect(buildTree(value, { expanded, maxChars: 8 })).toEqual(whole);
+    expect(buildTree(value, { expanded, maxChildren: 1 })).toEqual(whole);
+  });
+
+  test('does not evaluate a hidden row before checking either traversal budget', () => {
+    let reads = 0;
+    const hidden = { get later() { reads++; return ['extra']; } };
+    const value = { first: [1], get second() { reads++; return hidden; } };
+    const nested = [1, hidden];
+    const expanded = new Set([ROOT_ID, '$/0']);
+    for (const options of [{ maxRows: 3 }, { maxChars: 15 }]) {
+      expect(buildTree(value, { ...options, expanded }).truncated).toBe(true);
+      expect([...expandableIds(value, options)]).toEqual(['$', '$/0']);
+    }
+    expect(buildTree(nested, { maxRows: 2, expanded }).rows).toHaveLength(2);
+    expect([...expandableIds(nested, { maxRows: 2 })]).toEqual(['$']);
+    expect(buildTree(hidden, { maxRows: 1, expanded }).rows).toHaveLength(1);
+    expect([...expandableIds(hidden, { maxNodes: 1 })]).toEqual(['$']);
+    expect(buildTree(hidden, { maxRows: 0, expanded }).rows).toEqual([]);
+    expect(reads).toBe(0);
+  });
+
+  test('expand all follows the configured row limit beyond 5000 nodes', () => {
+    const value = Array.from({ length: 100 }, () => Array.from({ length: 52 }, () => [0]));
+    const options = { maxDepth: Infinity, maxRows: 20_000 };
+    const expanded = expandableIds(value, options);
+    expect(expanded.size).toBe(5301);
+    expect(expandableIds(value, { ...options, maxNodes: 5 }).size).toBe(5);
+    const tree = buildTree(value, { ...options, expanded });
+    expect(tree.truncated).toBe(false);
+    expect(tree.rows.every(row => !row.expandable || row.open)).toBe(true);
+  });
+
+  test('container identity can distinguish replaced branches while editing other leaves', () => {
+    const one = [1], two = [2];
+    const value = [one, two];
+    const ids = new Map([[one, 'one'], [two, 'two']]);
+    const containerId = (path: string, source: object) => path + '@' + ids.get(source as number[]);
+    const expanded = expandableIds(value, { containerId });
+    one[0] = 3;
+    const rows = () => buildTree(value, { expanded, containerId }).rows.filter(row => row.depth === 1 && row.expandable);
+    expect(rows().map(row => row.open)).toEqual([true, true]);
+    value[0] = [4];
+    expect(rows().map(row => row.open)).toEqual([false, true]);
+  });
+
   const renderComponent = createComponentRenderer();
   const view = '/src/advanced/ui/json/BaseJsonView.vue';
   test('labels tree controls and offers wrapping in tree mode', async () => {
@@ -105,6 +176,12 @@ describe('JSON tree', () => {
     expect(html).toContain('aria-label="JSON document"');
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-label="&quot;data&quot; [1]"');
+    const collapsed = await renderComponent('/src/advanced/ui/json/JsonTreeView.vue', {
+      rows: buildTree({ one: true, two: true }, { expanded: new Set() }).rows,
+      wrap: false,
+    });
+    expect(collapsed).toContain('aria-label="JSON document {2}"');
   });
 
   test('falls back to escaped plain text for malformed JSON, even in tree mode', async () => {

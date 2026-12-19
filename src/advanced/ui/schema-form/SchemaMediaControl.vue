@@ -5,13 +5,15 @@ import BaseButton from '../../../Button.vue';
 import BaseTextField from '../../../fields/TextField.vue';
 import { mediaPath } from './lib/schema-fields';
 import type { SchemaFieldControlProps } from './lib/schema-control-props';
+import { useFieldLock } from './lib/use-field-lock';
 
-defineProps<Pick<SchemaFieldControlProps,
+const props = defineProps<Pick<SchemaFieldControlProps,
   'field' | 'value' | 'controlId' | 'invalid' | 'disabled' | 'required' | 'describedBy'
 > & { pickerError: string; canPick: boolean }>();
 const emit = defineEmits<{ updatePath: [path: string]; pick: [] }>();
 const { t } = useUiLocale();
 const errorId = useId();
+const locked = useFieldLock(props);
 </script>
 
 <template>
@@ -25,12 +27,12 @@ const errorId = useId();
       :invalid="invalid || Boolean(pickerError)"
       :aria-describedby="pickerError ? [describedBy, errorId].filter(Boolean).join(' ') : describedBy"
       :aria-required="required || undefined"
-      :disabled="disabled"
+      :disabled="locked"
       @update:model-value="emit('updatePath', $event)"
     />
     <BaseButton
       v-if="canPick"
-      :disabled="disabled"
+      :disabled="locked"
       @click="emit('pick')"
     >
       {{ mediaPath(value) ? t('schemaForm.changeMedia') : t('schemaForm.browseMedia') }}
