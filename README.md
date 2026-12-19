@@ -4,10 +4,10 @@ Remake UI is a Vue 3 component library extracted from TikTools. It provides acce
 
 ## Install
 
-Install the development prerelease from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.4).
+Install the development prerelease from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0-dev.5).
 
 ```sh
-npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.4/remakelive-ui-0.1.0-dev.4.tgz
+npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0-dev.5/remakelive-ui-0.1.0-dev.5.tgz
 ```
 
 Check the tarball’s SHA-256 against the digest on the release page. Vue `^3.5.0` is a peer dependency.
