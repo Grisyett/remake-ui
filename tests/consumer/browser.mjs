@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+async function replaceDuringComposition(editor, replace, expected) {
+  await editor.focus();
+  await editor.dispatchEvent('compositionstart');
+  await editor.evaluate(input => { input.value = 'unfinished'; });
+  await replace.evaluate(button => button.click());
+  await editor.dispatchEvent('compositionend');
+  assert.equal(await editor.inputValue(), expected);
+}
+
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
@@ -143,6 +152,12 @@ try {
   await dialog.getByRole('button', { name: 'Replace source' }).click();
   assert.equal(await editor.inputValue(), '[');
   assert.equal(await editor.getAttribute('aria-invalid'), 'true');
+  await editor.fill('{}');
+  await replaceDuringComposition(editor, dialog.getByRole('button', { name: 'Replace source' }), '[');
+  await editor.dispatchEvent('compositionstart');
+  await editor.evaluate(input => { input.value = '{"name":"春"}'; });
+  await editor.dispatchEvent('compositionend');
+  assert.equal(await editor.getAttribute('aria-invalid'), null);
   const raw = ' { "id": 9007199254740993 }\n';
   await editor.fill(raw);
   assert.equal(await editor.getAttribute('aria-invalid'), 'true');

@@ -19,7 +19,19 @@ const model = defineModel<string>({ required: true });
 const { rootAttrs, controlAttrs } = useSplitAttrs();
 const textarea = useTemplateRef('textarea');
 const pre = useTemplateRef('pre');
-const composing = ref(false);
+const compositionStart = ref<string | null>(null);
+const composing = computed(() => compositionStart.value !== null);
+const draft = computed({
+  get: () => model.value,
+  set(value: string) {
+    // Vue delays textarea updates during IME composition. An external replacement takes priority.
+    if (props.disabled || props.readonly || (composing.value && compositionStart.value !== model.value)) {
+      if (textarea.value) textarea.value.value = model.value;
+      return;
+    }
+    model.value = value;
+  },
+});
 const tokens = computed(() => {
   if (!props.highlight || composing.value || !model.value) return null;
   const highlighted = highlightJson(model.value);
@@ -65,7 +77,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
     <pre v-if="tokens" ref="pre" class="rm-json-editor__highlight" aria-hidden="true"><span v-for="(token, index) in tokens" :key="index" :class="`rm-json-token--${token.kind}`">{{ token.text }}</span></pre>
     <textarea
       ref="textarea"
-      v-model="model"
+      v-model="draft"
       class="rm-json-editor__input"
       :aria-label="label"
       :aria-invalid="invalid || undefined"
@@ -80,9 +92,9 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
       v-bind="controlAttrs"
       wrap="off"
       @scroll="syncScroll"
-      @compositionstart="composing = true"
-      @compositionend="composing = false"
-      @change="composing = false"
+      @compositionstart="compositionStart = model"
+      @compositionend="compositionStart = null"
+      @change="compositionStart = null"
     />
   </div>
 </template>
