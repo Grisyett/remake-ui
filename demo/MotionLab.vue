@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Button, Drawer, Dropdown, Popover, ToastProvider, provideComponentMotion } from '../src';
+import { Button, Drawer, Dropdown, Popover, Switch, ToastProvider, provideComponentMotion } from '../src';
 import { Dialog } from '../src/advanced';
 const enabled = ref(true);
 provideComponentMotion(enabled);
@@ -13,7 +13,7 @@ const items = [{ id: 'edit', label: 'Edit alert' }, { id: 'duplicate', label: 'D
   <section class="motion-lab" aria-labelledby="motion-lab-title">
     <h1 id="motion-lab-title">Component motion</h1>
     <p>Compare the same components with and without motion. Your system's reduced-motion preference still applies.</p>
-    <label class="motion-lab__toggle"><input v-model="enabled" type="checkbox"> Enable motion</label>
+    <div class="motion-lab__toggle"><Switch v-model="enabled">Enable motion</Switch></div>
     <ToastProvider :duration="2600" v-slot="{ notify }">
       <div class="motion-lab__controls">
         <Button @click="dialog = true">Open dialog</Button>

@@ -28,6 +28,20 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun run build:demo --base=/remake-ui/
+      - name: Verify interaction motion in Chromium
+        if: github.event_name == 'pull_request'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/remake-motion" --no-save --no-audit --no-fund playwright@1.61.1
+          "$RUNNER_TEMP/remake-motion/node_modules/.bin/playwright" install --with-deps chromium
+          cp tests/motion-browser.mjs "$RUNNER_TEMP/remake-motion/motion-browser.mjs"
+          bun run dev --host 127.0.0.1 --port 4173 --strictPort >"$RUNNER_TEMP/remake-motion-vite.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node "$RUNNER_TEMP/remake-motion/motion-browser.mjs"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist-demo

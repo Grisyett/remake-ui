@@ -49,19 +49,19 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (transition-behavior: allow-discrete) and (overlay: auto) {
     /* Only keep a top-layer shell rendered for exit. Native close still releases focus immediately. */
-    :is(.rm-command, .rm-drawer)[data-rm-motion="on"] {
+    :is(.base-dialog, .rm-command, .rm-drawer)[data-rm-motion="on"] {
       opacity: 0;
       translate: var(--rm-panel-x, 0px) var(--rm-panel-y, 4px);
       pointer-events: none;
       transition: opacity var(--rm-dialog-out) var(--rm-exit), translate var(--rm-dialog-out) var(--rm-exit),
         display var(--rm-dialog-out) allow-discrete, overlay var(--rm-dialog-out) allow-discrete;
     }
-    :is(.rm-command, .rm-drawer)[data-rm-motion="on"][open] {
+    :is(.base-dialog, .rm-command, .rm-drawer)[data-rm-motion="on"][open] {
       animation: none; opacity: 1; translate: none; pointer-events: auto;
       transition-duration: var(--rm-dialog-in); transition-timing-function: var(--rm-enter);
     }
     @starting-style {
-      :is(.rm-command, .rm-drawer)[data-rm-motion="on"][open] {
+      :is(.base-dialog, .rm-command, .rm-drawer)[data-rm-motion="on"][open] {
         opacity: 0; translate: var(--rm-panel-x, 0px) var(--rm-panel-y, 8px);
       }
     }

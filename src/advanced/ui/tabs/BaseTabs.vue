@@ -51,7 +51,7 @@ watch(selectedIndex, async () => {
   await nextTick();
   measureIndicator();
   // Fade the new content in without remounting it, so the panel keeps the state it already had.
-  if (componentMotion.value && panelElement.value) enter(panelElement.value, { shift: 4 });
+  if (componentMotion.value && typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && panelElement.value) enter(panelElement.value, { shift: 4 });
 });
 watch(() => props.tabs.length, () => nextTick(measureIndicator));
 
