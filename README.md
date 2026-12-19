@@ -159,6 +159,10 @@ const draftErrors = ref<Readonly<Record<string, string>>>({})
   on `SchemaForm` and clear the host's draft errors with the record change.
   Changing the model alone cannot distinguish a new record with identical
   committed values from an update to the current record.
+- Temporarily disabling the form preserves incomplete drafts. A media selection
+  can still apply after the form is enabled again if the target field and its
+  value stayed the same. A response received while disabled is ignored.
+  Making a field read-only clears its draft and cancels any pending selection.
 
 ### JSON components
 
@@ -166,9 +170,11 @@ The root `JsonEditor` edits raw text. Its native attributes target the
 textarea. It exposes `focus()`, `select()`, `selection()` and `setSelection()`.
 The advanced `JsonEditor` also provides an object preview and emits
 `@validation` with `{ value, error }`, including on mount. It checks
-`maxChars` (200,000 by default) before parsing. Copy passes the original draft
-to the Clipboard API. If that fails and a textarea fallback would change line
-endings, the editor reports failure and leaves the draft available for manual copying.
+`maxChars` (200,000 by default) before parsing. In Edit mode, **Copy original text**
+sends the draft to the Clipboard API. If a textarea fallback would change line
+endings, the editor reports failure. For a valid object, switch to Preview and
+choose **Copy formatted JSON** to copy a pretty-printed version. Both modes
+emit `@copy` with the text copied successfully and leave the source unchanged.
 
 Structured JSON inputs reject non-finite numbers, unsafe integers and fractions
 that would silently round to an integer, including zero. Other decimals use
@@ -177,6 +183,10 @@ identifiers as strings. `JsonView`
 shows such source documents and malformed JSON as plain text. Passing
 `source` preserves the original text when copying unless `sortKeys` is set.
 In tree mode, use the arrow keys, Home and End to navigate branches.
+The tree displays an ellipsis when counting hidden properties would require
+running getters or custom serializers. Preview limits also bound the number
+of property values inspected, including omitted properties. Copy still covers
+the full document.
 
 `JsonDiff` compares `before` and `after`. Set `switchable` to offer unified and
 side-by-side layouts. `maxLines` and `maxChars` bound the displayed output of

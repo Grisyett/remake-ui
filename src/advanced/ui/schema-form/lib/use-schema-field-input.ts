@@ -40,9 +40,17 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
   }
   watch([() => props.field.key, () => props.field.kind, locked, showVariables], () => {
     variablesOpen.value = false;
-    resetPicker();
   });
-  watch([() => props.value, () => props.field.media?.mode, () => props.field.media?.kind], resetPicker);
+  // The host may disable the form while its picker is open. Only a change to
+  // the target, its value or its edit policy makes the outstanding reply stale.
+  watch([
+    () => props.field.key,
+    () => props.field.kind,
+    () => Boolean(props.field.readOnly),
+    () => props.field.media?.mode,
+    () => props.field.media?.kind,
+    () => props.value,
+  ], resetPicker, { flush: 'sync' });
   onScopeDispose(resetPicker, true);
 
   function pickMedia(): void {
@@ -58,8 +66,9 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
         title: props.field.label,
       },
       (selection: MediaSelection | null, error?: string) => {
-        if (current !== request || locked.value) return;
+        if (current !== request) return;
         request++;
+        if (locked.value) return;
         if (error) pickerError.value = error;
         else if (selection?.type === 'file') update(selection.file);
         else if (selection?.type === 'directory') update(selection.directory);

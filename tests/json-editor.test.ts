@@ -16,6 +16,22 @@ describe('advanced JSON editor', () => {
   const render = createComponentRenderer();
   const component = '/src/advanced/ui/json/BaseJsonEditor.vue';
 
+  test('offers exactly one original-text action while editing, including invalid and read-only drafts', async () => {
+    for (const [props, disabled] of [
+      [{ modelValue: '{\r\n}' }, false],
+      [{ modelValue: '{', readonly: true }, false],
+      [{ modelValue: '  ' }, false],
+      [{ modelValue: '{}', disabled: true }, true],
+      [{ modelValue: '' }, true],
+    ] as const) {
+      const html = await render(component, props);
+      const buttons = html.match(/<button\b[^>]*aria-label="Copy[^"]*"[^>]*>/g) ?? [];
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toContain(`aria-label="${englishMessages.jsonView.copySource}"`);
+      expect(buttons[0].includes(' disabled')).toBe(disabled);
+    }
+  });
+
   test('announces the syntax error, preserves the existing hint and emits initial validation', async () => {
     const results: JsonEditorValidation[] = [];
     const html = await render(component, {

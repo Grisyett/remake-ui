@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { effectScope } from 'vue';
+import { computed, effectScope, reactive } from 'vue';
 import { buildTree, expandableIds, ROOT_ID } from '../src/advanced/ui/json/json-tree';
 import { linesText, plainTextLines, prettyJson, tokenizeJson, tokenizeJsonSource } from '../src/advanced/ui/json/json-tokens';
 import { useJsonCopy } from '../src/advanced/ui/json/use-json-copy';
@@ -143,6 +143,78 @@ describe('JSON tree', () => {
     expect(reads).toBe(0);
   });
 
+  test('summarizes missing properties without mistaking them for omitted visible data', () => {
+    const expanded = new Set([ROOT_ID]);
+    const value = { optional: undefined, fn: () => {}, symbol: Symbol() };
+    const empty = buildTree(value, { expanded, maxRows: 1 });
+    expect(empty.rows[0]).toMatchObject({ count: 0, expandable: false, tokens: [{ kind: 'punct', text: '{}' }] });
+    expect(empty.truncated).toBe(false);
+    expect(expandableIds(value, { maxRows: 1 }).size).toBe(0);
+    const summary = buildTree({ ...value, data: { toJSON: 'text' }, enabled: false }, { expanded: new Set() });
+    expect(summary.rows[0].tokens[0].text).toBe('{2}');
+    const known = { ...value, valid: false };
+    expect(buildTree(known, { expanded, maxRows: 1 }).truncated).toBe(true);
+    const hidden = buildTree(known, { expanded, maxChildren: 0 });
+    expect(hidden.rows.find(row => row.kind === 'more')?.count).toBe(1);
+    expect(hidden.truncated).toBe(true);
+    const sorted = buildTree({ z: 1, b: null, a: undefined }, { expanded, maxChildren: 1, sortKeys: true });
+    expect(sorted.rows[1].label).toBe('"b"');
+    expect(sorted.rows[0].count).toBe(2);
+    expect(sorted.rows[2]).toMatchObject({ kind: 'more', count: 1 });
+  });
+
+  test('hidden accessors and serializers stay unevaluated, including the 501st child', () => {
+    let reads = 0;
+    const entries = {};
+    for (let i = 0; i < 501; i++) {
+      Object.defineProperty(entries, i, { enumerable: true, get: () => { reads++; return i; } });
+    }
+    const expanded = new Set([ROOT_ID]);
+    const collapsed = buildTree(entries, { expanded: new Set() });
+    expect(collapsed.rows[0]).toMatchObject({ countUnknown: true, expandable: true, open: false });
+    expect(collapsed.rows[0].tokens[0].text).toBe('{…}');
+    const hidden = buildTree(entries, { expanded, maxChildren: 0 });
+    expect(hidden.rows[1]).toMatchObject({ kind: 'more', countUnknown: true });
+    expect(hidden.truncated).toBe(true);
+    const custom = { data: { toJSON() { reads++; return undefined; } } };
+    expect(buildTree(custom, { expanded, maxDepth: 0 }).rows[0].countUnknown).toBe(true);
+    expect(reads).toBe(0);
+    const visible = buildTree(entries, { expanded });
+    expect(reads).toBe(500);
+    expect(visible.rows[0]).toMatchObject({ countUnknown: true, count: 500 });
+    expect(visible.rows[501]).toMatchObject({ kind: 'more', countUnknown: true });
+    expect(visible.truncated).toBe(true);
+    reads = 0;
+    expect([...expandableIds(entries)]).toEqual([ROOT_ID]);
+    expect(reads).toBe(500);
+  });
+
+  test('shares a scan budget across nested properties even when getters are omitted', () => {
+    let reads = 0;
+    const skipped = {};
+    for (let i = 0; i < 100; i++) {
+      Object.defineProperty(skipped, i, { enumerable: true, get: () => { reads++; return undefined; } });
+    }
+    const expanded = new Set([ROOT_ID, '$/0']);
+    const output = buildTree({ skipped }, { expanded, maxRows: 4 });
+    expect(reads).toBe(7); // Eight total inspections, including the parent key.
+    expect(output.truncated).toBe(true);
+    expect(output.rows[1].countUnknown).toBe(true);
+    reads = 0;
+    const local = buildTree(skipped, { expanded, maxChildren: 1 });
+    expect(reads).toBe(8);
+    expect(local.truncated).toBe(true);
+    expect(local.rows[1]).toMatchObject({ kind: 'more', countUnknown: true });
+  });
+
+  test('refreshes descriptor-only summaries when a reactive property becomes serializable', () => {
+    const value = reactive<{ optional?: boolean }>({ optional: undefined });
+    const tree = computed(() => buildTree(value, { expanded: new Set() }));
+    expect(tree.value.rows[0].count).toBe(0);
+    value.optional = false;
+    expect(tree.value.rows[0].count).toBe(1);
+  });
+
   test('expand all follows the configured row limit beyond 5000 nodes', () => {
     const value = Array.from({ length: 100 }, () => Array.from({ length: 52 }, () => [0]));
     const options = { maxDepth: Infinity, maxRows: 20_000 };
@@ -199,6 +271,20 @@ describe('JSON tree', () => {
       wrap: false,
     });
     expect(collapsed).toContain('aria-label="JSON document {2}"');
+  });
+
+  test('uses an accessible description instead of publishing an invented hidden count', async () => {
+    let reads = 0;
+    const value = { get extra() { reads++; return 1; } };
+    const path = '/src/advanced/ui/json/JsonTreeView.vue';
+    const closed = buildTree({ records: value }, { expanded: new Set([ROOT_ID]) });
+    const html = await renderComponent(path, { rows: closed.rows, wrap: true });
+    expect(html).toContain('aria-label="&quot;records&quot; Further entries not inspected"');
+    const partial = buildTree(value, { expanded: new Set([ROOT_ID]), maxChildren: 0 });
+    const marker = await renderComponent(path, { rows: partial.rows, wrap: true });
+    expect(marker).toContain('Further entries not inspected');
+    expect(marker).not.toContain('0 more entries');
+    expect(reads).toBe(0);
   });
 
   test('falls back to escaped plain text for malformed JSON, even in tree mode', async () => {

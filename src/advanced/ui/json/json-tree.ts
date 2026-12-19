@@ -1,4 +1,4 @@
-import { childrenOf } from './json-children';
+import { childrenOf, createJsonScanBudget, type JsonObjectCursor, type JsonScanBudget } from './json-children';
 import { clipJsonText, jsonLimit } from './json-limits';
 import {
   DEFAULT_MAX_CHARS,
@@ -44,8 +44,10 @@ export interface TreeRow {
   expandable: boolean;
   open: boolean;
   array: boolean;
-  /** Number of members of a container; the number of omitted members for `more` rows. */
+  /** Confirmed members, or confirmed omitted members for `more` rows. */
   count: number;
+  /** The exact total would require reading hidden values or exceeding the scan budget. */
+  countUnknown?: boolean;
 }
 
 export interface TreeModel {
@@ -65,7 +67,45 @@ interface TreeFrame {
   container: JsonContainer;
   children: Generator<JsonChild>;
   first?: JsonChild;
+  cursor?: JsonObjectCursor;
   index: number;
+}
+
+type MemberCount = Pick<TreeRow, 'count' | 'countUnknown'>;
+
+/** A descriptor can identify ordinary JSON data without invoking an accessor or toJSON. */
+function hiddenMembers(source: object, cursor: JsonObjectCursor, budget: JsonScanBudget): MemberCount {
+  let count = 0;
+  let uncertain = false;
+  for (let at = cursor.index; at < cursor.keys.length; at++) {
+    if (!budget.remaining) return { count, countUnknown: true };
+    budget.remaining--;
+    try {
+      const key = cursor.keys[at];
+      // Vue proxies track membership checks, but not descriptor reads.
+      if (!(key in source)) continue;
+      const descriptor = Object.getOwnPropertyDescriptor(source, key);
+      if (!descriptor) continue;
+      if (descriptor.get) {
+        uncertain = true;
+        continue;
+      }
+      const value: unknown = descriptor.value;
+      if (value === undefined || typeof value === 'symbol') continue;
+      if (value !== null && (typeof value === 'object' || typeof value === 'function') && 'toJSON' in value) {
+        // A data property named "toJSON" need not be a serializer.
+        const serializer = Object.getOwnPropertyDescriptor(value, 'toJSON');
+        if (!serializer || serializer.get || typeof serializer.value === 'function') {
+          uncertain = true;
+          continue;
+        }
+      }
+      if (typeof value !== 'function') count++;
+    } catch {
+      uncertain = true;
+    }
+  }
+  return uncertain ? { count, countUnknown: true } : { count };
 }
 
 type ExpansionOptions = Omit<TreeOptions, 'expanded'> & { maxNodes?: number };
@@ -83,6 +123,10 @@ function walkTree(
   let rowsLeft = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
   let charsLeft = jsonLimit(options.maxChars, DEFAULT_MAX_CHARS);
   let nodesLeft = expanded ? Infinity : jsonLimit(options.maxNodes, Infinity);
+  const scan = createJsonScanBudget(rowsLeft, charsLeft);
+  const scanPerObject = createJsonScanBudget(maxChildren, charsLeft).remaining;
+  // Hidden counts must never consume the budget for visible values.
+  const descriptors = createJsonScanBudget(rowsLeft, charsLeft);
   const stack: TreeFrame[] = [];
   const ancestors = new Set<object>();
   let truncated = false;
@@ -120,74 +164,77 @@ function walkTree(
     const { array, source } = resolved;
     const id = key === null ? ROOT_ID : options.containerId?.(path, source, stack[depth - 1].container.source, key) ?? path;
     const shouldOpen = depth < maxDepth && (!expanded || expanded.has(id));
-    const children = childrenOf(resolved, options.sortKeys);
+    const cursor = array ? undefined : { keys: Object.keys(source), index: 0, limit: scanPerObject };
+    const children = childrenOf(resolved, options.sortKeys, scan, cursor);
     // A labeled row requires one character each for the label and value, plus ": ".
-    const canReadChild = rowsLeft > 1 && charsLeft >= 5 && nodesLeft > 1;
-    let count: number;
+    const canReadChild = shouldOpen && maxChildren > 0 && rowsLeft > 1 && charsLeft >= 5 && nodesLeft > 1;
+    let members: MemberCount;
     let first: JsonChild | undefined;
-    if (array) {
-      count = (source as unknown[]).length;
-    } else if ((!shouldOpen || !maxChildren) && canReadChild) {
-      // Object summaries omit undefined properties, functions and failed getters.
-      count = 0;
-      for (const _ of children) count++;
+    if (!cursor) {
+      members = { count: (source as unknown[]).length };
+    } else if (!canReadChild) {
+      members = hiddenMembers(source, cursor, descriptors);
     } else {
-      count = Object.keys(source).length;
-      if (count && canReadChild) {
-        first = children.next().value;
-        if (!first) count = 0;
-      }
+      if (options.sortKeys) cursor.keys.sort();
+      first = children.next().value;
+      members = first ? { count: 1 } : hiddenMembers(source, cursor, descriptors);
     }
-    const expandable = count > 0 && depth < maxDepth;
+    const nonempty = members.count > 0 || !!members.countUnknown;
+    const expandable = nonempty && depth < maxDepth;
     const open = expandable && shouldOpen;
     const [start, end] = brackets(array);
-    const text = open ? start : count ? `${start}${count}${end}` : `${start}${end}`;
-    const row: TreeRow = { ...base, id, tokens: [{ kind: 'punct', text }], expandable, open, array, count };
+    const summary = members.countUnknown ? '…' : members.count || '';
+    const text = open ? start : `${start}${summary}${end}`;
+    const row: TreeRow = { ...base, id, tokens: [{ kind: 'punct', text }], expandable, open, array, ...members };
     append(row);
     if (open) {
       ancestors.add(source);
-      stack.push({ row, container: resolved, children, first, index: 0 });
+      stack.push({ row, container: resolved, children, first, cursor: first ? cursor : undefined, index: 0 });
     }
+  }
+
+  function finishCount(frame: TreeFrame): void {
+    if (!frame.cursor) return;
+    const rest = hiddenMembers(frame.container.source, frame.cursor, descriptors);
+    frame.row.count = frame.index + rest.count;
+    if (rest.countUnknown) frame.row.countUnknown = true;
   }
 
   if (!rowsLeft || !charsLeft || !nodesLeft) return value !== undefined;
   const root = resolveJsonValue(value);
   if (root.type === 'skip') return false;
   node(root, ROOT_ID, null, null);
-  while (stack.length) {
-    if (!rowsLeft || !charsLeft || !nodesLeft) return true;
+  while (stack.length && rowsLeft && charsLeft && nodesLeft) {
     const frame = stack[stack.length - 1];
     const { row, container, index } = frame;
-    if (index < Math.min(row.count, maxChildren)) {
-      // Arrays have an exact length. Objects may have only skipped properties
-      // left, in which case the final bracket can still fit in one character.
-      if (charsLeft < 4 && container.array) return true;
+    if (!scan.truncated && index < maxChildren && charsLeft >= 4) {
       const child = frame.first ?? frame.children.next().value;
       frame.first = undefined;
       if (child) {
-        if (charsLeft < 4) return true;
         frame.index++;
         node(child.value, `${row.id}/${index}`, child.key ?? String(index), child.key === null ? 'index' : 'key');
         continue;
       }
-      row.count = index;
-    } else if (!container.array && index && row.count > index) {
-      // The "more" row counts serializable members, not the raw object keys.
-      row.count = index;
-      for (const _ of frame.children) row.count++;
     }
     stack.pop();
     ancestors.delete(container.source);
+    finishCount(frame);
     const closed = { label: null, labelKind: null, expandable: false, open: false };
-    if (row.count > index) {
+    if (row.count > index || row.countUnknown) {
       truncated = true;
-      append({ ...closed, id: `${row.id}:more`, depth: row.depth + 1, kind: 'more', tokens: [], array: false, count: row.count - index });
-      if (!rowsLeft) return true;
+      if (index < maxChildren && charsLeft < 4) break;
+      append({
+        ...closed, id: `${row.id}:more`, depth: row.depth + 1, kind: 'more', tokens: [], array: false,
+        count: row.count - index, countUnknown: row.countUnknown,
+      });
+      if (!rowsLeft) break;
     }
     const text = container.array ? ']' : '}';
     append({ ...closed, id: `${row.id}:close`, depth: row.depth, kind: 'close', tokens: [{ kind: 'punct', text }], array: container.array, count: 0 });
   }
-  return truncated;
+  // Even a truncated traversal must report truthful counts for open ancestors.
+  for (const frame of stack) finishCount(frame);
+  return truncated || stack.length > 0 || scan.truncated;
 }
 
 export function buildTree(value: unknown, options: TreeOptions): TreeModel {

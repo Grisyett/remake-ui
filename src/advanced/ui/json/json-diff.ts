@@ -337,16 +337,25 @@ export function jsonEqual(a: unknown, b: unknown): boolean {
 
 function equalResolved(a: Resolved, b: Resolved): boolean {
   // Track pairs rather than individual objects: one shared object can match several distinct copies.
-  const seen = new WeakMap<object, WeakSet<object>>();
+  const equalPairs = new WeakMap<object, WeakSet<object>>();
   const leftPath = new Map<object, object>();
   const rightPath = new Set<object>();
-  const pending: ([Resolved, Resolved] | { leave: [object, object] })[] = [[a, b]];
+  let cycles = 0;
+  const pending: ([Resolved, Resolved] | { leave: [object, object]; cycles: number })[] = [[a, b]];
   while (pending.length) {
     const pair = pending.pop();
     if (!pair) break;
     if ('leave' in pair) {
-      leftPath.delete(pair.leave[0]);
-      rightPath.delete(pair.leave[1]);
+      const [left, right] = pair.leave;
+      leftPath.delete(left);
+      rightPath.delete(right);
+      // A match involving a back edge depends on the current ancestors. Only
+      // memoize completed subtrees that encountered no cycles of their own.
+      if (pair.cycles === cycles) {
+        const matches = equalPairs.get(left);
+        if (matches) matches.add(right);
+        else equalPairs.set(left, new WeakSet([right]));
+      }
       continue;
     }
     const [left, right] = pair;
@@ -363,20 +372,18 @@ function equalResolved(a: Resolved, b: Resolved): boolean {
     // A repeated object elsewhere in the document is still an ordinary value.
     if (leftPath.has(left.source) || rightPath.has(right.source)) {
       if (leftPath.get(left.source) !== right.source) return false;
+      cycles += 1;
       continue;
     }
     if (left.source === right.source && !leftPath.size) continue;
-    const matches = seen.get(left.source);
-    if (matches?.has(right.source)) continue;
-    if (matches) matches.add(right.source);
-    else seen.set(left.source, new WeakSet([right.source]));
+    if (equalPairs.get(left.source)?.has(right.source)) continue;
 
     const mine = jsonChildren(left);
     const theirs = jsonChildren(right);
     if (mine.length !== theirs.length) return false;
     leftPath.set(left.source, right.source);
     rightPath.add(right.source);
-    pending.push({ leave: [left.source, right.source] });
+    pending.push({ leave: [left.source, right.source], cycles });
     const lookup = left.array ? null : new Map(theirs.map(child => [child.key, child.value]));
     for (const [index, child] of mine.entries()) {
       const other = lookup ? lookup.get(child.key) : theirs[index]?.value;

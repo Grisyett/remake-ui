@@ -90,7 +90,16 @@ try {
     assert.equal(await firstBranch.getAttribute('aria-expanded'), 'true');
     await tree.getByText('Prepend branch').click();
     assert.equal(await firstBranch.getAttribute('aria-expanded'), 'false', name);
+    assert.equal(await tree.getByRole('button', { name: /^1\b/ }).getAttribute('aria-expanded'), 'true', name);
+    assert.equal(await tree.getByRole('button', { name: /^3\b/ }).getAttribute('aria-expanded'), 'false', name);
   }
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const serialized = page.getByTestId('serialized');
+  assert.match(await serialized.textContent(), /private item/);
+  await serialized.getByRole('button', { name: 'jsonView.tree' }).click();
+  assert.match(await serialized.textContent(), /private item/);
+  await serialized.getByRole('button', { name: 'jsonView.copy' }).click();
+  await page.waitForFunction(async () => await navigator.clipboard.readText() === JSON.stringify(['private item'], null, 2));
   await page.getByRole('button', { name: 'Open dialog' }).click();
   const dialog = page.getByRole('dialog', { name: 'Example dialog' });
   assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);
@@ -163,8 +172,7 @@ try {
   const raw = ' { "id": 9007199254740993 }\n';
   await editor.fill(raw);
   assert.equal(await editor.getAttribute('aria-invalid'), 'true');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await dialog.locator('.base-json-editor').getByRole('button', { name: 'jsonView.copy' }).click();
+  await dialog.locator('.base-json-editor').getByRole('button', { name: 'jsonView.copySource' }).click();
   await page.waitForFunction(async expected => await navigator.clipboard.readText() === expected, raw);
   // Exercise the actual textarea fallback inside an open native modal.
   await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', {
@@ -178,6 +186,17 @@ try {
   await dialog.locator('.base-json-editor').getByRole('button', { name: /^jsonView\.cop/ }).click();
   await dialog.locator('.base-json-editor').getByText('jsonView.copyFailed').waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), other);
+  assert.equal(await page.getByTestId('copied-text').textContent(), other);
+  await dialog.getByRole('button', { name: 'jsonView.editor.preview' }).click();
+  assert.equal(await dialog.locator('.base-json-editor').getByRole('button', { name: /^jsonView\.cop/ }).count(), 1);
+  await dialog.getByRole('button', { name: 'jsonView.copyFormatted' }).click();
+  await page.waitForFunction(async () => await navigator.clipboard.readText() === '{}');
+  assert.equal(await page.getByTestId('copied-text').textContent(), '{}');
+  await dialog.getByRole('button', { name: 'jsonView.editor.edit' }).click();
+  assert.equal(JSON.parse(await page.getByTestId('source-text').textContent()), '{\r\n}');
+  assert.equal(await dialog.getByText('jsonView.copyFailed').count(), 0);
+  await editor.fill('[');
+  assert.equal(await dialog.getByRole('button', { name: 'jsonView.copyFormatted' }).count(), 0);
   await page.evaluate(() => Reflect.deleteProperty(navigator.clipboard, 'writeText'));
   const view = dialog.getByRole('region', { name: 'Document', exact: true });
   await dialog.getByRole('button', { name: 'jsonView.tree' }).click();

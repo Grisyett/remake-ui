@@ -218,7 +218,7 @@ describe('structured JSON drafts', () => {
   });
 });
 
-test('stale media callbacks cannot overwrite edits or a newer selection', async () => {
+function mediaPicker() {
   const requests: MediaSelectionHandler[] = [];
   const scope = effectScope();
   const props = reactive({
@@ -231,6 +231,56 @@ test('stale media callbacks cannot overwrite edits or a newer selection', async 
   const values: JsonValue[] = [];
   const input = scope.run(() => useSchemaFieldInput(props, value => values.push(value)))!;
   const directory = { referenceVersion: 1, name: 'Media', path: '/media' };
+  return { scope, props, input, requests, directory, values };
+}
+
+test('a picker opened by the host survives a temporary form lock but cannot reply while locked', async () => {
+  const { scope, props, input, requests, directory, values } = mediaPicker();
+  input.pickMedia();
+  props.disabled = true;
+  await nextTick();
+  input.pickMedia();
+  expect(requests).toHaveLength(1);
+  props.disabled = false;
+  await nextTick();
+  requests[0]({ type: 'directory', directory });
+  expect(values).toEqual([directory]);
+
+  input.pickMedia();
+  props.disabled = true;
+  await nextTick();
+  requests[1]({ type: 'directory', directory });
+  props.disabled = false;
+  await nextTick();
+  requests[1]({ type: 'directory', directory });
+  expect(values).toEqual([directory]);
+  scope.stop();
+});
+
+test('a temporary lock does not revive requests after changing the field, value or readOnly state', async () => {
+  const { scope, props, input, requests, directory, values } = mediaPicker();
+  for (const change of [
+    () => { props.value = '/other'; },
+    () => { props.field.key = 'replacement'; },
+    () => { props.field.readOnly = true; },
+  ]) {
+    input.pickMedia();
+    props.disabled = true;
+    await nextTick();
+    change();
+    await nextTick();
+    props.field.readOnly = false;
+    props.disabled = false;
+    await nextTick();
+    requests.at(-1)!({ type: 'directory', directory });
+  }
+  expect(requests).toHaveLength(3);
+  expect(values).toEqual([]);
+  scope.stop();
+});
+
+test('stale media callbacks cannot overwrite edits or a newer selection', async () => {
+  const { scope, props, input, requests, directory, values } = mediaPicker();
   input.pickMedia();
   input.pickMedia();
   requests[0](null, 'Old failure');

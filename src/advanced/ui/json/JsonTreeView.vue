@@ -13,6 +13,7 @@ const tree = ref<HTMLElement>();
 function disclosureLabel(row: TreeRow): string {
   const name = row.label ?? t('jsonView.region');
   if (row.open) return name;
+  if (row.countUnknown) return `${name} ${t('jsonView.moreItemsUnknown')}`;
   const summary = row.array ? `[${row.count}]` : `{${row.count}}`;
   return `${name} ${summary}`;
 }
@@ -59,7 +60,7 @@ function navigate(event: KeyboardEvent, index: number): void {
         v-if="row.kind === 'more'"
         class="base-json__more"
       >
-        {{ t('jsonView.moreItems', { count: row.count }) }}
+        {{ row.countUnknown ? t('jsonView.moreItemsUnknown') : t('jsonView.moreItems', { count: row.count }) }}
       </p>
       <button
         v-else-if="row.expandable"
