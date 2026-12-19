@@ -40,7 +40,9 @@ let wasFocused = false;
 const { field, sync, scroll, hover, hovered } = useTemplateMirror(root, mirror);
 const active = ref(0);
 const searching = ref(false);
-const locked = computed(() => composing.value || props.disabled || props.readonly);
+const editable = computed(() => !props.disabled && !props.readonly);
+const locked = computed(() => composing.value || !editable.value);
+watch(editable, () => dismiss());
 const source = computed(() => text.value.replace(/\r\n?/g, '\n'));
 const parts = computed(() => templateParts(source.value));
 const paths = computed(() => {
@@ -236,8 +238,11 @@ function keydown(event: KeyboardEvent) {
 const bindings = computed(() => ({
   ...controlAttrs.value, invalid: props.invalid, disabled: props.disabled, readonly: props.readonly,
   modelValue: text.value, 'onUpdate:modelValue': onInput,
-  'aria-autocomplete': 'list',
-  'aria-haspopup': 'listbox',
+  // A textarea retains its native multiline textbox role and keyboard behavior.
+  role: editable.value && !props.multiline ? 'combobox' : undefined,
+  'aria-expanded': editable.value && !props.multiline ? matches.value.length > 0 : undefined,
+  'aria-autocomplete': editable.value ? 'list' : undefined,
+  'aria-haspopup': editable.value ? 'listbox' : undefined,
   'aria-controls': matches.value.length ? id : undefined,
   'aria-activedescendant': matches.value.length ? id + '-' + active.value : undefined,
   'aria-describedby': [controlAttrs.value['aria-describedby'], details.value && id].filter(Boolean).join(' ') || undefined,

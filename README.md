@@ -4,10 +4,10 @@ Remake UI is a Vue 3 component library extracted from TikTools. It provides acce
 
 ## Install
 
-Install the stable package from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.1.0).
+Install the stable package from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.2.0).
 
 ```sh
-npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0/remakelive-ui-0.1.0.tgz
+npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.2.0/remakelive-ui-0.2.0.tgz
 ```
 
 Check the tarball’s SHA-256 against the digest on the release page or the attached `.sha256` file. Vue `^3.5.0` is a peer dependency.
@@ -193,6 +193,11 @@ Type `{{` followed by a path or use Ctrl+Space within an expression. The first
 dismiss. Tab leaves the field unless you set `accept-on-tab`. Hover, tap or
 move the caret into a token to inspect it. Insertion preserves literal paths
 and surrounding fallback branches such as `|| 'Guest'`.
+
+The editable input uses the combobox role. Its expanded state tracks the
+suggestion list. The textarea retains its native multiline textbox role.
+Both keep focus in the field and identify the active list option. Read-only
+fields allow token inspection and suppress completion.
 
 Pass only authorized metadata. Supply the latest permitted `sample` with
 `sampleAllowed: true` to preview it. Otherwise the editor shows the configured

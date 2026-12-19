@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { TemplateEditor, type TemplateSuggestion } from '@remakelive/ui/advanced';
 
 const single = ref('');
+const locked = ref(false);
 const multi = ref('');
 const record = ref('A');
 const suggestions = ref<TemplateSuggestion[]>([
@@ -19,7 +20,8 @@ const suggestions = ref<TemplateSuggestion[]>([
 <template>
   <div style="max-width: 320px">
     <button type="button" @mousedown.prevent @click="record = 'B'; suggestions = [{ value: 'event.b', label: 'Record B' }]">Switch</button>
-    <TemplateEditor :key="record" v-model="single" aria-label="Single line" :suggestions="suggestions" :max-length="120" />
+    <button type="button" @mousedown.prevent @click="locked = !locked">Toggle readonly</button>
+    <TemplateEditor :key="record" v-model="single" :readonly="locked" aria-label="Single line" :suggestions="suggestions" :max-length="120" />
     <TemplateEditor v-model="multi" aria-label="Message" :suggestions="suggestions" multiline :rows="3" accept-on-tab />
     <button type="button" @mousedown.prevent @click="suggestions = suggestions.map(s => ({ ...s, sampleAllowed: false }))">Revoke</button>
     <button type="button" @mousedown.prevent @click="multi = 'New document'">Replace</button>

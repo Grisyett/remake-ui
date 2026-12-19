@@ -13,6 +13,34 @@ export async function checkTemplateEditor(browser) {
   const selection = node => node.evaluate(el => [el.selectionStart, el.selectionEnd]);
   const setCaret = (node, offset) => node.evaluate((el, pos) => { el.focus(); el.setSelectionRange(pos, pos); }, offset);
 
+  const session = await page.context().newCDPSession(page);
+  async function checkAccessibility(field, expanded) {
+    const name = await field.getAttribute('aria-label');
+    const { nodes } = await session.send('Accessibility.getFullAXTree');
+    const node = nodes.find(n => !n.ignored && n.name?.value === name);
+    const props = Object.fromEntries(node.properties.map(({ name, value }) => [name, value]));
+    assert.equal(props.focused?.value, true);
+    if (field === single) {
+      assert.equal(node.role.value, 'combobox');
+      assert.equal(props.expanded?.value, expanded);
+    } else {
+      assert.equal(node.role.value, 'textbox');
+      assert.equal(props.multiline?.value, true);
+      assert.equal(await field.getAttribute('aria-expanded'), null);
+    }
+    if (expanded) {
+      assert.equal(props.autocomplete?.value, 'list');
+      assert.equal(props.hasPopup?.value, 'listbox');
+      assert.equal(props.controls?.relatedNodes[0]?.idref, await choices.getAttribute('id'));
+      const option = choices.locator('[aria-selected=true]');
+      assert.equal(props.activedescendant?.relatedNodes[0]?.idref, await option.getAttribute('id'));
+      assert.doesNotMatch(JSON.stringify(nodes), /hidden-value|not-authorized/);
+    } else {
+      assert.equal(props.controls, undefined);
+      assert.equal(props.activedescendant, undefined);
+    }
+  }
+
   await single.fill('{{ ');
   await choices.waitFor();
   assert.equal(await choices.getByRole('option').count(), 50);
@@ -27,6 +55,7 @@ export async function checkTemplateEditor(browser) {
   assert.match(await choices.innerText(), /event.code\s+••••/);
   assert.match(await choices.innerText(), /event.type\s+string/);
   await single.press('ArrowUp');
+  await checkAccessibility(single, true);
   assert.match(await choices.locator('[aria-selected=true]').innerText(), /event.empty/);
   await single.press('ArrowDown');
   await single.press('Enter');
@@ -40,6 +69,7 @@ export async function checkTemplateEditor(browser) {
   assert.equal(await single.inputValue(), inserted);
   await setCaret(single, 7);
   await detail.getByText('event.name · Alice').waitFor();
+  await checkAccessibility(single, false);
   await page.getByText('Revoke').click();
   await detail.getByText('event.name · Example').waitFor();
   await single.press('Escape');
@@ -73,6 +103,19 @@ export async function checkTemplateEditor(browser) {
   await single.fill('{{ event.');
   await single.press('Escape');
   await choices.waitFor({ state: 'hidden' });
+  await checkAccessibility(single, false);
+  await single.press('Control+Space');
+  await choices.waitFor();
+  const toggle = page.getByText('Toggle readonly');
+  await toggle.click();
+  await choices.waitFor({ state: 'hidden' });
+  assert.equal(await single.evaluate(el => el.readOnly), true);
+  assert.equal(await single.getAttribute('aria-autocomplete'), null);
+  await single.press('Control+Space');
+  await single.press('Enter');
+  await toggle.click();
+  assert.equal(await choices.count(), 0);
+  assert.equal(await single.inputValue(), '{{ event.');
   await single.press('Control+Space');
   await choices.waitFor();
   await single.press('Tab');
@@ -80,7 +123,9 @@ export async function checkTemplateEditor(browser) {
   assert.equal(await single.inputValue(), '{{ event.');
   await multi.fill('line\n{{ event.f');
   await choices.getByRole('option', { name: /Flag/ }).waitFor();
+  await checkAccessibility(multi, true);
   await multi.press('Tab');
+  await checkAccessibility(multi, false);
   assert.equal(await multi.inputValue(), 'line\n{{ event.flag }}');
   await multi.press('End');
   await multi.press('Enter');
