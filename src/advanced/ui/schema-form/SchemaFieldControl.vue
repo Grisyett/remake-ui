@@ -20,7 +20,7 @@ import SchemaTextControl from './SchemaTextControl.vue';
 const props = defineProps<SchemaFieldControlProps>();
 const emit = defineEmits<{ update: [value: JsonValue]; draftError: [message: string] }>();
 const input = useSchemaFieldInput(props, (value) => emit('update', value));
-const { text } = input;
+const { text, locked } = input;
 const controlAttrs = computed(() => ({
   id: props.controlId,
   'aria-describedby': props.describedBy,
@@ -30,7 +30,7 @@ const selected = computed(() => new Set(stringList(props.value)));
 const numberValue = computed(() => numericValue(props.value, props.field));
 
 function toggleOption(option: SchemaOption, checked: boolean): void {
-  if (props.disabled || option.disabled || selected.value.has(option.value) === checked) return;
+  if (locked.value || option.disabled || selected.value.has(option.value) === checked) return;
   const next = new Set(selected.value);
   if (checked) next.add(option.value);
   else next.delete(option.value);
@@ -45,7 +45,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     v-bind="controlAttrs"
     :aria-required="required || undefined"
     :model-value="value === true || value === 'true'"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="emit('update', $event)"
   >
     <template v-if="!bare">{{ field.label }}</template>
@@ -70,7 +70,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     role="group"
     :aria-label="field.label"
     :model-value="stringRecord(value)"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="emit('update', $event)"
   />
 
@@ -80,7 +80,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     :aria-required="required || undefined"
     :type="field.kind"
     :model-value="text"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="emit('update', $event)"
   />
 
@@ -89,7 +89,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     v-bind="controlAttrs"
     :aria-required="required || undefined"
     :model-value="text || '#000000'"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="emit('update', $event)"
   />
 
@@ -102,7 +102,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     :maxlength="field.maxLength"
     autocomplete="current-password"
     :invalid="invalid"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="emit('update', $event)"
   >
     <template
@@ -126,7 +126,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
       :min="field.min ?? 0"
       :max="field.max ?? 100"
       :step="field.step ?? 1"
-      :disabled="disabled"
+      :disabled="locked"
       @update:model-value="emit('update', $event)"
     />
     <span class="schema-control__range-value">{{ numberValue }}</span>
@@ -142,7 +142,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     :step="field.step ?? 1"
     :precision="field.kind === 'number' && !field.integer && field.step === undefined ? 'auto' : undefined"
     :orientation="compact ? 'horizontal' : undefined"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="emit('update', $event)"
   >
     <template
@@ -168,7 +168,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
       v-for="option in field.options"
       :key="option.value"
       :model-value="selected.has(option.value)"
-      :disabled="disabled || option.disabled"
+      :disabled="locked || option.disabled"
       @update:model-value="toggleOption(option, $event)"
     >
       {{ option.label }}
@@ -181,7 +181,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     :aria-required="required || undefined"
     :model-value="stringList(value)"
     :placeholder="field.placeholder"
-    :disabled="disabled"
+    :disabled="locked"
     @update:model-value="emit('update', $event)"
   />
 

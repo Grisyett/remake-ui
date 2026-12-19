@@ -129,7 +129,9 @@ function controlKind(
   if (kind === 'keyvalue') return 'keyvalue';
   if (schema.type === 'object') {
     // Editing a nested object as a string map would stringify all its values.
-    return !schema.properties && isObject(schema.additionalProperties) && schema.additionalProperties.type === 'string'
+    const hasDeclaredFields = [schema.properties, schema.patternProperties]
+      .some(properties => isObject(properties) && Object.keys(properties).length > 0);
+    return !hasDeclaredFields && isObject(schema.additionalProperties) && schema.additionalProperties.type === 'string'
       ? 'keyvalue' : 'json';
   }
   if (schema.format === 'date' || kind === 'date') return 'date';

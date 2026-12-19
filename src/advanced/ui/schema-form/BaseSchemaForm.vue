@@ -4,6 +4,7 @@ import { useUiLocale } from '../../locale';
 import type { JsonObject, JsonValue } from '../../types';
 import BaseDisclosure from '../disclosure/BaseDisclosure.vue';
 import { ownField } from './lib/own-field';
+import { useDraftErrors } from './lib/schema-draft-errors';
 import { acceptsValue, createFormResolver, type SchemaFieldDescriptor, type SchemaOption } from './lib/schema-fields';
 import type { SchemaRowOptions, SchemaRowProps } from './lib/schema-rows-props';
 import SchemaFormSections from './SchemaFormSections.vue';
@@ -54,12 +55,7 @@ watch(
   { immediate: true },
 );
 
-const draftErrors = new Map<string, string>();
-function setDraftError(key: string, message: string): void {
-  if (message) draftErrors.set(key, message);
-  else if (!draftErrors.delete(key)) return;
-  emit('draftErrors', Object.fromEntries(draftErrors));
-}
+const setDraftError = useDraftErrors(errors => emit('draftErrors', errors));
 
 function update(field: SchemaFieldDescriptor, value: JsonValue): void {
   if (props.disabled || !acceptsValue(field, value) || Object.is(ownField(model.value, field.key), value)) return;

@@ -338,10 +338,17 @@ export function jsonEqual(a: unknown, b: unknown): boolean {
 function equalResolved(a: Resolved, b: Resolved): boolean {
   // Track pairs rather than individual objects: one shared object can match several distinct copies.
   const seen = new WeakMap<object, WeakSet<object>>();
-  const pending: [Resolved, Resolved][] = [[a, b]];
+  const leftPath = new Map<object, object>();
+  const rightPath = new Set<object>();
+  const pending: ([Resolved, Resolved] | { leave: [object, object] })[] = [[a, b]];
   while (pending.length) {
     const pair = pending.pop();
     if (!pair) break;
+    if ('leave' in pair) {
+      leftPath.delete(pair.leave[0]);
+      rightPath.delete(pair.leave[1]);
+      continue;
+    }
     const [left, right] = pair;
     if (left.type === 'skip') {
       if (right.type !== 'skip') return false;
@@ -352,7 +359,13 @@ function equalResolved(a: Resolved, b: Resolved): boolean {
       continue;
     }
     if (right.type !== 'container' || left.array !== right.array) return false;
-    if (left.source === right.source) continue;
+    // A cycle must return to the corresponding ancestor on both sides.
+    // A repeated object elsewhere in the document is still an ordinary value.
+    if (leftPath.has(left.source) || rightPath.has(right.source)) {
+      if (leftPath.get(left.source) !== right.source) return false;
+      continue;
+    }
+    if (left.source === right.source && !leftPath.size) continue;
     const matches = seen.get(left.source);
     if (matches?.has(right.source)) continue;
     if (matches) matches.add(right.source);
@@ -361,6 +374,9 @@ function equalResolved(a: Resolved, b: Resolved): boolean {
     const mine = jsonChildren(left);
     const theirs = jsonChildren(right);
     if (mine.length !== theirs.length) return false;
+    leftPath.set(left.source, right.source);
+    rightPath.add(right.source);
+    pending.push({ leave: [left.source, right.source] });
     const lookup = left.array ? null : new Map(theirs.map(child => [child.key, child.value]));
     for (const [index, child] of mine.entries()) {
       const other = lookup ? lookup.get(child.key) : theirs[index]?.value;

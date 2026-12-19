@@ -19,6 +19,10 @@ describe('schema field conversion', () => {
     expect(acceptsValue(nested, source)).toBe(false);
     expect(acceptsValue(nested, { a: [] })).toBe(true);
     expect(field({ type: 'object', additionalProperties: { type: 'string' } }).kind).toBe('keyvalue');
+    const dictionary = { type: 'object', properties: {}, additionalProperties: { type: 'string' } };
+    expect(field(dictionary).kind).toBe('keyvalue');
+    expect(field({ ...dictionary, properties: { nested: { type: 'object' } } }).kind).toBe('json');
+    expect(field({ ...dictionary, patternProperties: { '^items': { type: 'array' } } }).kind).toBe('json');
     expect(field({ type: 'object', additionalProperties: true }).kind).toBe('json');
     expect(field({ type: 'object' }, { kind: 'keyvalue' }).kind).toBe('keyvalue');
     expect(parseJsonField(source, field({ type: 'string', format: 'json' }))).toBe(source);

@@ -2,12 +2,14 @@ import { computed, ref, watch } from 'vue';
 import type { JsonValue } from '../../../types';
 import { parseJsonInput } from '../../json/json-input';
 import { parseJsonField, textValue, type SchemaFieldDescriptor } from './schema-fields';
+import { useFieldLock } from './use-field-lock';
 
 /** Preserve a structured field's source while the parent holds its parsed value. */
 export function useJsonFieldDraft(
   props: Readonly<{ field: SchemaFieldDescriptor; text: string; disabled?: boolean }>,
   update: (value: JsonValue) => void,
 ) {
+  const locked = useFieldLock(props);
   const draft = ref<string>();
   let pendingText: string | undefined;
   const shape = computed(() => {
@@ -35,10 +37,11 @@ export function useJsonFieldDraft(
       draft.value = undefined;
     }
   });
-  watch([() => props.field.key, shape], reset);
+  // A disabled form may only be saving. A read-only field must show the committed value.
+  watch([() => props.field.key, shape, () => Boolean(props.field.readOnly)], reset);
 
   function edit(value: string): void {
-    if (props.disabled) return;
+    if (locked.value) return;
     if (!shape.value) {
       update(value);
       return;
@@ -50,5 +53,5 @@ export function useJsonFieldDraft(
     update(next);
   }
 
-  return { text, invalid, error, edit };
+  return { text, invalid, error, edit, locked };
 }

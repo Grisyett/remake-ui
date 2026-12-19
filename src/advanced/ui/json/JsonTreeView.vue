@@ -10,6 +10,13 @@ const emit = defineEmits<{ toggle: [id: string] }>();
 const { t } = useUiLocale();
 const tree = ref<HTMLElement>();
 
+function disclosureLabel(row: TreeRow): string {
+  const name = row.label ?? t('jsonView.region');
+  if (row.open) return name;
+  const summary = row.array ? `[${row.count}]` : `{${row.count}}`;
+  return `${name} ${summary}`;
+}
+
 // Keep native disclosure buttons and Tab/Enter/Space. Arrows jump between visible branches.
 function navigate(event: KeyboardEvent, index: number): void {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -59,7 +66,7 @@ function navigate(event: KeyboardEvent, index: number): void {
         class="base-json__toggle"
         type="button"
         :aria-expanded="row.open"
-        :aria-label="row.label ?? t('jsonView.region')"
+        :aria-label="disclosureLabel(row)"
         @keydown="navigate($event, index)"
         @click="emit('toggle', row.id)"
       >

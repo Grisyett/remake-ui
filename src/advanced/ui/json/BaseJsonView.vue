@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue';
+import { computed, isReactive, shallowRef, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import BaseIconButton from '../button/BaseIconButton.vue';
 import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
@@ -72,7 +72,17 @@ const code = computed<JsonLines>(() => {
 const expanded = shallowRef<ReadonlySet<string>>(new Set([ROOT_ID]));
 // Ids are index paths. An unrelated document or a new key order must not expand the wrong branch.
 watch([parsed, () => props.sortKeys], () => { expanded.value = new Set([ROOT_ID]); });
-const treeOptions = computed(() => ({ maxDepth: props.treeDepth, maxRows: props.maxLines, maxChars: props.maxChars, sortKeys: props.sortKeys }));
+// Reactive insertions and moves can put a different container at the same path.
+const identities = new WeakMap<object, number>();
+let nextIdentity = 0;
+function containerId(path: string, source: object): string {
+  if (!isReactive(source)) return path;
+  if (!identities.has(source)) identities.set(source, ++nextIdentity);
+  return `${path}@${identities.get(source)}`;
+}
+const treeOptions = computed(() => ({
+  maxDepth: props.treeDepth, maxRows: props.maxLines, maxChars: props.maxChars, sortKeys: props.sortKeys, containerId,
+}));
 const tree = computed(() => (shownMode.value === 'tree' && parsed.value.ok
   ? buildTree(parsed.value.value, { ...treeOptions.value, expanded: expanded.value })
   : { rows: [], truncated: false }));

@@ -3,7 +3,80 @@ import {
   changedTopLevelKeys, diffJson, diffSequences, foldRows, jsonEqual, segmentLine,
 } from '../src/advanced/ui/json/json-diff';
 import { unifiedDiffRows, visibleDiffRows } from '../src/advanced/ui/json/json-diff-view';
+import { parseJsonInput } from '../src/advanced/ui/json/json-input';
+import { linesText, prettyJson, tokenizeJson, tokenizeJsonSource } from '../src/advanced/ui/json/json-tokens';
 import { createComponentRenderer } from './render-component';
+
+describe('JSON values used for comparisons', () => {
+  test('invokes toJSON with the original receiver and key without accessing its call property', () => {
+    let reads = 0;
+    const toJSON = Object.defineProperty(function (this: { id: number }, key: string) {
+      return `${this.id}:${key}`;
+    }, 'call', { get() { reads++; throw new Error('not a method'); } });
+    const before = { data: { id: 1, toJSON } };
+    const after = { data: { id: 2, toJSON } };
+    const values = [before.data, after, Object.assign(() => {}, { id: 3, toJSON })];
+    expect(linesText(tokenizeJson(values).lines)).toBe(JSON.stringify(values, null, 2));
+    expect(prettyJson(before, { sortKeys: true })).toBe(JSON.stringify(before, null, 2));
+    expect(diffJson(before, after).identical).toBe(false);
+    expect(jsonEqual(before, after)).toBe(false);
+    expect(changedTopLevelKeys(before, after).changed).toEqual(['data']);
+    expect(reads).toBe(0);
+  });
+
+  test('defers resolving siblings until the current container needs its closing comma', () => {
+    let reads = 0;
+    const value = { a: [1], get b() { reads++; return false; } };
+    for (const maxLines of [1, 2, 3]) {
+      expect(tokenizeJson(value, { maxLines }).truncated).toBe(true);
+    }
+    const prefix = '{\n  "a": [\n    1\n  ]';
+    expect(linesText(tokenizeJson(value, { maxChars: prefix.length }).lines)).toBe(prefix);
+    expect(reads).toBe(0);
+    expect(linesText(tokenizeJson(value, { maxLines: 4 }).lines)).toBe(prefix + ',');
+    expect(reads).toBe(1);
+    expect(linesText(tokenizeJson(value).lines)).toBe(JSON.stringify(value, null, 2));
+  });
+
+  test('bounds fallback indentation without clipping deep values or changing key order', () => {
+    const depth = 350;
+    // BigInt forces the tolerant fallback even on engines with an iterative JSON.stringify.
+    let nested: unknown = { z: 1n, a: 2 };
+    for (let i = 0; i < depth; i++) nested = [nested];
+    for (const sortKeys of [true, false]) {
+      const text = prettyJson(nested, { sortKeys });
+      expect(text.length).toBeLessThan(depth * 500);
+      const expected = sortKeys ? '{"a":2,"z":1}' : '{"z":1,"a":2}';
+      expect(text.replace(/\s+/g, '')).toBe('['.repeat(depth) + expected + ']'.repeat(depth));
+    }
+  });
+
+  test('preserves raw source when a fractional part would disappear or underflow to zero', () => {
+    for (const literal of ['1e-500', '-2E-324', '12.9999999999999999', '9007199254740991.1', '100000000000000001e-17']) {
+      const source = `{"nested":[${literal}]}`;
+      expect(parseJsonInput(source)).toEqual({ error: 'numberRange' });
+      const result = tokenizeJsonSource(source);
+      expect(result.plain).toBe(true);
+      expect(linesText(result.lines)).toBe(source);
+    }
+  });
+
+  test('keeps malformed text lines, including a final lone carriage return', () => {
+    const source = 'bad\rrow\r\nend\r';
+    const result = tokenizeJsonSource(source, { maxLines: 4, maxChars: 12 });
+    expect(linesText(result.lines)).toBe('bad\nrow\nend\n');
+    expect(result.truncated).toBe(false);
+    expect(tokenizeJsonSource(source, { maxLines: 3 }).truncated).toBe(true);
+  });
+
+  test('accepts ordinary decimals, exponents and escaped numeric-looking text', () => {
+    const source = String.raw`{"1e500":"a \"quoted\" 1e-500 \\ 9007199254740993", "numbers":[0, -0, 0.10, 1.20e1, 120e-1, 0e-999, 5e-324, 1E-7, 1.25e+2, 0.30000000000000004]}`;
+    expect(parseJsonInput(source)).toEqual({ value: JSON.parse(source) });
+    expect(parseJsonInput('[1e-]')).toEqual({ error: 'invalid' });
+    const depth = 10_000;
+    expect(parseJsonInput('['.repeat(depth) + '0.25' + ']'.repeat(depth)).error).toBeUndefined();
+  });
+});
 
 describe('JSON edit scripts', () => {
   test('reconstructs both sequences with a shortest script, including repeated lines', () => {
@@ -140,5 +213,6 @@ describe('Structural JSON comparison', () => {
     expect(jsonEqual(left, right)).toBe(true);
     right.value = 2;
     expect(jsonEqual(left, right)).toBe(false);
+    expect(jsonEqual(left, { value: 1, self: left })).toBe(false);
   });
 });

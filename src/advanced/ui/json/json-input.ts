@@ -2,6 +2,22 @@ import type { JsonValue } from '../../types';
 
 type JsonInput = { value: JsonValue; error?: never } | { value?: never; error: 'invalid' | 'numberRange' };
 
+function inNumberRange(literal: string): boolean {
+  const value = Number(literal);
+  if (!Number.isFinite(value)) return false;
+  if (!Number.isInteger(value)) return true;
+  if (!Number.isSafeInteger(value)) return false;
+  if (!/[.eE]/.test(literal)) return true;
+
+  // A nonzero fractional part can round to an integer, including zero on
+  // underflow. Account for the exponent so 1.20e1 and 120e-1 still pass.
+  const [mantissa, exponent = '0'] = literal.split(/[eE]/);
+  const point = mantissa.indexOf('.');
+  const decimals = point < 0 ? 0 : mantissa.length - point - 1;
+  const power = Number(exponent) - decimals;
+  return power >= 0 || !/[1-9]/.test(mantissa.replace('.', '').slice(power));
+}
+
 /** Reject numbers that would silently change an identifier or turn into null on the next save. */
 export function parseJsonInput(text: string, shape?: 'array' | 'object'): JsonInput {
   let value: JsonValue;
@@ -14,18 +30,12 @@ export function parseJsonInput(text: string, shape?: 'array' | 'object'): JsonIn
     return { error: 'invalid' };
   }
 
-  // A JSON.parse reviver uses the JS call stack even for otherwise valid deep inputs.
-  const pending = [value];
-  while (pending.length) {
-    const item = pending.pop();
-    if (typeof item === 'number' && (!Number.isFinite(item) || (Number.isInteger(item) && !Number.isSafeInteger(item)))) {
-      return { error: 'numberRange' };
-    }
-    if (item && typeof item === 'object') {
-      for (const child of Object.values(item)) {
-        if (child !== undefined) pending.push(child);
-      }
-    }
+  // JSON.parse has checked the grammar. Scan the original literals without
+  // a recursive reviver, skipping quoted text and consuming escapes in pairs.
+  let quoted = false;
+  for (const [token] of text.matchAll(/\\.|"|-?\d[\d.eE+-]*/g)) {
+    if (token === '"') quoted = !quoted;
+    else if (!quoted && !inNumberRange(token)) return { error: 'numberRange' };
   }
   return { value };
 }

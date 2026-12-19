@@ -2,11 +2,12 @@ import { onScopeDispose, ref, shallowRef, type ShallowRef } from 'vue';
 
 const COPY_FEEDBACK_MS = 1600;
 
-async function writeClipboard(text: string): Promise<boolean> {
+async function writeClipboard(text: string, isCurrent: () => boolean): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
+    if (!isCurrent()) return false;
     try { fallbackCopy(text); return true; } catch { return false; }
   }
 }
@@ -35,7 +36,7 @@ function createFeedback<K>(duration: number) {
     reset();
     let text: string | undefined;
     try { text = textSource(); } catch { /* Serialization failed. */ }
-    const ok = text !== undefined && await writeClipboard(text);
+    const ok = text !== undefined && await writeClipboard(text, () => current === request);
     // A slow permission prompt can resolve after another attempt or after unmount.
     if (current !== request) return;
     timer = setTimeout(reset, duration);
@@ -68,11 +69,16 @@ export function fallbackCopy(text: string): void {
   const focused = document.activeElement;
   const area = document.createElement('textarea');
   area.value = text;
+  // Textareas normalize CRLF and CR. Never report a different draft as successfully copied.
+  if (area.value !== text) throw new Error('Clipboard fallback would change line endings');
   area.setAttribute('readonly', '');
   area.style.position = 'fixed';
   area.style.opacity = '0';
-  document.body.append(area);
+  // Content outside an open modal is inert and cannot receive a selection.
+  (focused?.closest('dialog[open]') ?? document.body).append(area);
   try {
+    area.focus({ preventScroll: true });
+    if (document.activeElement !== area) throw new Error('Cannot focus clipboard fallback');
     area.select();
     if (!document.execCommand('copy')) throw new Error('Copy failed');
   } finally {

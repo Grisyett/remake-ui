@@ -50,7 +50,7 @@ const rows = computed(() => props.fields.map(field => {
           :described-by="describedBy"
           :required="field.required"
           :invalid="Boolean(error)"
-          :disabled="disabled || field.readOnly"
+          :disabled="disabled"
           :bare="field.kind === 'boolean' && !compact"
           :switches="switches"
           :compact="compact"

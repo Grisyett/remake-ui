@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, useId, watch, type Ref } from 'vue';
+import { computed, nextTick, useId, type Ref } from 'vue';
 import { useUiLocale } from '../../locale';
 import type { JsonValue } from '../../types';
 import JsonEditor from '../../../JsonEditor.vue';
@@ -10,6 +10,7 @@ import BaseMenu from '../menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '../menu/menu-types';
 import IconPlus from '../../../../packages/icons/icons/IconPlus.vue';
 import type { SchemaFieldControlProps } from './lib/schema-control-props';
+import { watchDraftError } from './lib/schema-draft-errors';
 import { useJsonFieldDraft } from './lib/use-json-field-draft';
 
 const props = defineProps<Pick<SchemaFieldControlProps,
@@ -29,17 +30,14 @@ const emit = defineEmits<{
 }>();
 const { t } = useUiLocale();
 const errorId = useId();
-const { text: source, error, invalid: invalidJson, edit } = useJsonFieldDraft(props, value => emit('update', value));
+const { text: source, error, invalid: invalidJson, edit, locked } = useJsonFieldDraft(props, value => emit('update', value));
 
 const draftError = computed(() => {
   if (!error.value) return '';
   if (error.value === 'numberRange') return t('jsonView.editor.numberRange');
   return t(props.field.arrayJson ? 'schemaForm.invalidArray' : 'schemaForm.invalidObject');
 });
-watch(draftError, message => emit('draftError', message));
-onBeforeUnmount(() => {
-  if (draftError.value) emit('draftError', '');
-});
+watchDraftError(draftError, message => emit('draftError', message));
 
 const control = computed(() => ({
   id: props.controlId,
@@ -47,7 +45,7 @@ const control = computed(() => ({
   modelValue: source.value,
   placeholder: props.field.placeholder,
   invalid: props.invalid || invalidJson.value,
-  disabled: props.disabled,
+  disabled: locked.value,
   'aria-describedby': invalidJson.value ? [props.describedBy, errorId].filter(Boolean).join(' ') : props.describedBy,
   'aria-required': props.required || undefined,
   onFocus: rememberEditor,
@@ -60,7 +58,7 @@ function rememberEditor(event: FocusEvent): void {
 }
 
 function insert(token: string): void {
-  if (props.disabled) return;
+  if (locked.value) return;
   const input = editor?.isConnected ? editor : null;
   const value = input?.value ?? source.value;
   const start = input?.selectionStart ?? value.length;
@@ -118,8 +116,8 @@ function insert(token: string): void {
         :label="t('schemaForm.insertVariable')"
         variant="default"
         aria-haspopup="menu"
-        :aria-expanded="variablesOpen && !disabled"
-        :disabled="disabled"
+        :aria-expanded="variablesOpen && !locked"
+        :disabled="locked"
         @click="emit('variablesOpen', !variablesOpen)"
       >
         <IconPlus />
@@ -127,7 +125,7 @@ function insert(token: string): void {
     </span>
     <BaseMenu
       v-if="showVariables"
-      :open="variablesOpen && !disabled"
+      :open="variablesOpen && !locked"
       :items="variableItems"
       :anchor="anchor.value"
       placement="bottom-end"

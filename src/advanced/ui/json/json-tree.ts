@@ -1,8 +1,8 @@
+import { childrenOf } from './json-children';
 import { clipJsonText, jsonLimit } from './json-limits';
 import {
   DEFAULT_MAX_CHARS,
   DEFAULT_MAX_LINE_CHARS,
-  jsonChildren,
   resolveJsonValue,
   type JsonChild,
   type JsonContainer,
@@ -25,9 +25,11 @@ export interface TreeOptions {
   maxChildren?: number;
   /** Total rows rendered. Default 2000. */
   maxRows?: number;
-  /** Maximum number of characters in visible JSON labels and values. Default 1,000,000. */
+  /** Maximum characters in visible JSON labels, separators and values. Default 1,000,000. */
   maxChars?: number;
   sortKeys?: boolean;
+  /** Optionally distinguish mutable branches that have occupied the same index path. */
+  containerId?: (path: string, source: object) => string;
 }
 
 export interface TreeRow {
@@ -59,105 +61,146 @@ const DEFAULT_MAX_ROWS = 2000;
 const brackets = (array: boolean): [string, string] => (array ? ['[', ']'] : ['{', '}']);
 
 interface TreeFrame {
-  id: string;
+  row: TreeRow;
   container: JsonContainer;
-  children: JsonChild[];
-  count: number;
+  children: Generator<JsonChild>;
+  first?: JsonChild;
   index: number;
 }
 
-/** Both rendering and Expand all follow the same visible paths, including holes and skipped keys. */
-function* treeRows(value: unknown, options: Omit<TreeOptions, 'expanded'>, expanded?: ReadonlySet<string>): Generator<TreeRow> {
+type ExpansionOptions = Omit<TreeOptions, 'expanded'> & { maxNodes?: number };
+
+/** Share a single bounded traversal. Check capacity before asking for the next child,
+ * since even a skipped row can invoke getters or an expensive toJSON method. */
+function walkTree(
+  value: unknown,
+  options: ExpansionOptions,
+  visit: (row: TreeRow) => void,
+  expanded?: ReadonlySet<string>,
+): boolean {
   const maxDepth = jsonLimit(options.maxDepth, DEFAULT_TREE_DEPTH);
-  const maxRows = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
-  const maxChildren = Math.min(jsonLimit(options.maxChildren, DEFAULT_MAX_CHILDREN), Math.max(0, maxRows - 1));
+  const maxChildren = jsonLimit(options.maxChildren, DEFAULT_MAX_CHILDREN);
+  let rowsLeft = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
+  let charsLeft = jsonLimit(options.maxChars, DEFAULT_MAX_CHARS);
+  let nodesLeft = expanded ? Infinity : jsonLimit(options.maxNodes, Infinity);
   const stack: TreeFrame[] = [];
   const ancestors = new Set<object>();
+  let truncated = false;
 
-  function node(resolved: Resolved, id: string, label: string | null, labelKind: TreeRow['labelKind']): TreeRow {
+  function clip(text: string, reserve = 0): string {
+    const kept = clipJsonText(text, Math.min(charsLeft - reserve, DEFAULT_MAX_LINE_CHARS));
+    if (kept !== text) truncated = true;
+    charsLeft -= kept.length;
+    return kept;
+  }
+
+  function append(row: TreeRow): void {
+    for (const token of row.tokens) token.text = clip(token.text);
+    rowsLeft--;
+    if (row.expandable) nodesLeft--;
+    visit(row);
+  }
+
+  function node(resolved: Resolved, path: string, label: string | null, labelKind: TreeRow['labelKind']): void {
     const depth = stack.length;
-    const base = { id, depth, label, labelKind, kind: 'node' } as const;
+    if (label !== null) {
+      charsLeft -= 2; // Both the leaf and disclosure templates print ": ".
+      label = clip(label, 1); // Leave room for the value or an ellipsis.
+    }
+    const base = { id: path, depth, label, labelKind, kind: 'node' } as const;
     if (resolved.type !== 'container' || ancestors.has(resolved.source)) {
       const token: JsonToken = resolved.type === 'leaf'
         ? { kind: resolved.kind, text: resolved.text }
         : { kind: 'string', text: '"[Circular]"' };
-      return { ...base, tokens: [token], expandable: false, open: false, array: false, count: 0 };
+      append({ ...base, tokens: [token], expandable: false, open: false, array: false, count: 0 });
+      return;
     }
 
     const { array, source } = resolved;
+    const id = depth ? options.containerId?.(path, source) ?? path : ROOT_ID;
     const shouldOpen = depth < maxDepth && (!expanded || expanded.has(id));
-    // Array length is exact without evaluating a single item. Object counts exclude unsupported properties.
-    const arrayLength = array ? (source as unknown[]).length : undefined;
-    const limit = array && !shouldOpen ? 0 : maxChildren;
-    const children = jsonChildren(resolved, options.sortKeys, array ? limit : Infinity);
-    const count = arrayLength ?? children.length;
+    const children = childrenOf(resolved, options.sortKeys);
+    // A labeled row requires one character each for the label and value, plus ": ".
+    const canReadChild = rowsLeft > 1 && charsLeft >= 5 && nodesLeft > 1;
+    let count: number;
+    let first: JsonChild | undefined;
+    if (array) {
+      count = (source as unknown[]).length;
+    } else if ((!shouldOpen || !maxChildren) && canReadChild) {
+      // Object summaries omit undefined properties, functions and failed getters.
+      count = 0;
+      for (const _ of children) count++;
+    } else {
+      count = Object.keys(source).length;
+      if (count && canReadChild) {
+        first = children.next().value;
+        if (!first) count = 0;
+      }
+    }
     const expandable = count > 0 && depth < maxDepth;
     const open = expandable && shouldOpen;
-    if (open) {
-      ancestors.add(source);
-      stack.push({ id, container: resolved, children, count, index: 0 });
-    }
     const [start, end] = brackets(array);
     const text = open ? start : count ? `${start}${count}${end}` : `${start}${end}`;
-    return { ...base, tokens: [{ kind: 'punct', text }], expandable, open, array, count };
+    const row: TreeRow = { ...base, id, tokens: [{ kind: 'punct', text }], expandable, open, array, count };
+    append(row);
+    if (open) {
+      ancestors.add(source);
+      stack.push({ row, container: resolved, children, first, index: 0 });
+    }
   }
 
+  if (!rowsLeft || !charsLeft || !nodesLeft) return value !== undefined;
   const root = resolveJsonValue(value);
-  if (root.type === 'skip') return;
-  yield node(root, ROOT_ID, null, null);
+  if (root.type === 'skip') return false;
+  node(root, ROOT_ID, null, null);
   while (stack.length) {
-    const frame = stack.at(-1);
-    if (!frame) break;
-    const { id, container, count, index } = frame;
-    if (index < Math.min(count, maxChildren)) {
-      const child = frame.children[index];
-      frame.index += 1;
-      const label = child.key === null ? String(index) : JSON.stringify(child.key);
-      yield node(child.value, `${id}/${index}`, label, child.key === null ? 'index' : 'key');
-      continue;
+    if (!rowsLeft || !charsLeft || !nodesLeft) return true;
+    const frame = stack[stack.length - 1];
+    const { row, container, index } = frame;
+    if (index < Math.min(row.count, maxChildren)) {
+      // Arrays have an exact length. Objects may have only skipped properties
+      // left, in which case the final bracket can still fit in one character.
+      if (charsLeft < 4 && container.array) return true;
+      const child = frame.first ?? frame.children.next().value;
+      frame.first = undefined;
+      if (child) {
+        if (charsLeft < 4) return true;
+        frame.index++;
+        const label = child.key === null ? String(index) : JSON.stringify(child.key);
+        node(child.value, `${row.id}/${index}`, label, child.key === null ? 'index' : 'key');
+        continue;
+      }
+      row.count = index;
+    } else if (!container.array && index && row.count > index) {
+      // The "more" row counts serializable members, not the raw object keys.
+      row.count = index;
+      for (const _ of frame.children) row.count++;
     }
     stack.pop();
     ancestors.delete(container.source);
     const closed = { label: null, labelKind: null, expandable: false, open: false };
-    if (count > index) {
-      yield { ...closed, id: `${id}:more`, depth: stack.length + 1, kind: 'more', tokens: [], array: false, count: count - index };
+    if (row.count > index) {
+      truncated = true;
+      append({ ...closed, id: `${row.id}:more`, depth: row.depth + 1, kind: 'more', tokens: [], array: false, count: row.count - index });
+      if (!rowsLeft) return true;
     }
     const text = container.array ? ']' : '}';
-    yield { ...closed, id: `${id}:close`, depth: stack.length, kind: 'close', tokens: [{ kind: 'punct', text }], array: container.array, count: 0 };
+    append({ ...closed, id: `${row.id}:close`, depth: row.depth, kind: 'close', tokens: [{ kind: 'punct', text }], array: container.array, count: 0 });
   }
+  return truncated;
 }
 
 export function buildTree(value: unknown, options: TreeOptions): TreeModel {
-  const maxRows = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
-  let remaining = jsonLimit(options.maxChars, DEFAULT_MAX_CHARS);
   const rows: TreeRow[] = [];
-  let truncated = false;
-  function clip(text: string): string {
-    const kept = clipJsonText(text, Math.min(remaining, DEFAULT_MAX_LINE_CHARS));
-    if (kept !== text) truncated = true;
-    remaining -= kept.length;
-    return kept;
-  }
-  for (const row of treeRows(value, options, options.expanded)) {
-    if (rows.length >= maxRows || remaining <= 0) { truncated = true; break; }
-    if (row.kind === 'more') truncated = true;
-    if (row.label !== null) row.label = clip(row.label);
-    for (const token of row.tokens) token.text = clip(token.text);
-    rows.push(row);
-  }
+  const truncated = walkTree(value, options, row => rows.push(row), options.expanded);
   return { rows, truncated };
 }
 
-/** Ids of every container that can be expanded within the depth and count limits (for "expand all"). */
-export function expandableIds(value: unknown, options: Pick<TreeOptions, 'maxDepth' | 'maxChildren' | 'maxRows' | 'sortKeys'> & { maxNodes?: number } = {}): Set<string> {
-  const maxNodes = jsonLimit(options.maxNodes, 5000);
-  const maxRows = jsonLimit(options.maxRows, DEFAULT_MAX_ROWS);
+/** Expand every visible branch within the same limits as buildTree. maxNodes is an optional extra cap. */
+export function expandableIds(value: unknown, options: ExpansionOptions = {}): Set<string> {
   const ids = new Set<string>();
-  let seen = 0;
-  for (const row of treeRows(value, options)) {
-    if (seen >= maxRows || ids.size >= maxNodes) break;
+  walkTree(value, options, row => {
     if (row.expandable) ids.add(row.id);
-    seen += 1;
-  }
+  });
   return ids;
 }

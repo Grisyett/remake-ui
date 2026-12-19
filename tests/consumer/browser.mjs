@@ -8,6 +8,14 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true }));
   await page.goto(process.env.CONSUMER_URL ?? 'http://127.0.0.1:4399');
+  const dynamic = page.getByTestId('dynamic-attrs');
+  const toggleAttrs = dynamic.getByRole('button');
+  for (const state of [false, true, false, true]) {
+    assert.equal(await dynamic.locator('textarea').getAttribute('name'), state ? 'data' : null);
+    assert.equal(await dynamic.locator('textarea').evaluate(input => input.required), state);
+    assert.equal(await dynamic.locator('input').getAttribute('aria-invalid'), state ? 'true' : null);
+    await toggleAttrs.click();
+  }
   const colorRow = page.getByTestId('color-row');
   const checkColorAssociation = async () => {
     const attrs = await colorRow.evaluate(row => {
@@ -49,6 +57,29 @@ try {
   const explicitRow = page.getByTestId('explicit-row');
   assert.equal(await explicitRow.locator('label').getAttribute('for'), 'explicit-field');
   assert.equal(await explicitRow.locator('input').first().getAttribute('id'), null);
+  const record = page.getByTestId('record-form');
+  const details = record.getByLabel('Details', { exact: true });
+  await details.fill('[');
+  assert.match(await record.locator('output').textContent(), /invalidObject/);
+  await record.getByText('Change permissions').click();
+  assert.equal(await details.isDisabled(), true);
+  assert.equal(await details.inputValue(), '{}');
+  assert.equal(await record.locator('output').textContent(), '{}');
+  await record.getByText('Change permissions').click();
+  await details.fill('[');
+  await record.getByText('Next record').click();
+  assert.equal(await details.inputValue(), '{}');
+  assert.equal(await record.locator('output').textContent(), '{}');
+  await details.fill('{');
+  await details.fill('{"valid":true}');
+  assert.equal(await details.count(), 0);
+  assert.equal(await record.locator('output').textContent(), '{}');
+  const tree = page.getByTestId('branches');
+  const firstBranch = tree.getByRole('button', { name: /^0\b/ });
+  await firstBranch.click();
+  assert.equal(await firstBranch.getAttribute('aria-expanded'), 'true');
+  await tree.getByText('Prepend branch').click();
+  assert.equal(await firstBranch.getAttribute('aria-expanded'), 'false');
   await page.getByRole('button', { name: 'Open dialog' }).click();
   const dialog = page.getByRole('dialog', { name: 'Example dialog' });
   assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);
@@ -118,6 +149,19 @@ try {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await dialog.locator('.base-json-editor').getByRole('button', { name: 'jsonView.copy' }).click();
   await page.waitForFunction(async expected => await navigator.clipboard.readText() === expected, raw);
+  // Exercise the actual textarea fallback inside an open native modal.
+  await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', {
+    configurable: true, value: async () => { throw new Error('Unavailable'); },
+  }));
+  const other = '{"fallback":1}';
+  await editor.fill(other);
+  await dialog.locator('.base-json-editor').getByRole('button', { name: /^jsonView\.cop/ }).click();
+  await page.waitForFunction(async expected => await navigator.clipboard.readText() === expected, other);
+  await dialog.getByRole('button', { name: 'Use CRLF' }).click();
+  await dialog.locator('.base-json-editor').getByRole('button', { name: /^jsonView\.cop/ }).click();
+  await dialog.locator('.base-json-editor').getByText('jsonView.copyFailed').waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), other);
+  await page.evaluate(() => Reflect.deleteProperty(navigator.clipboard, 'writeText'));
   const view = dialog.getByRole('region', { name: 'Document', exact: true });
   await dialog.getByRole('button', { name: 'jsonView.tree' }).click();
   const branch = view.getByRole('button', { name: '"details"' });

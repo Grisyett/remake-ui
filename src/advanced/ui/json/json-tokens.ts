@@ -1,5 +1,8 @@
+import { childrenOf, resolveJsonValue, type JsonChild, type JsonContainer, type Resolved } from './json-children';
 import { clipJsonText, jsonLimit } from './json-limits';
 import { parseJsonInput } from './json-input';
+
+export { resolveJsonValue, type JsonChild, type JsonContainer, type JsonLeaf, type Resolved } from './json-children';
 
 /**
  * Dependency-free JSON tokenizer and pretty-printer.
@@ -53,63 +56,6 @@ export function linesText(lines: readonly JsonLine[]): string {
   return lines.map(lineText).join('\n');
 }
 
-export type JsonLeaf = { type: 'leaf'; kind: JsonTokenKind; text: string };
-export type JsonContainer = { type: 'container'; array: boolean; source: object };
-export type Resolved = JsonLeaf | JsonContainer | { type: 'skip' };
-
-/** Applies `toJSON` and maps a value to what JSON.stringify would print (or skip). */
-export function resolveJsonValue(input: unknown): Resolved {
-  return resolveValue(input, '');
-}
-
-function resolveValue(input: unknown, key: string): Resolved {
-  let value = input;
-  if (value !== null && typeof value === 'object') {
-    try {
-      const toJSON = (value as { toJSON?: unknown }).toJSON;
-      if (typeof toJSON === 'function') value = toJSON.call(value, key);
-    } catch { return { type: 'skip' }; }
-  }
-  switch (typeof value) {
-    case 'string': return { type: 'leaf', kind: 'string', text: JSON.stringify(value) };
-    case 'number': return Number.isFinite(value) ? { type: 'leaf', kind: 'number', text: JSON.stringify(value) } : { type: 'leaf', kind: 'null', text: 'null' };
-    case 'bigint': return { type: 'leaf', kind: 'number', text: value.toString() };
-    case 'boolean': return { type: 'leaf', kind: 'boolean', text: value ? 'true' : 'false' };
-    case 'object':
-      if (value === null) return { type: 'leaf', kind: 'null', text: 'null' };
-      return { type: 'container', array: Array.isArray(value), source: value };
-    default: return { type: 'skip' };
-  }
-}
-
-export interface JsonChild {
-  /** Property name for objects, `null` for array items. */
-  key: string | null;
-  value: Resolved;
-}
-
-function resolveChild(source: object, key: string): Resolved {
-  try { return resolveValue(Reflect.get(source, key), key); } catch { return { type: 'skip' }; }
-}
-
-/** Resolve members on demand so a short preview doesn't stringify the entire document. */
-function* childrenOf(container: JsonContainer, sortKeys: boolean): Generator<JsonChild> {
-  if (container.array) {
-    const { length } = container.source as unknown[];
-    for (let index = 0; index < length; index += 1) {
-      const resolved = resolveChild(container.source, String(index));
-      yield { key: null, value: resolved.type === 'skip' ? { type: 'leaf', kind: 'null', text: 'null' } : resolved };
-    }
-    return;
-  }
-  const keys = Object.keys(container.source);
-  if (sortKeys) keys.sort();
-  for (const key of keys) {
-    const resolved = resolveChild(container.source, key);
-    if (resolved.type !== 'skip') yield { key, value: resolved };
-  }
-}
-
 /** Object members with unsupported values are dropped, array holes become null. */
 export function jsonChildren(container: JsonContainer, sortKeys = false, maxChildren = Infinity): JsonChild[] {
   const out: JsonChild[] = [];
@@ -126,7 +72,6 @@ interface Frame {
   container: JsonContainer;
   children: Generator<JsonChild>;
   next: IteratorResult<JsonChild>;
-  comma: boolean;
 }
 
 /** Tokenize any JSON-serializable value. `undefined` (nothing to print) yields no lines. */
@@ -134,7 +79,7 @@ export function tokenizeJson(value: unknown, options: TokenizeOptions = {}): Jso
   return printJson(value, options, false);
 }
 
-function printJson(value: unknown, options: TokenizeOptions, compact: boolean): JsonLines {
+function printJson(value: unknown, options: TokenizeOptions, compact: boolean, maxIndentDepth = Infinity): JsonLines {
   const maxLines = jsonLimit(options.maxLines, DEFAULT_MAX_LINES);
   const maxChars = jsonLimit(options.maxChars, DEFAULT_MAX_CHARS);
   const maxLineChars = jsonLimit(options.maxLineChars, DEFAULT_MAX_LINE_CHARS);
@@ -157,15 +102,23 @@ function printJson(value: unknown, options: TokenizeOptions, compact: boolean): 
     remaining -= kept.length;
   };
 
-  const endLine = (comma: boolean): void => {
-    if (comma) push('punct', ',');
+  const endLine = (completed: boolean): void => {
+    // Only a finished value needs a comma. Keep the parent iterator parked
+    // while a nested container is open, as its siblings may never be shown.
+    const parent = stack.at(-1);
+    if (completed && parent && remaining > 0) {
+      parent.next = parent.children.next();
+      if (!parent.next.done) push('punct', ',');
+    }
     lines.push(line);
     line = [];
     remaining -= 1; // Newline before the next row, if any.
   };
-  const indent = (depth: number): void => { if (!compact && depth > 0) push('ws', INDENT.repeat(depth)); };
+  const indent = (depth: number): void => {
+    if (!compact && depth > 0) push('ws', INDENT.repeat(Math.min(depth, maxIndentDepth)));
+  };
 
-  const open = (resolved: Resolved, comma: boolean): void => {
+  const open = (resolved: Resolved): void => {
     if (resolved.type === 'skip') return;
     if (resolved.type === 'leaf') {
       push(resolved.kind, resolved.text);
@@ -178,15 +131,15 @@ function printJson(value: unknown, options: TokenizeOptions, compact: boolean): 
         push('punct', resolved.array ? '[' : '{');
         endLine(false);
         ancestors.add(resolved.source);
-        stack.push({ container: resolved, children, next, comma });
+        stack.push({ container: resolved, children, next });
         return;
       }
       push('punct', resolved.array ? '[]' : '{}');
     }
-    endLine(comma);
+    endLine(true);
   };
 
-  open(root, false);
+  open(root);
   while (stack.length && lines.length < maxLines && remaining > 0) {
     const frame = stack.at(-1);
     if (!frame) break;
@@ -195,17 +148,17 @@ function printJson(value: unknown, options: TokenizeOptions, compact: boolean): 
       ancestors.delete(frame.container.source);
       indent(stack.length);
       push('punct', frame.container.array ? ']' : '}');
-      endLine(frame.comma);
+      endLine(true);
       continue;
     }
     const child = frame.next.value;
-    frame.next = frame.children.next(); // One lookahead tells us whether this value needs a comma.
     indent(stack.length);
     if (child.key !== null) {
       push('key', JSON.stringify(child.key));
       push('punct', compact ? ':' : ': ');
     }
-    open(child.value, !frame.next.done);
+    if (remaining > 0) open(child.value);
+    else endLine(false);
   }
   return { lines, truncated: truncated || stack.length > 0, plain: false };
 }
@@ -231,20 +184,21 @@ export function plainTextLines(source: string, options: TokenizeOptions = {}): J
   const lines: JsonToken[][] = [];
   let truncated = false;
   let remaining = maxChars;
+  const lineBreak = /\r\n?|\n/g;
   let from = 0;
   while (from <= source.length) {
     if (lines.length >= maxLines || remaining < 0 || (remaining === 0 && from < source.length)) {
       truncated = true;
       break;
     }
-    let to = source.indexOf('\n', from);
-    if (to === -1) to = source.length;
-    const raw = source.slice(from, to > from && source[to - 1] === '\r' ? to - 1 : to);
+    const next = lineBreak.exec(source);
+    const raw = source.slice(from, next?.index);
     const text = clipJsonText(raw, Math.min(remaining, maxLineChars));
     if (text !== raw) truncated = true;
     lines.push([{ kind: 'text', text }]);
     remaining -= text.length + 1;
-    from = to + 1;
+    if (!next) break;
+    from = lineBreak.lastIndex;
   }
   return { lines, truncated, plain: true };
 }
@@ -263,5 +217,8 @@ export function prettyJson(value: unknown, options: Pick<TokenizeOptions, 'sortK
       if (text !== undefined) return text;
     } catch { /* cyclic, bigint or hostile value: fall through to the tolerant printer */ }
   }
-  return linesText(tokenizeJson(value, { ...options, maxLines: Infinity, maxChars: Infinity, maxLineChars: Infinity }).lines);
+  // Unbounded indentation grows quadratically with nesting. The fallback
+  // printer keeps all values and line breaks, including when sorting keys.
+  const limits = { ...options, maxLines: Infinity, maxChars: Infinity, maxLineChars: Infinity };
+  return linesText(printJson(value, limits, false, 100).lines);
 }

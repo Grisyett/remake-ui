@@ -4,11 +4,13 @@ import IconFlow from '../../../../../packages/icons/icons/IconFlow.vue';
 import type { MenuAction, MenuEntry } from '../../menu/menu-types';
 import { textValue } from './schema-fields';
 import type { SchemaFieldControlProps } from './schema-control-props';
+import { useFieldLock } from './use-field-lock';
 
 const AUDIO_EXTENSIONS = ['aac', 'flac', 'm4a', 'mp3', 'mp4', 'oga', 'ogg', 'opus', 'wav', 'webm'];
 
 /** Keep transient menu and picker state scoped to the current field. */
 export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, update: (value: JsonValue) => void) {
+  const locked = useFieldLock(props);
   const pickerError = ref('');
   const variablesAnchor = ref<HTMLElement | null>(null);
   const variablesOpen = ref(false);
@@ -24,7 +26,7 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
   const showVariables = computed(() => props.field.template && variableItems.value.length > 0);
 
   function insertVariable(action: MenuAction, insert?: (token: string) => void): void {
-    if (props.disabled || action.disabled) return;
+    if (locked.value || action.disabled) return;
     const token = `{{ ${action.id} }}`;
     if (insert) insert(token);
     else update(text.value + token);
@@ -36,7 +38,7 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
     request++;
     pickerError.value = '';
   }
-  watch([() => props.field.key, () => props.field.kind, () => props.disabled, showVariables], () => {
+  watch([() => props.field.key, () => props.field.kind, locked, showVariables], () => {
     variablesOpen.value = false;
     resetPicker();
   });
@@ -45,7 +47,7 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
 
   function pickMedia(): void {
     const media = props.field.media;
-    if (!media || !props.openMediaPicker || props.disabled) return;
+    if (!media || !props.openMediaPicker || locked.value) return;
     resetPicker();
     const current = request;
     props.openMediaPicker(
@@ -56,7 +58,7 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
         title: props.field.label,
       },
       (selection: MediaSelection | null, error?: string) => {
-        if (current !== request || props.disabled) return;
+        if (current !== request || locked.value) return;
         request++;
         if (error) pickerError.value = error;
         else if (selection?.type === 'file') update(selection.file);
@@ -66,10 +68,10 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
   }
 
   function updateMediaPath(path: string): void {
-    if (props.disabled) return;
+    if (locked.value) return;
     resetPicker();
     update(path);
   }
 
-  return { pickerError, variablesAnchor, variablesOpen, text, variableItems, showVariables, insertVariable, pickMedia, updateMediaPath };
+  return { locked, pickerError, variablesAnchor, variablesOpen, text, variableItems, showVariables, insertVariable, pickMedia, updateMediaPath };
 }
