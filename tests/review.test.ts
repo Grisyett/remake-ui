@@ -49,6 +49,8 @@ describe('Change review data', () => {
     expect(reviewFields({ name: keyed }, { name: 'name' }).fields[0].status).toBe('unchanged');
     const callable = Object.assign(() => 1, { toJSON: Object.assign((key: string) => key, { call: null }) });
     expect(reviewFields({ name: callable }, { name: 'name' }).fields[0].status).toBe('unchanged');
+    const hidden = Object.defineProperty({}, 'name', { value: 'private' });
+    expect(reviewFields(hidden, { name: 'visible' }).fields[0]).toMatchObject({ before: undefined, status: 'added' });
     const empty = { foo: undefined, bar: Symbol('bar') };
     expect(reviewFields(undefined, empty, 1, false).fields).toEqual([
       { key: '', before: undefined, after: empty, status: 'added' },

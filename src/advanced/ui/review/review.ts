@@ -1,3 +1,4 @@
+import { jsonMemberValue } from '../json/json-children';
 import { jsonEqual } from '../json/json-diff';
 import { jsonLimit } from '../json/json-limits';
 import { tokenizeJson } from '../json/json-tokens';
@@ -55,16 +56,9 @@ function readOwn(record: object | undefined, key: string): unknown {
   try { return Reflect.get(record, key); } catch { return undefined; }
 }
 
-/** Apply the same per-property serialization as the JSON diff, including the key passed to toJSON. */
 function member(record: object | undefined, key: string): unknown {
-  let value = readOwn(record, key);
-  if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
-    try {
-      const toJSON = Reflect.get(value, 'toJSON');
-      if (typeof toJSON === 'function') value = Reflect.apply(toJSON, value, [key]);
-    } catch { return undefined; }
-  }
-  return typeof value === 'function' || typeof value === 'symbol' ? undefined : value;
+  if (!record || !Object.prototype.propertyIsEnumerable.call(record, key)) return undefined;
+  return jsonMemberValue(readOwn(record, key), key);
 }
 
 function fieldPath(path: string, key: string): string {

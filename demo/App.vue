@@ -23,6 +23,7 @@ const Builder = defineAsyncComponent(() => import('./Builder.vue'));
 const search = ref('');
 const category = ref('all');
 const page = ref(1);
+const sources = [...new Set(entries.map(entry => entry.source))];
 const source = ref('all');
 const view = ref<'grid' | 'list'>('grid');
 const paletteOpen = ref(false);
@@ -264,7 +265,16 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
           <a class="back-link" href="#componentes">← {{ $t('shell.backToComponents') }}</a>
         </template>
         <template v-else>
-          <div class="catalog-filters"><label>{{ $t('shell.source') }} <select v-model="source"><option value="all">{{ $t('shell.all') }}</option><option value="Remake UI">Remake UI</option><option value="Propuesta">{{ $t('shell.proposal') }}</option><option value="TikTools">TikTools</option></select></label><Button size="sm" :pressed="view === 'grid'" @click="view = 'grid'">{{ $t('shell.grid') }}</Button><Button size="sm" :pressed="view === 'list'" @click="view = 'list'">{{ $t('shell.list') }}</Button></div>
+          <div class="catalog-filters">
+            <label v-if="sources.length > 1">{{ $t('shell.source') }}
+              <select v-model="source">
+                <option value="all">{{ $t('shell.all') }}</option>
+                <option v-for="item in sources" :key="item" :value="item">{{ item === 'Propuesta' ? $t('shell.proposal') : item }}</option>
+              </select>
+            </label>
+            <Button size="sm" :pressed="view === 'grid'" @click="view = 'grid'">{{ $t('shell.grid') }}</Button>
+            <Button size="sm" :pressed="view === 'list'" @click="view = 'list'">{{ $t('shell.list') }}</Button>
+          </div>
           <div v-if="visibleEntries.length" class="cards" :class="{ 'cards--icons': iconGrid }" :style="iconGrid ? undefined : { gridTemplateColumns: `repeat(${view === 'list' ? 1 : columns}, minmax(0, 1fr))` }">
             <Card v-for="{ entry, span } in packedEntries" :key="entry.id" flush class="card" :data-size="entry.size" :style="iconGrid || view === 'list' ? undefined : { gridColumn: `span ${span}` }">
               <div v-if="view === 'grid'" class="card-stage" :data-dots="activeAppearance.dots"><Preview :entry="entry" /></div>

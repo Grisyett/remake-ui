@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { effectScope } from 'vue';
-import { useJsonCopy } from '../src/advanced/ui/json/use-json-copy';
+import { useCopyFeedback, useJsonCopy } from '../src/advanced/ui/json/use-json-copy';
 
 test('a rejected native write only attempts a fallback while the copy is current', async () => {
   const scope = effectScope();
@@ -31,6 +31,13 @@ test('a rejected native write only attempts a fallback while the copy is current
     await first;
     expect(fallbackAttempts).toBe(0);
     expect(completed).toEqual(['new']);
+    const exportFeedback = scope.run(() => useCopyFeedback())!;
+    const pending = exportFeedback.copy('pending');
+    exportFeedback.cancel();
+    reject(Error('Denied'));
+    await pending;
+    expect(fallbackAttempts).toBe(0);
+    expect(exportFeedback.failed.value).toBe(false);
     text = 'pending';
     const last = feedback.copy();
     scope.stop();

@@ -26,6 +26,7 @@ export function useLogExport() {
 
   function resetExport(): void {
     request += 1;
+    clipboard.cancel();
     notice.value = '';
     fallback.value = '';
   }

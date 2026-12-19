@@ -78,12 +78,13 @@ const selectionNotice = computed(() => {
   return t(props.entries.some(entry => entry.id === selectedId.value) ? 'logViewer.hidden' : 'logViewer.missing');
 });
 
-watch([search, source, level, () => props.pageSize], () => { pages.value = 1; resetExport(); });
+watch([search, source, level, () => props.pageSize], () => { pages.value = 1; });
+// An export fallback contains the complete previous log. Invalidate it when the source or permissions change.
+watch([filtered, () => props.copyable, () => props.downloadable], resetExport);
 watch(() => props.entries.length, count => {
   if (!count) {
     selectedId.value = null;
     pages.value = 1;
-    resetExport();
   }
 });
 

@@ -11,6 +11,7 @@ try {
   await page.goto(base + '?lang=es');
   await page.locator('.topbar__count').waitFor();
   assert.equal(await page.locator('.topbar__count').textContent(), '222');
+  assert.equal(await page.locator('.catalog-filters select').count(), 0, 'Hide source filter after migration');
   const ids = new Set();
   for (;;) {
     for (const id of await page.locator('.card-link').evaluateAll(links => links.map(link => link.dataset.entry))) ids.add(id);

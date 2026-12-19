@@ -9,14 +9,20 @@ export function resolveJsonValue(input: unknown): Resolved {
   return resolveValue(input, '');
 }
 
-function resolveValue(input: unknown, key: string): Resolved {
+/** Keep field reviews and rendered JSON in sync, including the property key supplied to toJSON. */
+export function jsonMemberValue(input: unknown, key: string): unknown {
   let value = input;
   if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
     try {
       const toJSON = (value as { toJSON?: unknown }).toJSON;
       if (typeof toJSON === 'function') value = Reflect.apply(toJSON, value, [key]);
-    } catch { return { type: 'skip' }; }
+    } catch { return undefined; }
   }
+  return typeof value === 'function' || typeof value === 'symbol' ? undefined : value;
+}
+
+function resolveValue(input: unknown, key: string): Resolved {
+  const value = jsonMemberValue(input, key);
   switch (typeof value) {
     case 'string': return { type: 'leaf', kind: 'string', text: JSON.stringify(value) };
     case 'number': return Number.isFinite(value) ? { type: 'leaf', kind: 'number', text: JSON.stringify(value) } : { type: 'leaf', kind: 'null', text: 'null' };

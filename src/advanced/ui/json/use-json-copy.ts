@@ -26,10 +26,11 @@ function createFeedback<K>(duration: number) {
     failed.value = false;
   }
 
-  onScopeDispose(() => {
+  function cancel(): void {
     request += 1;
-    clearTimeout(timer);
-  });
+    reset();
+  }
+  onScopeDispose(cancel);
 
   async function run(textSource: () => string, success: (text: string) => void): Promise<void> {
     const current = ++request;
@@ -44,15 +45,15 @@ function createFeedback<K>(duration: number) {
     else failed.value = true;
   }
 
-  return { copied, copiedKey, failed, run };
+  return { copied, copiedKey, failed, run, cancel };
 }
 
 /** Timed clipboard feedback for one button, or a keyed group of buttons. */
 export function useCopyFeedback<K = true>(duration = COPY_FEEDBACK_MS) {
-  const { copied, copiedKey, failed, run } = createFeedback<K>(duration);
+  const { copied, copiedKey, failed, run, cancel } = createFeedback<K>(duration);
   const copy = (text: string) => run(() => text, () => { copied.value = true; });
   const copyKeyed = (key: K, text: string) => run(() => text, () => { copiedKey.value = key; });
-  return { copied, copiedKey, failed, copy, copyKeyed };
+  return { copied, copiedKey, failed, copy, copyKeyed, cancel };
 }
 
 /** Copy the full document independently of the currently rendered, bounded view. */

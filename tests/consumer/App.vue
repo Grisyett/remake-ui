@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent, provide, ref } from 'vue';
 import { Button, ColorField, FormRow } from '@remakelive/ui';
-import { SchemaRenderer, type SchemaNode } from '@remakelive/ui/advanced';
+import { CodeEditor, LogViewer, SchemaRenderer, type LogEntry, type SchemaNode } from '@remakelive/ui/advanced';
 import { Dialog, Disclosure, FileDrop, ImportDialog, JsonDiff, JsonEditor, JsonView, Menu, Notification, SchemaForm, SearchSelect, Table, Tabs, uiLocaleKey, type JsonObject, type MenuEntry, type TabOption, type TableColumn } from '@remakelive/ui/advanced';
 import { IconClose } from '@remakelive/ui/icons';
 import { JsonEditor as RawEditor } from '@remakelive/ui';
@@ -65,6 +65,9 @@ const rowKey = (row: { id: string; name: string }) => row.id;
 const pasted = ref('');
 const nested = ref<JsonObject>({ settings: { options: { count: 1 } }, enabled: true });
 const saved = ref('');
+const code = ref('first document');
+const logs = ref<LogEntry[]>([{ id: 1, level: 'info', message: 'First project', source: 'app' }]);
+const copyable = ref(true);
 const layout: SchemaNode = {
   type: 'card', title: 'Example configuration', children: [
     { type: 'checkbox', label: 'Enable saving', bind: 'enabled' },
@@ -78,7 +81,7 @@ function onAction(name: string, values: JsonObject) {
 </script>
 
 <template>
-  <main class="rm-theme">
+  <main>
     <input aria-label="Unrelated input">
     <div data-testid="dynamic-attrs">
       <RawEditor v-model="rawText" label="Form JSON" :rows="1" v-bind="extraAttrs ? { name: 'data', required: true } : {}" />
@@ -160,5 +163,12 @@ function onAction(name: string, values: JsonObject) {
     <output data-testid="import-count">{{ importCount }}</output>
     <SchemaRenderer v-model="nested" :schema="layout" @action="onAction" />
     <output data-testid="saved">{{ saved }}</output>
+    <CodeEditor v-model="code" aria-label="Template source" :rows="2" />
+    <button type="button" @click="code = 'next document'">Replace template</button>
+    <section data-testid="logs">
+      <LogViewer :entries="logs" :copyable="copyable" :downloadable="false" />
+      <button type="button" @click="logs = [{ id: 2, level: 'info', message: 'Second project', source: 'app' }]">Switch project</button>
+      <button type="button" @click="copyable = false">Disable copy</button>
+    </section>
   </main>
 </template>

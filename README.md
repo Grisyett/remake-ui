@@ -68,7 +68,7 @@ Explore the [gallery](https://remakelive.github.io/remake-ui/) or open the [visu
 
 Open the builder in the gallery to edit the travel card or start with a blank canvas from project options. Insert blocks, rearrange them by drag and drop or with `Alt` + arrow keys in Layers, and edit the selected block or canvas. Preview mode enables interaction without editing controls. Save stores a design locally; an unsaved draft is retained while navigating within the current session. Export produces validated JSON or a Vue component with the current appearance tokens. Imported JSON cannot execute HTML.
 
-The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check. Examples still provided by TikTools are not portable.
+The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check.
 
 Run `bun install` and `bun run dev` to explore the gallery locally. No TikTools checkout is required. The [private compatibility kit](demo/catalog-kit/README.md) and original advanced components were adapted from MIT-licensed TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`. Additional form, review, editor, feedback and chart components are adapted from [TikTools-app](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web). The demo kit stays outside the public UI package.
 
@@ -337,6 +337,8 @@ generate compatible utilities by scanning the packaged
 `packages/devtools/*.vue` files. The supplied stylesheet contains global utility
 classes and a reset, so hosts with conflicting utilities should prefer their own
 scoped build. Its controls use the host's theme tokens and component styles.
+The inspector teleports its panel to `body`. Put `class="rm-theme"` on the
+`body` or `html` element so the panel inherits its positioning and color tokens.
 
 `packages/tokens`, `packages/icons`, `packages/themes` and `packages/devtools` are private source packages used by this repository; they are not separate published npm packages. Icons are also exported from the UI package's `/icons` entrypoint. The development inspector needs an adapter for UI controls, translations, routes and property lookup; the gallery provides one.
 
