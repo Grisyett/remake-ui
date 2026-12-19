@@ -1,0 +1,198 @@
+<script setup lang="ts">
+import { computed, nextTick, toRaw, useId, useTemplateRef, watch } from 'vue';
+import BaseButton from '../../../Button.vue';
+import BaseComboBox from '../../../fields/ComboBox.vue';
+import BaseTextField from '../../../fields/TextField.vue';
+import { useUiLocale } from '../../locale';
+import BaseIconButton from '../button/BaseIconButton.vue';
+import BaseSegmented from '../segmented/BaseSegmented.vue';
+import BaseTagsInput from '../tags-input/BaseTagsInput.vue';
+import IconCopy from '../../../../packages/icons/icons/IconCopy.vue';
+import IconPlus from '../../../../packages/icons/icons/IconPlus.vue';
+import IconTrash from '../../../../packages/icons/icons/IconTrash.vue';
+import {
+  conditionIssue, conditionOperators, conditionRule,
+  type ConditionField, type ConditionMatchMode, type ConditionRule,
+} from './conditions';
+
+const props = defineProps<{ fields: readonly ConditionField[]; disabled?: boolean }>();
+const rules = defineModel<ConditionRule[]>({ required: true });
+const matchMode = defineModel<ConditionMatchMode>('matchMode', { default: 'and' });
+const emit = defineEmits<{ validation: [result: { valid: boolean; errors: string[] }] }>();
+const { t, locale } = useUiLocale();
+const id = useId();
+const root = useTemplateRef('root');
+const modes = computed(() => [
+  { value: 'and', label: t('conditionBuilder.and') },
+  { value: 'or', label: t('conditionBuilder.or') },
+] as const);
+const choices = computed(() => {
+  void locale.value;
+  return props.fields.map(field => {
+    const operators = conditionOperators(field, t);
+    return { ...field, operators, disabled: !operators.length };
+  });
+});
+const first = computed(() => choices.value.find(item => !item.disabled));
+
+// Keep the focused control mounted across immutable edits without persisting UI ids.
+let counter = 0;
+const keys = new WeakMap<ConditionRule, number>();
+function rowKey(rule: ConditionRule): number {
+  const raw = toRaw(rule);
+  if (!keys.has(raw)) keys.set(raw, ++counter);
+  return keys.get(raw)!;
+}
+
+const rows = computed(() => rules.value.map(rule => {
+  const field = choices.value.find(choice => choice.value === rule.field);
+  const operator = field?.operators.find(choice => choice.value === rule.operator);
+  const issue = conditionIssue(rule, field, operator);
+  const key = rowKey(rule);
+  return { rule, field, operator, key, error: issue ? t(`conditionBuilder.${issue}`) : '', id: `${id}-${key}` };
+}));
+watch(() => rows.value.map(row => row.error), (errors, previous) => {
+  if (!previous || previous.length !== errors.length || errors.some((error, index) => error !== previous[index])) {
+    emit('validation', { valid: !errors.some(Boolean), errors });
+  }
+}, { immediate: true });
+
+function replace(index: number, next: ConditionRule): void {
+  if (props.disabled) return;
+  keys.set(next, rowKey(rules.value[index]));
+  rules.value = rules.value.map((rule, position) => position === index ? next : rule);
+}
+
+function fieldChanged(index: number, value?: string): void {
+  if (value === undefined || value === rules.value[index].field) return;
+  const field = choices.value.find(choice => choice.value === value);
+  if (field?.operators.length) replace(index, conditionRule(field, field.operators[0]));
+}
+
+function operatorChanged(index: number, value?: string): void {
+  const { field, rule } = rows.value[index];
+  if (value === undefined || value === rule.operator) return;
+  const operator = field?.operators.find(choice => choice.value === value);
+  if (field && operator) replace(index, conditionRule(field, operator, rule));
+}
+
+function splice(index: number, remove: number, ...items: ConditionRule[]): void {
+  if (props.disabled) return;
+  const next = [...rules.value];
+  next.splice(index, remove, ...items);
+  rules.value = next;
+  void nextTick(() => {
+    const targets = root.value?.querySelectorAll<HTMLElement>('.condition-builder__field [role="combobox"]');
+    const target = targets?.[Math.min(index, next.length - 1)] ?? root.value?.querySelector<HTMLElement>('.condition-builder__add');
+    target?.focus();
+  });
+}
+
+function add(): void {
+  const field = first.value;
+  if (field) splice(rules.value.length, 0, conditionRule(field, field.operators[0]));
+}
+
+function duplicate(index: number): void {
+  const copy = { ...rules.value[index] };
+  if (Array.isArray(copy.value)) copy.value = [...copy.value];
+  splice(index + 1, 0, copy);
+}
+</script>
+
+<template>
+  <div ref="root" class="condition-builder" role="group" :aria-label="t('conditionBuilder.label')">
+    <div v-if="rows.length > 1" class="condition-builder__mode">
+      <span>{{ t('conditionBuilder.match') }}</span>
+      <BaseSegmented
+        v-model="matchMode"
+        :options="modes"
+        :aria-label="t('conditionBuilder.match')"
+        :disabled="disabled"
+      />
+    </div>
+    <p v-if="!rows.length" class="condition-builder__empty">
+      {{ t(first ? 'conditionBuilder.empty' : 'conditionBuilder.noFields') }}
+    </p>
+    <div
+      v-for="({ rule, field, operator, key, id: rowId, error }, index) in rows"
+      :key="key"
+      class="condition-builder__row"
+      role="group"
+      :aria-label="t('conditionBuilder.row', { index: index + 1 })"
+    >
+      <div class="condition-builder__field">
+        <label :for="rowId + '-field'">{{ t('conditionBuilder.field') }}</label>
+        <BaseComboBox
+          :id="rowId + '-field'"
+          :options="choices"
+          :model-value="rule.field"
+          :placeholder="rule.field"
+          :disabled="disabled || !first"
+          :aria-invalid="!field || undefined"
+          :aria-describedby="error ? rowId : undefined"
+          @update:model-value="fieldChanged(index, $event)"
+        />
+      </div>
+      <div class="condition-builder__operator">
+        <label :for="rowId + '-operator'">{{ t('conditionBuilder.operator') }}</label>
+        <BaseComboBox
+          :id="rowId + '-operator'"
+          :options="field?.operators ?? []"
+          :model-value="rule.operator"
+          :placeholder="rule.operator"
+          :disabled="disabled || !field?.operators.length"
+          :aria-invalid="!operator || undefined"
+          :aria-describedby="error ? rowId : undefined"
+          @update:model-value="operatorChanged(index, $event)"
+        />
+      </div>
+      <div v-if="operator && operator.input !== 'none'" class="condition-builder__value">
+        <label :for="rowId + '-value'">{{ t('conditionBuilder.value') }}</label>
+        <BaseTagsInput
+          v-if="operator.input === 'list'"
+          :id="rowId + '-value'"
+          :model-value="Array.isArray(rule.value) ? rule.value : []"
+          :placeholder="t('conditionBuilder.tag')"
+          :disabled="disabled"
+          :aria-invalid="Boolean(error) || undefined"
+          :aria-describedby="error ? rowId : undefined"
+          @update:model-value="replace(index, { ...rule, value: $event })"
+        />
+        <BaseComboBox
+          v-else-if="field?.options"
+          :id="rowId + '-value'"
+          :options="field.options"
+          :model-value="typeof rule.value === 'string' ? rule.value : undefined"
+          :disabled="disabled"
+          :aria-invalid="Boolean(error) || undefined"
+          :aria-describedby="error ? rowId : undefined"
+          @update:model-value="replace(index, { ...rule, value: $event })"
+        />
+        <BaseTextField
+          v-else
+          :id="rowId + '-value'"
+          :model-value="typeof rule.value === 'string' ? rule.value : ''"
+          :inputmode="field?.kind === 'number' ? 'decimal' : undefined"
+          :disabled="disabled"
+          :invalid="Boolean(error)"
+          :aria-describedby="error ? rowId : undefined"
+          @update:model-value="replace(index, { ...rule, value: $event })"
+        />
+      </div>
+      <div class="condition-builder__actions">
+        <BaseIconButton :label="t('conditionBuilder.duplicate', { index: index + 1 })" :disabled="disabled" @click="duplicate(index)">
+          <IconCopy />
+        </BaseIconButton>
+        <BaseIconButton :label="t('conditionBuilder.remove', { index: index + 1 })" :disabled="disabled" @click="splice(index, 1)">
+          <IconTrash />
+        </BaseIconButton>
+      </div>
+      <p v-if="error" :id="rowId" class="condition-builder__error" role="status">{{ error }}</p>
+    </div>
+    <BaseButton class="condition-builder__add" :disabled="disabled || !first" @click="add">
+      <template #icon><IconPlus :size="14" /></template>
+      {{ t('conditionBuilder.add') }}
+    </BaseButton>
+  </div>
+</template>

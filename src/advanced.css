@@ -39,3 +39,9 @@
 @import './advanced/ui/tabs/BaseTabs.css';
 @import './advanced/ui/tags-input/BaseTagsInput.css';
 @import './advanced/ui/tooltip/tooltip.css';
+@import './advanced/ui/renderer/renderer.css';
+@import './advanced/ui/code/code.css';
+@import './advanced/ui/feedback/feedback.css';
+@import './advanced/ui/log/log.css';
+@import './advanced/ui/review/review.css';
+@import './advanced/ui/settings/settings.css';

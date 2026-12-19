@@ -1,0 +1,194 @@
+.change-review,
+.record-inspector {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.change-review__toolbar,
+.change-review__header,
+.change-review__footer,
+.record-inspector__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.change-review__tools,
+.change-review__totals,
+.record-inspector__tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.change-review__totals,
+.record-inspector__tools {
+  margin-inline-start: auto;
+}
+
+.change-review__totals,
+.change-review__count,
+.record-inspector__position {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.change-review__totals {
+  gap: var(--space-4);
+}
+
+.change-review__card {
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+}
+
+.change-review__header {
+  padding: var(--space-2) var(--space-3);
+}
+
+.change-review__toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.change-review__title,
+.record-inspector__title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.change-review__title small,
+.record-inspector__title small,
+.change-review__notice,
+.record-inspector__notice {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.change-review__status {
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-bg-panel-header);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.change-review__status--added { color: var(--color-text-success); }
+.change-review__status--modified { color: var(--color-text-accent); }
+.change-review__status--deleted { color: var(--color-text-danger); }
+
+.change-review__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  container-type: inline-size;
+}
+
+.change-review__fields {
+  min-width: 0;
+  overflow: auto;
+}
+
+.record-inspector__nav:focus-visible,
+.change-review__fields:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+
+.change-review__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2);
+  font-family: var(--font-family-mono);
+}
+
+.change-review__field + .change-review__field {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.change-review__values {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  white-space: pre-wrap;
+}
+
+.change-review__key,
+.change-review__arrow,
+.change-review__columns {
+  color: var(--color-text-muted);
+}
+
+.change-review__old,
+.change-review__new {
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-2);
+}
+
+.change-review__old { background: var(--color-diff-removed-bg); }
+.change-review__new { background: var(--color-diff-added-bg); }
+
+.change-review__fields--split .change-review__field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.change-review__columns,
+.change-review__fields--split .change-review__values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.change-review__columns {
+  position: sticky;
+  top: 0;
+  background: var(--color-bg-panel-header);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+.change-review__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.change-review__footer {
+  justify-content: flex-end;
+}
+
+.record-inspector__position {
+  white-space: nowrap;
+  padding-inline: var(--space-1);
+}
+
+@container (max-width: 24rem) {
+  .change-review__field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
