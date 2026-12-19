@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
 import IconChevronRight from '../../../../packages/icons/icons/IconChevronRight.vue';
@@ -35,7 +37,7 @@ const teleportTarget = computed(() => {
   return source?.closest('dialog[open]') ?? 'body';
 });
 const popupVariables = ref<Record<string, string>>({});
-const { style } = useAnchoredPosition(anchor, list, ref(true), { placement: props.placement, offset: props.nested ? -2 : 1 });
+const { style, placement: resolvedMotionPlacement } = useAnchoredPosition(anchor, list, ref(true), { placement: props.placement, offset: props.nested ? -2 : 1 });
 
 const navigable = computed(() =>
   props.items.map((entry) => (isMenuAction(entry) ? entry : { disabled: true })),
@@ -153,7 +155,7 @@ onBeforeUnmount(() => {
   <Teleport :to="teleportTarget">
     <ul
       ref="list"
-      class="menu-list popup-list"
+      class="menu-list popup-list" :data-rm-motion="componentMotion" :data-rm-side="resolvedMotionPlacement.split('-')[0]"
       role="menu"
       tabindex="-1"
       :data-menu-root="context.rootId"

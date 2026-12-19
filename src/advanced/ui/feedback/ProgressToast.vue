@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, useId } from 'vue';
 import IconClose from '../../../../packages/icons/icons/IconClose.vue';
 import { cachedNumberFormat } from '../../lib/intl';
@@ -33,7 +35,7 @@ const display = computed(() => percent.value === undefined
 </script>
 
 <template>
-  <aside class="rm-progress-toast" :class="`rm-progress-toast--${state}`">
+  <aside class="rm-progress-toast" :data-rm-motion="componentMotion" :class="`rm-progress-toast--${state}`">
     <div class="rm-progress-toast__content" role="status" aria-atomic="true">
       <div class="rm-progress-toast__heading">
         <strong :id="labelId">{{ label }}</strong>

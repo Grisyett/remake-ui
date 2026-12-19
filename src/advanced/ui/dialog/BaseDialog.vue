@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { onMounted, useId, useTemplateRef, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import BaseIconButton from '../button/BaseIconButton.vue';
@@ -38,7 +40,7 @@ onMounted(() => sync(open.value));
 <template>
   <dialog
     ref="dialog"
-    class="base-dialog"
+    class="base-dialog" :data-rm-motion="componentMotion"
     :class="{ 'base-dialog--fullscreen': props.mobileFullscreen }"
     :aria-labelledby="titleId"
     :style="{ width: `${width}px` }"

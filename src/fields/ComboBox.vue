@@ -30,7 +30,7 @@ const teleportTarget = shallowRef<HTMLElement | string>('body');
 const activeIndex = ref(-1);
 const popupVariables = ref<Record<string, string>>({});
 
-const { style } = useAnchoredPosition(trigger, listbox, open, { offset: 1, matchAnchorWidth: true });
+const { style, placement: resolvedMotionPlacement } = useAnchoredPosition(trigger, listbox, open, { offset: 1, matchAnchorWidth: true });
 useOutsidePointer([trigger, listbox], open, () => close());
 
 const selectedIndex = computed(() => props.options.findIndex((option) => option.value === model.value));
@@ -185,7 +185,7 @@ defineExpose({ focus: () => trigger.value?.focus() });
       <ul
         :id="`${id}-listbox`"
         ref="listbox"
-        class="base-combo-box__listbox"
+        class="base-combo-box__listbox" :data-rm-motion="componentMotion" :data-rm-side="resolvedMotionPlacement.split('-')[0]"
         :class="popupClass"
         role="listbox"
         tabindex="-1"

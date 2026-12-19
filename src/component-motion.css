@@ -1,0 +1,76 @@
+/* Motion is intentionally scoped to component roots marked by their Vue injection. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-rm-motion="on"] {
+    --rm-popup-in: 145ms;
+    --rm-popup-out: 95ms;
+    --rm-dialog-in: 205ms;
+    --rm-dialog-out: 135ms;
+    --rm-enter: cubic-bezier(.18,.8,.24,1);
+    --rm-exit: cubic-bezier(.4,0,1,1);
+  }
+  :is(.menu-list, .base-combo-box__listbox, .base-search-select__listbox, .rm-popover__panel:popover-open)[data-rm-motion="on"] {
+    animation: rm-popup-in var(--rm-popup-in) var(--rm-enter);
+    transform-origin: var(--rm-popup-origin, left top);
+  }
+  [data-rm-side="top"] { --rm-popup-from: 4px; --rm-popup-origin: left bottom; }
+  [data-rm-side="right"] { --rm-popup-x: -4px; --rm-popup-from: 0px; --rm-popup-origin: left center; }
+  [data-rm-side="left"] { --rm-popup-x: 4px; --rm-popup-from: 0px; --rm-popup-origin: right center; }
+  .rm-menu-motion-enter-active, .rm-menu-motion-leave-active {
+    transition: opacity var(--rm-popup-in, 145ms) var(--rm-enter, ease-out),
+      translate var(--rm-popup-in, 145ms) var(--rm-enter, ease-out);
+  }
+  .rm-menu-motion-leave-active { transition-duration: var(--rm-popup-out, 95ms); pointer-events: none; }
+  .rm-menu-motion-enter-from, .rm-menu-motion-leave-to { opacity: 0; translate: 0 -4px; }
+  :is(.base-dialog, .rm-command, .rm-drawer)[data-rm-motion="on"][open] {
+    animation: rm-dialog-in var(--rm-dialog-in) var(--rm-enter);
+  }
+  :is(.base-dialog, .rm-command, .rm-drawer)[data-rm-motion="on"][open]::backdrop {
+    animation: rm-alpha-in var(--rm-dialog-in) ease-out;
+  }
+  .rm-drawer[data-rm-motion="on"] { --rm-panel-x: 18px; --rm-panel-y: 0px; --rm-panel-scale: 1; }
+  .rm-drawer--left[data-rm-motion="on"] { --rm-panel-x: -18px; }
+  .base-floating-panel[data-rm-motion="on"], .base-notification[data-rm-motion="on"],
+  .rm-progress-toast[data-rm-motion="on"] { animation: rm-toast-in 170ms var(--rm-enter); }
+  .base-disclosure[data-rm-motion="on"] > .base-disclosure__body {
+    transition: grid-template-rows 180ms var(--rm-enter), visibility 180ms;
+  }
+  .rm-disclosure[data-rm-motion="on"] > .rm-disclosure__body:not([hidden]) {
+    animation: rm-alpha-in 145ms var(--rm-enter);
+  }
+}
+@keyframes rm-popup-in {
+  from { opacity: 0; translate: var(--rm-popup-x, 0px) var(--rm-popup-from, -4px); scale: .985; }
+}
+@keyframes rm-dialog-in {
+  from { opacity: 0; translate: var(--rm-panel-x, 0px) var(--rm-panel-y, 8px); scale: var(--rm-panel-scale, .985); }
+}
+@keyframes rm-alpha-in { from { opacity: 0; } }
+@keyframes rm-toast-in { from { opacity: 0; translate: 0 7px; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) and (overlay: auto) {
+    /* Only keep a top-layer shell rendered for exit. Native close still releases focus immediately. */
+    :is(.rm-command, .rm-drawer)[data-rm-motion="on"] {
+      opacity: 0;
+      translate: var(--rm-panel-x, 0px) var(--rm-panel-y, 4px);
+      pointer-events: none;
+      transition: opacity var(--rm-dialog-out) var(--rm-exit), translate var(--rm-dialog-out) var(--rm-exit),
+        display var(--rm-dialog-out) allow-discrete, overlay var(--rm-dialog-out) allow-discrete;
+    }
+    :is(.rm-command, .rm-drawer)[data-rm-motion="on"][open] {
+      animation: none; opacity: 1; translate: none; pointer-events: auto;
+      transition-duration: var(--rm-dialog-in); transition-timing-function: var(--rm-enter);
+    }
+    @starting-style {
+      :is(.rm-command, .rm-drawer)[data-rm-motion="on"][open] {
+        opacity: 0; translate: var(--rm-panel-x, 0px) var(--rm-panel-y, 8px);
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rm-toast-motion-enter-active, .rm-toast-motion-leave-active {
+    transition: opacity 170ms cubic-bezier(.18,.8,.24,1), translate 170ms cubic-bezier(.18,.8,.24,1);
+  }
+  .rm-toast-motion-leave-active { transition-duration: 115ms; pointer-events: none; }
+  .rm-toast-motion-enter-from, .rm-toast-motion-leave-to { opacity: 0; translate: 0 7px; }
+}

@@ -51,7 +51,7 @@ watch(selectedIndex, async () => {
   await nextTick();
   measureIndicator();
   // Fade the new content in without remounting it, so the panel keeps the state it already had.
-  if (panelElement.value) enter(panelElement.value, { shift: 4 });
+  if (componentMotion.value && panelElement.value) enter(panelElement.value, { shift: 4 });
 });
 watch(() => props.tabs.length, () => nextTick(measureIndicator));
 
@@ -79,7 +79,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <div
-    class="base-tabs"
+    class="base-tabs" :data-rm-motion="componentMotion"
     :class="{
       'base-tabs--list-end': listEnd,
       'base-tabs--collapse-unselected': collapseUnselectedLabels,
