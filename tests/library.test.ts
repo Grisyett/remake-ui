@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc';
 import { exampleCode } from '../demo/codegen';
 import { libraryExamples } from '../demo/libraryExamples';
 import { normalizeNumber } from '../src/components/numberValue';
 import { virtualRange } from '../src/components/virtualRange';
 
-function compileExample(id: string, overrides: Record<string, string | number | boolean> = {}) {
-  const example = exampleCode(id, overrides);
+function compileExample(id: string, overrides: Record<string, string | number | boolean> = {}, source?: string) {
+  const example = exampleCode(id, overrides, source);
   expect(example.portable).toBe(true);
   expect(example.vue).toContain('<div class="rm-theme">');
   const parsed = parse(example.vue, { filename: `${id}.vue` });
@@ -20,6 +21,20 @@ function compileExample(id: string, overrides: Record<string, string | number | 
 }
 
 describe('portable component examples', () => {
+  test('advanced and chart previews also compile with their public package imports', () => {
+    const status = compileExample('BaseStatusAction', { disabled: true, tone: 'success' });
+    expect(status.tag).toContain('action-label="Ver detalles"');
+    expect(status.tag).toContain(':disabled="true"');
+    for (const filename of readdirSync('demo/portable').filter(name => name.endsWith('.vue'))) {
+      const source = readFileSync('demo/portable/' + filename, 'utf8');
+      const { vue, tag } = compileExample(filename.slice(0, -4), {}, source);
+      expect(tag.length).toBeGreaterThan(0);
+      expect(vue).toContain("import '@remakelive/ui/styles.css'");
+      expect(vue).toContain(source.includes("from '@remakelive/ui/charts'")
+        ? "import '@remakelive/ui/charts.css'" : "import '@remakelive/ui/advanced.css'");
+    }
+  });
+
   test('every exported example parses and compiles as a Vue SFC', () => {
     const legacy = ['BaseButton', 'BaseAlert', 'BaseNotification', 'BaseEmptyState', 'BaseJsonEditor', 'Card', 'SearchInput', 'NavigationList'];
     for (const id of [...legacy, ...Object.keys(libraryExamples)]) compileExample(id);

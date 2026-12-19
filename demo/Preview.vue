@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, useId } from 'vue';
 import { Button } from '../src';
-import { sessionRecoveryKey } from '@/shared/api/session-recovery.ts';
 import { menuContextKey } from '@/shared/ui/menu/menu-types.ts';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import BaseFormRow from '@catalog-ui/form/BaseFormRow.vue';
@@ -49,11 +48,6 @@ const feedback = computed(() => ({
 })[tone.value]);
 const start = ref('2026-05-01');
 const end = ref('2026-05-31');
-const recoveryState = ref<'ok' | 'unavailable'>('ok');
-const busy = ref(false);
-provide(sessionRecoveryKey, {
-  state: recoveryState, busy, pairUrl: '#', report: () => {}, retryNow: async () => {}, dispose: () => {},
-});
 provide(menuContextKey, {
   rootId: `preview-menu-${props.entry.id}`,
   select: () => { open.value = false; },
@@ -61,8 +55,8 @@ provide(menuContextKey, {
   navigate: () => {},
 });
 
-const overlay = computed(() => ['BaseDialog', 'BaseConfirmDialog', 'BaseImportDialog', 'BaseFloatingPanel', 'SessionRecoveryDialog', 'BaseMenu', 'MenuList'].includes(props.entry.id));
-const childVisible = computed(() => !['SessionRecoveryDialog', 'MenuList'].includes(props.entry.id) || open.value);
+const overlay = computed(() => ['BaseDialog', 'BaseConfirmDialog', 'BaseImportDialog', 'BaseFloatingPanel', 'BaseMenu', 'MenuList'].includes(props.entry.id));
+const childVisible = computed(() => props.entry.id !== 'MenuList' || open.value);
 const bindings = computed(() => {
   const result: Record<string, unknown> = { ...(fixtures[props.entry.id] ?? {}) };
   if (Object.hasOwn(initialModels, props.entry.id)) {
@@ -86,13 +80,6 @@ const bindings = computed(() => {
   return result;
 });
 
-function show() {
-  if (props.entry.id === 'SessionRecoveryDialog') {
-    recoveryState.value = open.value ? 'ok' : 'unavailable';
-  }
-  open.value = !open.value;
-}
-
 function safeAction(event: MouseEvent) {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -104,20 +91,16 @@ function safeAction(event: MouseEvent) {
     event.preventDefault();
     event.stopImmediatePropagation();
   }
-  if (props.entry.id === 'SessionRecoveryDialog' && target.closest('dialog')?.querySelector('.session-recovery__message')
-      && target.closest('button')?.textContent?.toLocaleLowerCase('es').includes('emparejar')) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
 }
-const guarded = ['BaseFileDrop', 'BaseFileUpload', 'BaseImportDialog', 'SessionRecoveryDialog'].includes(props.entry.id);
+const guarded = ['BaseFileDrop', 'BaseFileUpload', 'BaseImportDialog'].includes(props.entry.id);
 onMounted(() => { if (guarded) document.addEventListener('click', safeAction, true); });
 onBeforeUnmount(() => { if (guarded) document.removeEventListener('click', safeAction, true); });
 </script>
 
 <template>
   <div class="preview" :class="{ 'preview--icon': entry.category === 'icons', 'preview--detail': detail }" :data-preview="entry.id">
-    <LibraryPreview v-if="Object.hasOwn(libraryExamples, entry.id)" :entry="entry" :overrides="overrides" />
+    <component v-if="entry.exampleSource" :is="entry.component" />
+    <LibraryPreview v-else-if="Object.hasOwn(libraryExamples, entry.id)" :entry="entry" :overrides="overrides" />
     <template v-else-if="entry.id === 'Card'">
       <component :is="entry.component" class="preview-project" v-bind="overrides">
         <template #header><strong>Proyecto Norte</strong></template>
@@ -175,7 +158,7 @@ onBeforeUnmount(() => { if (guarded) document.removeEventListener('click', safeA
       <p v-if="statusDetails" class="preview__details">La conexión está activa y lista para usar.</p>
     </template>
     <template v-else>
-      <button v-if="overlay" ref="anchor" class="preview__trigger" type="button" @click="show">
+      <button v-if="overlay" ref="anchor" class="preview__trigger" type="button" @click="open = !open">
         {{ open ? 'Cerrar muestra' : 'Abrir muestra' }} <span aria-hidden="true">↗</span>
       </button>
       <component v-if="entry.component && childVisible" :is="entry.component" v-bind="bindings">

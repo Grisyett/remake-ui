@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue';
+import BaseButton from '../../../Button.vue';
+import { useUiLocale } from '../../locale';
+import BaseDialog from '../dialog/BaseDialog.vue';
+import type { SessionRecoveryState } from './feedback-types';
+
+const props = withDefaults(defineProps<{
+  state?: SessionRecoveryState;
+  busy?: boolean;
+  title?: string;
+  message?: string;
+  retryLabel?: string;
+  pairLabel?: string;
+}>(), { state: 'unavailable' });
+
+// Session state, authentication and navigation belong to the host application.
+const open = defineModel<boolean>('open', { default: false });
+const emit = defineEmits<{ retry: []; pair: [] }>();
+const { t } = useUiLocale();
+const descriptionId = useId();
+const statusId = useId();
+const expired = computed(() => props.state === 'expired');
+const status = useTemplateRef('status');
+let lastAction: HTMLButtonElement | undefined;
+
+function rememberAction(event: FocusEvent): void {
+  lastAction = event.currentTarget as HTMLButtonElement;
+}
+
+// Browsers move focus to the page body when the active button becomes disabled.
+watch([open, () => props.busy], ([visible, busy]) => {
+  if (!visible) lastAction = undefined;
+  const hint = status.value;
+  if (!lastAction || !hint) return;
+  if (busy && hint.ownerDocument.activeElement === lastAction) hint.focus();
+  else if (!busy) {
+    void nextTick(() => {
+      if (hint.ownerDocument.activeElement === hint) lastAction?.focus();
+    });
+  }
+});
+</script>
+
+<template>
+  <BaseDialog
+    v-model:open="open"
+    class="rm-session-recovery"
+    :title="title ?? t(expired ? 'sessionRecoveryDialog.expiredTitle' : 'sessionRecoveryDialog.unavailableTitle')"
+    :aria-describedby="open ? [descriptionId, busy && statusId].filter(Boolean).join(' ') : undefined"
+    :width="440"
+  >
+    <p :id="descriptionId" class="rm-session-recovery__message">
+      {{ message ?? t(expired ? 'sessionRecoveryDialog.expiredMessage' : 'sessionRecoveryDialog.unavailableMessage') }}
+    </p>
+    <p ref="status" :id="statusId" class="rm-session-recovery__hint" tabindex="-1" role="status">
+      {{ busy ? t('sessionRecoveryDialog.reconnecting') : '' }}
+    </p>
+    <template #footer>
+      <BaseButton :variant="expired ? 'primary' : 'default'" :disabled="busy" @focus="rememberAction" @click="emit('pair')">
+        {{ pairLabel ?? t('sessionRecoveryDialog.pair') }}
+      </BaseButton>
+      <BaseButton :variant="expired ? 'default' : 'primary'" :disabled="busy" @focus="rememberAction" @click="emit('retry')">
+        {{ retryLabel ?? t('sessionRecoveryDialog.retry') }}
+      </BaseButton>
+    </template>
+  </BaseDialog>
+</template>

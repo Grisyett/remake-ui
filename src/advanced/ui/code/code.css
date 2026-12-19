@@ -1,0 +1,47 @@
+.rm-code-editor {
+  min-width: 0;
+  width: 100%;
+  color: var(--color-text);
+}
+
+.rm-code-editor__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-bg-panel);
+}
+
+.rm-code-editor__cut {
+  margin-inline-start: auto;
+}
+
+.rm-code-editor .rm-json-editor {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.rm-code-editor__mark {
+  color: var(--color-text-danger);
+  text-decoration: underline wavy currentColor;
+  text-underline-offset: .15em;
+}
+
+.rm-code-editor__mark:empty::after {
+  position: absolute;
+  content: '';
+  width: .8ch;
+  height: 1.2em;
+  border-bottom: 2px solid currentColor;
+}
+
+.rm-code-editor__error {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  color: var(--color-text-danger);
+}

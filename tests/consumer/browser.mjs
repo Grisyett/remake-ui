@@ -332,6 +332,45 @@ try {
     return { applied, inFrame, remaining, cleared };
   });
   assert.deepEqual(foreignDocument, { applied: '123px', inFrame: 1, remaining: 0, cleared: false });
+  const save = page.getByRole('button', { name: 'Save settings', exact: true });
+  const options = page.getByLabel('Options', { exact: true });
+  await options.fill('[');
+  assert.equal(await save.isDisabled(), true);
+  await options.fill('{"count":0}');
+  assert.equal(await save.isEnabled(), true);
+  const enabled = page.getByLabel('Enable saving');
+  await enabled.press('Space');
+  assert.equal(await save.isDisabled(), true);
+  await enabled.press('Space');
+  await save.click();
+  assert.deepEqual(JSON.parse(await page.getByTestId('saved').textContent()), { enabled: true, settings: { options: { count: 0 } } });
+  const code = page.getByLabel('Template source');
+  await replaceDuringComposition(code, page.getByRole('button', { name: 'Replace template' }), 'next document');
+  await code.press('Control+z');
+  assert.equal(await code.inputValue(), 'next document');
+
+  const logs = page.getByTestId('logs');
+  const copyLogs = logs.getByRole('button', { name: 'logViewer.copyAll' });
+  const fallback = logs.locator('textarea');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async () => { throw Error('Denied'); } });
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: () => false });
+  });
+  try {
+    await copyLogs.click();
+    assert.equal(JSON.parse(await fallback.inputValue())[0].message, 'First project');
+    await logs.getByRole('button', { name: 'Switch project' }).click();
+    assert.equal(await fallback.count(), 0);
+    await copyLogs.click();
+    assert.equal(JSON.parse(await fallback.inputValue())[0].message, 'Second project');
+    await logs.getByRole('button', { name: 'Disable copy' }).click();
+    assert.equal(await fallback.count(), 0);
+  } finally {
+    await page.evaluate(() => {
+      Reflect.deleteProperty(navigator.clipboard, 'writeText');
+      Reflect.deleteProperty(document, 'execCommand');
+    });
+  }
   assert.deepEqual(errors, []);
   console.log('Packaged Chromium interaction smoke passed.');
 } finally {

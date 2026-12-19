@@ -68,9 +68,9 @@ Explore the [gallery](https://remakelive.github.io/remake-ui/) or open the [visu
 
 Open the builder in the gallery to edit the travel card or start with a blank canvas from project options. Insert blocks, rearrange them by drag and drop or with `Alt` + arrow keys in Layers, and edit the selected block or canvas. Preview mode enables interaction without editing controls. Save stores a design locally; an unsaved draft is retained while navigating within the current session. Export produces validated JSON or a Vue component with the current appearance tokens. Imported JSON cannot execute HTML.
 
-The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check. Examples still provided by TikTools are not portable.
+The gallery's Appearance panel stores local theme preferences. Its component playground supports property edits, theme comparison, code generation, event inspection and an advisory accessibility check.
 
-Run `bun install` and `bun run dev` to explore the gallery locally. No TikTools checkout is required. The private gallery compatibility kit and advanced components are adapted from MIT-licensed TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`; see [its attribution](demo/catalog-kit/README.md). The remaining compatibility previews are not bundled into the public UI library.
+Run `bun install` and `bun run dev` to explore the gallery locally. No TikTools checkout is required. The [private compatibility kit](demo/catalog-kit/README.md) and original advanced components were adapted from MIT-licensed TikTools commit `0d1634de59212e3a715e7bf0c47fe03a68d91277`. Additional form, review, editor, feedback and chart components are adapted from [TikTools-app](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web). The demo kit stays outside the public UI package.
 
 To reproduce the GitHub Pages build, run:
 
@@ -191,6 +191,125 @@ the full document.
 `JsonDiff` compares `before` and `after`. Set `switchable` to offer unified and
 side-by-side layouts. `maxLines` and `maxChars` bound the displayed output of
 both the viewer and the diff. A truncated diff cannot confirm equality.
+
+### Settings, conditions and change review
+
+These components and the charts below are available in the source build. See
+[the gallery examples](demo/portable) for complete Vue components.
+
+`SchemaSettingsEditor` keeps edits local until Save. It accepts the same field
+options, hints and error messages as `SchemaForm`. Presets supply partial values.
+Discard also clears incomplete JSON drafts. For an asynchronous save, pass
+`:model-value` and `:saving`, listen for `save`, then replace the stored values
+when persistence succeeds. Use a distinct Vue `key` when switching records.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { SchemaSettingsEditor, ChangeReview, type JsonObject } from '@remakelive/ui/advanced'
+import '@remakelive/ui/styles.css'
+import '@remakelive/ui/advanced.css'
+
+const schema = { properties: { limit: { type: 'integer', minimum: 1, title: 'Daily limit' } } }
+const saved = ref<JsonObject>({ limit: 10 })
+const draft = ref(saved.value)
+</script>
+
+<template>
+  <div class="rm-theme">
+    <SchemaSettingsEditor v-model="saved" :schema="schema" @change="draft = $event" />
+    <ChangeReview :initially-open="['limits']"
+      :items="[{ id: 'limits', title: 'Limits', before: saved, after: draft }]" />
+  </div>
+</template>
+```
+
+`ChangeReview` compares fields or JSON. An omitted side represents a missing
+record, while `null` is data. Control `mode` (`elements` or `code`), `layout`
+(`unified` or `side-by-side`) and `showUnchanged` with named models. Field mode
+treats arrays as single values. Both views default to 500 lines and 200,000
+characters. Remove any confidential fields before passing records to a viewer.
+
+`ConditionBuilder` edits a flat `ConditionRule[]` with a shared
+`v-model:match-mode` of `and` or `or`. Configure fields, choices and operators
+through `fields`. Numeric operands remain editable strings, lists use string
+arrays and unary operators omit the value. The `validation` event reports
+`{ valid, errors }` in row order. The application evaluates the rules.
+
+### Declarative interfaces
+
+Pass a `SchemaNode` to `<SchemaRenderer v-model="values" :schema="layout"
+@action="handleAction" />`. The renderer accepts a closed set of nodes.
+
+```ts
+import type { SchemaNode } from '@remakelive/ui/advanced'
+
+const layout: SchemaNode = {
+  type: 'card', title: 'Notifications',
+  children: [
+    { type: 'checkbox', label: 'Enabled', bind: 'enabled' },
+    { type: 'range', label: 'Daily limit', bind: 'limit', min: 1, max: 50,
+      disabledWhen: { bind: 'enabled', values: [false] } },
+    { type: 'button', label: 'Save', action: 'save', variant: 'primary' },
+  ],
+}
+```
+
+- Nest controls inside `stack` or `card`. Use `text`, `status`, `separator` and
+  `list` for display, and `input`, `select`, `range`, `checkbox` or `form` for edits.
+- Bindings are literal top-level keys. A form without `bind` edits the root object.
+  A bound form edits an object at that key. Supply choices inline or reference
+  an entry in the host's `options` map with `optionsFrom`.
+- Buttons emit `action(name, values)`. Handle recognized names in the host and
+  pass pending names in `busyActions`. Invalid structured drafts disable actions.
+  The host owns validation, permissions, navigation and persistence.
+- `isRendererSchema` checks the view tree, with a maximum of 500 nodes and 24
+  levels. Form properties and choice data have separate shapes. Apply any
+  application-specific size limits to those inputs before rendering.
+
+### Editors, records and feedback
+
+| Export from `@remakelive/ui/advanced` | Usage |
+| --- | --- |
+| `CodeEditor` | Edit text with `v-model`, set `language` to `template`, `json` or `text` and supply an optional one-based `errorMark` with line, column and message. Large documents stay editable without highlighting. |
+| `JsonRecordInspector` | Pass `records` containing a label, source and value. Navigate with `v-model:index` starting at zero, and handle `close`. |
+| `LogViewer` | Pass `entries` oldest first. Filter by search, level or source. A page contains 100 entries by default. Copy and download include all matching entries and their enumerable fields. Handle `clear` when `clearable` is enabled. |
+| `LanguageSwitcher` | Bind `v-model:locale`. Supply language tags in `locales`, optional display `names` and an optional `hrefFor` callback for real links. |
+| `StatusAction` | Supply `label`, `actionLabel` and a status `tone`. Handle `click` to show details or run the action. |
+| `SessionRecoveryDialog` | Control `v-model:open`, `state` (`expired` or `unavailable`) and `busy`. Handle `retry` and `pair` in the host. |
+| `ProgressToast` | Pass `label` and a progress fraction from 0 to 1. Omit progress for an indeterminate task. Handle `dismiss` to remove it. |
+| `vSpotlight` | Import the directive and bind `v-spotlight="active"`. Escape or an outside click dismisses the highlight. Toggle the binding off and on to show it again. |
+
+## Optional charts
+
+The chart entry uses Vue and the base theme tokens. Each index in a series
+corresponds to the same index in `labels`. Pass `null` for gaps and `previous`
+for a comparison period. The application supplies ordered labels and can
+aggregate long series before rendering.
+
+```vue
+<script setup lang="ts">
+import { DailyChart, SlotChart, MetricStrip } from '@remakelive/ui/charts'
+import '@remakelive/ui/styles.css'
+import '@remakelive/ui/charts.css'
+
+const labels = ['Mon', 'Tue', 'Wed']
+const series = [{ label: 'Visits', values: [18, 32, 24], previous: [16, 22, 25] }]
+</script>
+
+<template>
+  <div class="rm-theme">
+    <MetricStrip :items="[{ label: 'Total visits', value: 74, previous: 63 }]" />
+    <DailyChart label="Visits by day" :labels="labels" :series="series" />
+    <SlotChart label="Visits by interval" :labels="labels" :series="series" />
+  </div>
+</template>
+```
+
+Both plots support pointer, touch and keyboard inspection. Arrow keys, Home
+and End change the active point. Escape hides the tooltip. The `inspect` event
+emits an index or `null`. `ChartHoverTooltip` is also exported for custom plots.
+Use `locale`, `formatValue` and label props to localize the display.
 
 ## Optional design inspector
 
