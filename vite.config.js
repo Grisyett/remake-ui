@@ -24,7 +24,10 @@ export default defineConfig(({ mode }) => ({
   plugins: [vue(), ...(mode === 'demo' ? [checkCatalog()] : [])],
   cacheDir: './.vite',
   resolve: {
-    alias: { '@': webRoot, '@catalog-ui': resolve(webRoot, 'shared/ui'), '@icons': resolve(root, 'packages/icons') },
+    alias: {
+      '@': webRoot, '@catalog-ui': resolve(webRoot, 'shared/ui'), '@icons': resolve(root, 'packages/icons'),
+      '@remakelive/ui': resolve(root, 'src'),
+    },
     dedupe: ['vue', 'vue-i18n', 'pinia', 'vue-router'],
   },
   build: mode === 'demo' ? { outDir: 'dist-demo' } : {
@@ -32,6 +35,7 @@ export default defineConfig(({ mode }) => ({
       entry: {
         index: resolve(root, 'src/index.ts'),
         advanced: resolve(root, 'src/advanced/index.ts'),
+        charts: resolve(root, 'src/charts/index.ts'),
         icons: resolve(root, 'packages/icons/index.ts'),
         devtools: resolve(root, 'packages/devtools/index.ts'),
       },
