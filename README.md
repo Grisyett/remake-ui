@@ -218,6 +218,8 @@ generate compatible utilities by scanning the packaged
 `packages/devtools/*.vue` files. The supplied stylesheet contains global utility
 classes and a reset, so hosts with conflicting utilities should prefer their own
 scoped build. Its controls use the host's theme tokens and component styles.
+The inspector teleports its panel to `body`. Put `class="rm-theme"` on the
+`body` or `html` element so the panel inherits its positioning and color tokens.
 
 `packages/tokens`, `packages/icons`, `packages/themes` and `packages/devtools` are private source packages used by this repository; they are not separate published npm packages. Icons are also exported from the UI package's `/icons` entrypoint. The development inspector needs an adapter for UI controls, translations, routes and property lookup; the gallery provides one.
 

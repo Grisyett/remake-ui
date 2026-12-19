@@ -83,12 +83,14 @@ try {
   await details.fill('{"valid":true}');
   assert.equal(await details.count(), 0);
   assert.equal(await record.locator('output').textContent(), '{}');
-  const tree = page.getByTestId('branches');
-  const firstBranch = tree.getByRole('button', { name: /^0\b/ });
-  await firstBranch.click();
-  assert.equal(await firstBranch.getAttribute('aria-expanded'), 'true');
-  await tree.getByText('Prepend branch').click();
-  assert.equal(await firstBranch.getAttribute('aria-expanded'), 'false');
+  for (const name of ['branches', 'shallowBranches']) {
+    const tree = page.getByTestId(name);
+    const firstBranch = tree.getByRole('button', { name: /^0\b/ });
+    await firstBranch.click();
+    assert.equal(await firstBranch.getAttribute('aria-expanded'), 'true');
+    await tree.getByText('Prepend branch').click();
+    assert.equal(await firstBranch.getAttribute('aria-expanded'), 'false', name);
+  }
   await page.getByRole('button', { name: 'Open dialog' }).click();
   const dialog = page.getByRole('dialog', { name: 'Example dialog' });
   assert.equal(await dialog.evaluate(node => node.matches(':modal')), true);

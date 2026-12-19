@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, isReactive, shallowRef, watch } from 'vue';
+import { computed, isReactive, shallowRef, toRaw, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import BaseIconButton from '../button/BaseIconButton.vue';
 import IconCheck from '../../../../packages/icons/icons/IconCheck.vue';
@@ -75,10 +75,18 @@ watch([parsed, () => props.sortKeys], () => { expanded.value = new Set([ROOT_ID]
 // Reactive insertions and moves can put a different container at the same path.
 const identities = new WeakMap<object, number>();
 let nextIdentity = 0;
-function containerId(path: string, source: object): string {
-  if (!isReactive(source)) return path;
-  if (!identities.has(source)) identities.set(source, ++nextIdentity);
-  return `${path}@${identities.get(source)}`;
+function containerId(path: string, source: object, parent: object, key: string): string {
+  let identity = source;
+  if (!isReactive(source)) {
+    if (!isReactive(parent)) return path;
+    // Shallow collections and markRaw keep unproxied children. Use the original
+    // data property without reading a getter or calling toJSON a second time.
+    const stored = Object.getOwnPropertyDescriptor(toRaw(parent), key)?.value;
+    if (!stored || (typeof stored !== 'object' && typeof stored !== 'function')) return path;
+    identity = stored;
+  }
+  if (!identities.has(identity)) identities.set(identity, ++nextIdentity);
+  return `${path}@${identities.get(identity)}`;
 }
 const treeOptions = computed(() => ({
   maxDepth: props.treeDepth, maxRows: props.maxLines, maxChars: props.maxChars, sortKeys: props.sortKeys, containerId,
