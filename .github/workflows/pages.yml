@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feat/opt-in-component-motion]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +48,7 @@ jobs:
         with:
           name: remake-ui-motion
           path: |
+            ${{ runner.temp }}/remake-motion-media/navigation.png
             ${{ runner.temp }}/remake-motion-media/dialog.png
             ${{ runner.temp }}/remake-motion-media/menu.png
             ${{ runner.temp }}/remake-motion-media/remake-ui-motion.webm

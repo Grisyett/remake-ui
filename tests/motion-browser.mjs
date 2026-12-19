@@ -48,10 +48,88 @@ try {
   await panel.waitFor({state: 'hidden'});
   await fast.getByRole('button', { name: 'Show confirmation' }).click();
   await fast.getByRole('status').filter({ hasText: 'Alert saved' }).waitFor();
+  const flow = fast.locator('.flow');
+  const play = flow.locator('header button');
+  const screen = flow.locator('.screen');
+  const panelSurface = flow.getByRole('tabpanel');
+  const pageButton = name => flow.getByRole('button', { name, exact: true }).first();
+  const tab = name => flow.getByRole('tab', { name, exact: true });
+  const destination = async label => {
+    await flow.getByRole('heading', { name: label, exact: true }).waitFor({timeout: 4000});
+    const [route, selected] = label.split(' / ');
+    assert.equal(await flow.locator('[aria-current=page]').innerText(), route);
+    assert.equal(await flow.locator('[aria-selected=true]').innerText(), selected);
+    assert.equal(await panelSurface.count(), 1);
+  };
+  const bounds = () => flow.locator('.workspace').boundingBox();
+  const initial = await bounds();
+  // Inspect real keyframes on the same turn as the committed change.
+  const move = (control, selector) => control.evaluate(async (el, selector) => {
+    el.click();
+    await new Promise(requestAnimationFrame);
+    const animations = document.querySelector(selector).getAnimations();
+    return animations.map(a => a.effect.getKeyframes()[0].translate);
+  }, selector);
+  const panelSelector = '.flow [role=tabpanel]';
+  assert.match((await move(tab('Profile'), panelSelector))[0], /^[1-9]/);
+  await destination('Feed / Profile');
+  await fast.keyboard.press('ArrowLeft');
+  await destination('Feed / Viewers');
+  assert.ok(await tab('Viewers').evaluate(el => el === document.activeElement));
+  assert.match((await move(pageButton('Automations'), '.flow .screen'))[0], /^0(px)? [1-9]/);
+  await destination('Automations / Events');
+  assert.match((await move(pageButton('Feed'), '.flow .screen'))[0], /^0(px)? -/);
+  await destination('Feed / Viewers');
+  assert.equal(await screen.evaluate(el => el.getAnimations().length), 1);
+  assert.deepEqual(await bounds(), initial);
+  await play.click();
+  await destination('Feed / Profile');
+  await fast.keyboard.press('Escape');
+  assert.equal(await play.innerText(), 'Resume');
+  await play.click();
+  await destination('Automations / Events');
+  await pageButton('Points').click();
+  await destination('Points / Leaderboard');
+  assert.equal(await play.innerText(), 'Play flow');
+  await fast.waitForTimeout(1500); // Outlast the superseded beat.
+  await destination('Points / Leaderboard');
+  assert.equal(await screen.evaluate(el => el.getAnimations().length), 0);
+  await play.click();
+  for (const label of ['Feed / Viewers', 'Feed / Profile', 'Automations / Events', 'Automations / Actions', 'Points / Leaderboard', 'Feed / Profile']) {
+    await destination(label);
+    assert.deepEqual(await bounds(), initial);
+    assert.ok(await play.evaluate(el => el === document.activeElement));
+  }
+  await fast.keyboard.press('Escape');
+  await fast.locator('.theme-toggle').first().click();
+  await fast.setViewportSize({width: 390, height: 844});
+  const narrow = await bounds();
+  assert.match((await move(pageButton('Automations'), '.flow .screen'))[0], /^[1-9]/);
+  await destination('Automations / Actions');
+  assert.deepEqual(await bounds(), narrow);
+  assert.ok(await flow.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await fast.setViewportSize({width: 1280, height: 760});
+  await play.click();
+  await fast.emulateMedia({reducedMotion: 'reduce'});
+  await flow.getByRole('button', {name: 'Next step'}).waitFor();
+  assert.equal(await screen.evaluate(el => el.getAnimations().length), 0);
+  assert.deepEqual(await move(pageButton('Automations'), '.flow .screen'), []);
+  assert.deepEqual(await move(tab('Events'), panelSelector), []);
+  assert.equal(await flow.locator('.rm-destination').evaluate(el => getComputedStyle(el).animationName), 'none');
+  await fast.emulateMedia({reducedMotion: 'no-preference'});
   await toggle.click();
+  assert.deepEqual(await move(tab('Actions'), panelSelector), []);
+  assert.deepEqual(await move(pageButton('Points'), '.flow .screen'), []);
+  assert.equal(await flow.locator('.base-tabs__indicator').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   await openDialog(fast).click();
   assert.deepEqual(await state(dialog), [null, 'none', 'all']);
   await fast.keyboard.press('Escape');
+  await fast.locator('.rail__nav button').first().click();
+  await flow.waitFor({state: 'detached'});
+  await fast.goBack();
+  await flow.waitFor();
+  await fast.locator('.rail__search input').fill('Button');
+  await flow.waitFor({state: 'detached'});
   assert.deepEqual(errors, []);
   const reduced = await browser.newPage({ reducedMotion: 'reduce' });
   await reduced.goto(url);
@@ -69,6 +147,13 @@ try {
     const demo = await context.newPage();
     await demo.goto(url);
     await demo.getByRole('heading', { name: 'Component motion' }).waitFor();
+    await demo.locator('.flow header button').click();
+    await demo.getByRole('heading', {name: 'Automations / Actions'}).waitFor();
+    await demo.locator('.flow').screenshot({path: `${process.env.MOTION_MEDIA}/navigation.png`});
+    await demo.getByRole('heading', {name: 'Points / Leaderboard'}).waitFor();
+    await demo.locator('.flow nav button').first().click();
+    await demo.getByRole('tab', {name: 'Event', exact: true}).click();
+    await demo.waitForTimeout(550);
     await openDialog(demo).click();
     await demo.screenshot({path: `${process.env.MOTION_MEDIA}/dialog.png`});
     await demo.waitForTimeout(550);
@@ -86,5 +171,5 @@ try {
     await context.close();
     await demo.video().saveAs(`${process.env.MOTION_MEDIA}/remake-ui-motion.webm`);
   }
-  console.log('Real component motion: scope, reduced-motion, focus, Escape, menu, popover, toast, and interruption passed.');
+  console.log('Real component motion: navigation, bounds, playback, scope, reduced-motion, focus, Escape, menu, popover, toast, and interruption passed.');
 } finally { await browser.close(); }

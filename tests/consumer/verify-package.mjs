@@ -9,7 +9,7 @@ import * as charts from '@remakelive/ui/charts';
 import * as icons from '@remakelive/ui/icons';
 import * as devtools from '@remakelive/ui/devtools';
 
-for (const name of ['Button', 'Radio', 'ComboBox', 'List', 'DateRange']) {
+for (const name of ['Button', 'Radio', 'ComboBox', 'List', 'DateRange', 'useNavigationMotion', 'useComponentMotion']) {
   assert.ok(root[name], `Missing root export ${name}`);
 }
 const components = [

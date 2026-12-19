@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NavigationLab from './NavigationLab.vue';
 import { ref } from 'vue';
 import { Button, Drawer, Dropdown, Popover, Switch, ToastProvider, provideComponentMotion } from '../src';
 import { Dialog } from '../src/advanced';
@@ -23,6 +24,7 @@ const items = [{ id: 'edit', label: 'Edit alert' }, { id: 'duplicate', label: 'D
         <Button @click="notify('Alert saved')">Show confirmation</Button>
       </div>
     </ToastProvider>
+    <NavigationLab />
     <Dialog v-model:open="dialog" title="Edit gift alert">
       <p>Set up the message shown when a viewer sends a gift.</p>
       <template #footer><Button @click="dialog = false">Done</Button></template>

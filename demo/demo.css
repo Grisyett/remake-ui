@@ -260,6 +260,7 @@ body:has(.language-picker__trigger[aria-expanded='true']) > .menu-list .menu-lis
 .library-disclosure { width: 100%; }
 .rail__builder { display: flex; align-items: center; gap: var(--space-3); flex: none; min-height: var(--control-height-md); margin-top: var(--space-5); padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); color: var(--color-text); text-decoration: none; }
 .rail__builder:hover { color: var(--color-text-accent); background: var(--color-bg-hover); }
+.rail__builder[aria-current=page] { color: var(--color-text-accent); background: var(--color-bg-hover); }
 .catalog-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
 .catalog-filters select { max-width: 100%; padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--heading); background: var(--surface); }
 .card-footer { display: flex; align-items: center; gap: var(--space-2); padding-right: var(--space-3); }
