@@ -1,3 +1,4 @@
+import { checkTemplateEditor } from './template.mjs';
 import assert from 'node:assert/strict';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
@@ -12,6 +13,7 @@ async function replaceDuringComposition(editor, replace, expected) {
 
 const browser = await chromium.launch({ headless: true });
 try {
+  await checkTemplateEditor(browser);
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

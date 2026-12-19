@@ -142,6 +142,7 @@ button, input, select, textarea { font: inherit; }
 .schema-preview__single { display: grid; gap: var(--space-4); min-width: 0; }
 .schema-preview__single > label { color: var(--color-text); overflow-wrap: anywhere; }
 .schema-preview__hint, .schema-preview__error { margin: 0; font-size: var(--font-size-sm); line-height: 1.45; }
+.schema-preview__mode { margin-inline-end: var(--space-3); }
 .schema-preview__values-toggle { margin: var(--space-5) 0 var(--space-4); }
 .preview__radio { display: grid; gap: var(--space-4); }
 .preview-properties { margin-top: var(--space-7); padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }

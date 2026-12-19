@@ -18,7 +18,7 @@ const components = [
   'JsonDiff', 'JsonEditor', 'JsonView', 'JsonDiffRows', 'JsonTreeView', 'KeyValueEditor', 'MasterDetailLayout',
   'Markdown', 'MarkdownSpan', 'ContextMenu', 'IconSelect', 'Menu', 'MenuBar', 'MenuList', 'Notification',
   'Panel', 'SchemaForm', 'SchemaFieldControl', 'SchemaFieldRows', 'SchemaMediaControl', 'SchemaOptionControl',
-  'SchemaTextControl', 'SearchSelect', 'Segmented', 'SettingsDisclosure', 'SpinBox', 'Status', 'Table',
+  'SchemaTextControl', 'TemplateEditor', 'SearchSelect', 'Segmented', 'SettingsDisclosure', 'SpinBox', 'Status', 'Table',
   'Tabs', 'TagsInput', 'PasswordField', 'vTooltip', 'uiLocaleKey', 'useUiLocale',
   'SchemaRenderer', 'isRendererSchema', 'ConditionBuilder', 'SchemaSettingsEditor',
   'ChangeReview', 'JsonRecordInspector', 'CodeEditor', 'LogViewer', 'LanguageSwitcher',

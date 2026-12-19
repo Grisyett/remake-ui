@@ -13,12 +13,20 @@ const values = ref<JsonObject>({
 });
 const draftErrors = ref<Readonly<Record<string, string>>>({});
 const mediaPath = ref('/proyectos/portada.png');
-const text = ref('Hola ');
+const text = ref('Hola {{ project.name }} · {{ project.total }} · {{ unknown }}');
 const variableAnchor = shallowRef<HTMLElement | null>(null);
 const anchorProps = { anchor: variableAnchor };
 const variablesOpen = ref(false);
+const multiline = ref(false);
 const showValues = ref(false);
-const variableItems = [{ id: 'project/name', label: 'Nombre del proyecto' }, { id: 'project/team', label: 'Equipo' }];
+const suggestions = [
+  { value: 'project.name', label: 'Proyecto', sample: 'Norte', sampleAllowed: true },
+  { value: 'project.total', label: 'Total', sample: 0, sampleAllowed: true, example: 25 },
+  { value: 'project.team', label: 'Equipo', example: 'Diseño' },
+  { value: 'project.active', label: 'Activo', type: 'boolean' },
+  { value: 'project.key', label: 'Clave privada', sensitive: true },
+];
+const variableItems = suggestions.map(({ value, label }) => ({ id: value, label }));
 const localize = (value: unknown) => String(value ?? '');
 const nameLabel = computed(() => String(props.overrides.fieldLabel ?? ({ SchemaOptionControl: 'Visibilidad', SchemaMediaControl: 'Archivo', SchemaTextControl: 'Mensaje' }[props.entry.id] ?? 'Nombre')));
 const placeholder = computed(() => String(props.overrides.placeholder ?? (props.entry.id === 'SchemaMediaControl' ? 'Ruta del archivo' : 'Nombre del proyecto')));
@@ -47,7 +55,7 @@ const hints = computed(() => ({
 const fields = computed(() => describeForm(schema.value, hints.value, values.value, {}, localize).basic);
 const optionField = computed(() => describeField('visibility', { ...visibilitySchema, title: nameLabel.value }, visibilityHint, undefined, localize));
 const mediaField = computed(() => describeField('path', { type: 'string', title: nameLabel.value }, { kind: 'media', placeholder: placeholder.value }, undefined, localize));
-const textField = computed(() => describeField('text', { type: 'string', title: nameLabel.value }, { placeholder: placeholder.value, template: true }, undefined, localize));
+const textField = computed(() => describeField('text', { type: 'string', title: nameLabel.value }, { kind: multiline.value ? 'textarea' : 'text', placeholder: placeholder.value, template: true }, undefined, localize));
 const errors = computed<Record<string, string>>(() => String(values.value.name).trim() ? {} : { name: 'Escribe un nombre para el proyecto.' });
 const viewValues = computed(() => {
   if (props.entry.id === 'SchemaMediaControl') return { ruta: mediaPath.value };
@@ -72,11 +80,12 @@ function insertVariable(action: MenuAction, insert: (token: string) => void) {
       <component :is="entry.component" v-if="entry.id === 'SchemaFieldControl'" :field="fields[0]" :control-id="controlId" :value="values.name" :invalid="Boolean(errors.name)" :disabled="Boolean(overrides.disabled)" @update="values.name = $event" />
       <component :is="entry.component" v-else-if="entry.id === 'SchemaOptionControl'" :field="optionField" :control-id="controlId" :value="values.visibility" :disabled="Boolean(overrides.disabled)" @update="values.visibility = $event" />
       <component :is="entry.component" v-else-if="entry.id === 'SchemaMediaControl'" :field="mediaField" :control-id="controlId" :value="mediaPath" picker-error="" :can-pick="false" :disabled="Boolean(overrides.disabled)" @update-path="mediaPath = $event" />
-      <component :is="entry.component" v-else :field="textField" :control-id="controlId" :text="text" :variable-items="variableItems" :show-variables="true" :variables-open="variablesOpen" :disabled="Boolean(overrides.disabled)" v-bind="anchorProps" @update="text = String($event)" @variables-open="variablesOpen = $event" @variable="insertVariable" />
+      <component :is="entry.component" v-else :field="textField" :control-id="controlId" :text="text" :variable-items="variableItems" :suggestions="suggestions" :show-variables="true" :variables-open="variablesOpen" :disabled="Boolean(overrides.disabled)" v-bind="anchorProps" @update="text = String($event)" @variables-open="variablesOpen = $event" @variable="insertVariable" />
       <p v-if="entry.id === 'SchemaFieldControl' && errors.name" class="schema-preview__error" role="alert">{{ errors.name }}</p>
-      <p v-else class="schema-preview__hint">{{ entry.id === 'SchemaMediaControl' ? 'Escribe una ruta local de ejemplo.' : entry.id === 'SchemaTextControl' ? 'Añade una variable al mensaje.' : 'Puedes cambiar este valor.' }}</p>
+      <p v-else class="schema-preview__hint">{{ entry.id === 'SchemaMediaControl' ? 'Escribe una ruta local de ejemplo.' : entry.id === 'SchemaTextControl' ? 'Escribe dos llaves para buscar. Usa ↑ ↓ y Enter para insertar. Tab avanza.' : 'Puedes cambiar este valor.' }}</p>
     </div>
     <template v-if="detail">
+      <Button v-if="entry.id === 'SchemaTextControl'" size="sm" class="schema-preview__mode" :aria-pressed="multiline" @click="multiline = !multiline">Varias líneas</Button>
       <Button size="sm" class="schema-preview__values-toggle" :aria-expanded="showValues" @click="showValues = !showValues">{{ showValues ? 'Ocultar valores' : 'Ver valores' }}</Button>
       <p v-if="showValues && draftErrors.settings" class="schema-preview__hint">Se muestra la última configuración válida.</p>
       <JsonView v-if="showValues" :value="viewValues" label="Valores de ejemplo" :max-height="220" switchable line-numbers />

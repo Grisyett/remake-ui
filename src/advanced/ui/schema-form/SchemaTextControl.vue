@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, useId, type Ref } from 'vue';
+import { computed, nextTick, useId, useTemplateRef, type Ref } from 'vue';
 import { useUiLocale } from '../../locale';
 import type { JsonValue } from '../../types';
+import TemplateEditor from './TemplateEditor.vue';
+import type { TemplateSuggestion } from './lib/schema-suggestion';
 import JsonEditor from '../../../JsonEditor.vue';
 import BaseTextArea from '../../../fields/TextArea.vue';
 import BaseTextField from '../../../fields/TextField.vue';
@@ -18,6 +20,7 @@ const props = defineProps<Pick<SchemaFieldControlProps,
 > & {
   text: string;
   variableItems: MenuEntry[];
+  suggestions?: readonly TemplateSuggestion[];
   showVariables: boolean;
   variablesOpen: boolean;
   anchor: Ref<HTMLElement | null>;
@@ -51,6 +54,10 @@ const control = computed(() => ({
   onFocus: rememberEditor,
 }));
 
+const templateEditor = useTemplateRef('templateEditor');
+const suggestions = computed(() => props.suggestions ?? props.variableItems.flatMap(item =>
+  item.type === 'separator' || item.disabled || item.children ? [] : [{ value: item.id, label: item.label }]));
+
 let editor: HTMLInputElement | HTMLTextAreaElement | null = null;
 
 function rememberEditor(event: FocusEvent): void {
@@ -59,6 +66,7 @@ function rememberEditor(event: FocusEvent): void {
 
 function insert(token: string): void {
   if (locked.value) return;
+  if (templateEditor.value) return templateEditor.value.insert(token);
   const input = editor?.isConnected ? editor : null;
   const value = input?.value ?? source.value;
   const start = input?.selectionStart ?? value.length;
@@ -81,6 +89,19 @@ function insert(token: string): void {
       v-bind="control"
       :label="field.label"
       :rows="8"
+      :max-length="field.maxLength"
+      @update:model-value="edit"
+    />
+    <TemplateEditor
+      v-else-if="field.template && (field.kind === 'text' || field.kind === 'textarea')"
+      ref="templateEditor"
+      :key="field.key"
+      v-bind="control"
+      :suggestions="suggestions"
+      :multiline="field.kind === 'textarea'"
+      :rows="field.monospace ? 8 : 5"
+      :monospace="field.monospace"
+      :icon="icon"
       :max-length="field.maxLength"
       @update:model-value="edit"
     />

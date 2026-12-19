@@ -209,6 +209,7 @@ function toggleOption(option: SchemaOption, checked: boolean): void {
     :disabled="disabled"
     :icon="icon"
     :text="text"
+    :suggestions="suggestions"
     :variable-items="input.variableItems.value"
     :show-variables="input.showVariables.value"
     :variables-open="input.variablesOpen.value"
