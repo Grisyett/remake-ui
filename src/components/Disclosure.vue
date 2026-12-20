@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, ref, useId } from 'vue';
 
 const props = withDefaults(defineProps<{
@@ -17,7 +19,7 @@ function toggle() {
 </script>
 
 <template>
-  <component :is="inline ? 'span' : 'section'" class="rm-disclosure" :class="{ 'rm-disclosure--inline': inline, 'rm-disclosure--dense': dense }">
+  <component :is="inline ? 'span' : 'section'" class="rm-disclosure" :data-rm-motion="componentMotion" :class="{ 'rm-disclosure--inline': inline, 'rm-disclosure--dense': dense }">
     <button :id="`${id}-toggle`" type="button" class="rm-disclosure__toggle" :class="toggleClass" :aria-expanded="expanded" :aria-controls="id" :disabled="disabled" @click="toggle">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
       <span class="rm-disclosure__label"><slot name="summary">{{ title }}</slot></span><span v-if="count !== undefined" class="rm-disclosure__count">{{ count }}</span>

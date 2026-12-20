@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import IconChevronDown from '../../../../packages/icons/icons/IconChevronDown.vue';
@@ -41,7 +43,7 @@ const text = computed(() => query.value ?? selected.value?.label ?? model.value)
 const filtered = computed(() => filterSearchOptions(props.options, query.value ?? ''));
 const optionId = (index: number): string => `${id}-option-${index}`;
 
-const { style } = useAnchoredPosition(root, listbox, open, { offset: 1, matchAnchorWidth: true });
+const { style, placement: resolvedMotionPlacement } = useAnchoredPosition(root, listbox, open, { offset: 1, matchAnchorWidth: true });
 useOutsidePointer([root, listbox], open, () => close(true));
 
 watch(() => props.disabled, disabled => {
@@ -161,7 +163,7 @@ function onKeydown(event: KeyboardEvent): void {
       <ul
         :id="`${id}-listbox`"
         ref="listbox"
-        class="base-search-select__listbox popup-list"
+        class="base-search-select__listbox popup-list" :data-rm-motion="componentMotion" :data-rm-side="resolvedMotionPlacement.split('-')[0]"
         role="listbox"
         :style="[style, popupVariables]"
       >

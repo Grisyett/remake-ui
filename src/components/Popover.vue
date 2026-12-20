@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../component-motion';
+const componentMotion = useComponentMotion();
 import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 defineProps<{ label: string }>();
 const id = useId();
@@ -33,6 +35,6 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); do
 <template>
   <span ref="root" class="rm-popover">
     <button ref="trigger" class="rm-control" type="button" :aria-expanded="open" :aria-controls="id" @click="show">{{ label }}</button>
-    <div v-if="open" :id="id" ref="panel" popover="auto" class="rm-popover__panel" :style="position" @toggle="toggle"><slot /></div>
+    <div v-if="open" :id="id" ref="panel" popover="auto" class="rm-popover__panel" :data-rm-motion="componentMotion" :style="position" @toggle="toggle"><slot /></div>
   </span>
 </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 import BaseIconButton from '../button/BaseIconButton.vue';
 import IconClose from '../../../../packages/icons/icons/IconClose.vue';
@@ -65,7 +67,7 @@ onUnmounted(() => { stop(); window.removeEventListener('resize', resize); });
   <aside
     v-if="open"
     ref="panel"
-    class="base-floating-panel"
+    class="base-floating-panel" :data-rm-motion="componentMotion"
     :aria-labelledby="titleId"
     :style="{ left: `${x}px`, top: `${y}px`, width: `min(${width}px, 100vw)`, maxHeight: `calc(100dvh - ${y + 8}px)` }"
   >

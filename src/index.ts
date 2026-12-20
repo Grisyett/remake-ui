@@ -59,3 +59,4 @@ export { default as VirtualList } from './components/VirtualList.vue';
 export { default as PropertyGrid } from './components/PropertyGrid.vue';
 export { default as ColorPicker } from './components/ColorPicker.vue';
 export type { Item, NodeItem } from './components/types';
+export { componentMotionKey, provideComponentMotion } from './component-motion';

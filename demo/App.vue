@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MotionLab from './MotionLab.vue';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router';
@@ -75,6 +76,7 @@ function currentHash() {
 }
 const hash = ref(currentHash());
 const building = computed(() => hash.value === '#/builder');
+const showingMotion = computed(() => hash.value === '#/motion');
 const studioDraft = shallowRef<StudioDraft>();
 const resetKey = ref(0);
 const playgroundWidth = ref<number | null>(null);
@@ -220,6 +222,7 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
       </div>
       <SearchInput ref="searchInput" v-model="search" class="rail__search" :label="$t('shell.searchComponent')" :clear-label="$t('shell.clearSearch')" :placeholder="$t('shell.searchComponentPlaceholder')" shortcut="/" @keydown.enter="submitSearch" />
       <NavigationList :model-value="category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
+      <a href="#/motion" class="rail__builder" @click="mobileMenu = false">Motion lab</a>
       <a href="#/builder" class="rail__builder" @click="mobileMenu = false"><IconGrid />{{ $t('shell.builder') }}</a>
     </aside>
     <button v-if="!building && mobileMenu" class="rail-backdrop" type="button" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"></button>
@@ -240,6 +243,7 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
 
       <main ref="content" class="content" :class="{ 'content--studio': building }">
         <Builder v-if="building" :draft="studioDraft" :appearance="activeAppearance" :theme="theme" @cache-draft="studioDraft = $event"><template #tools><GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme" /></template></Builder>
+        <MotionLab v-else-if="showingMotion" />
         <template v-else-if="selected">
           <a class="back-link" href="#componentes">← &nbsp; {{ $t('shell.backToComponents') }}</a>
           <div class="detail-heading">

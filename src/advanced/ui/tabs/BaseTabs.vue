@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { enter } from '../../lib/motion';
 import { firstEnabledIndex, lastEnabledIndex, stepEnabledIndex } from '../../../fields/list-navigation';
@@ -51,7 +53,7 @@ watch(selectedIndex, async () => {
   await nextTick();
   measureIndicator();
   // Fade the new content in without remounting it, so the panel keeps the state it already had.
-  if (panelElement.value) enter(panelElement.value, { shift: 4 });
+  if (componentMotion.value && typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && panelElement.value) enter(panelElement.value, { shift: 4 });
 });
 watch(() => props.tabs.length, () => nextTick(measureIndicator));
 
@@ -79,7 +81,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <div
-    class="base-tabs"
+    class="base-tabs" :data-rm-motion="componentMotion"
     :class="{
       'base-tabs--list-end': listEnd,
       'base-tabs--collapse-unselected': collapseUnselectedLabels,

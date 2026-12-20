@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, ref, useId } from 'vue';
 import IconChevronDown from '../../../../packages/icons/icons/IconChevronDown.vue';
 import IconChevronRight from '../../../../packages/icons/icons/IconChevronRight.vue';
@@ -29,7 +31,7 @@ const toggleId = `${id}-toggle`;
 <template>
   <component
     :is="inline ? 'span' : 'section'"
-    class="base-disclosure"
+    class="base-disclosure" :data-rm-motion="componentMotion"
     :class="{ 'base-disclosure--inline': inline, 'base-disclosure--dense': dense }"
   >
     <button
@@ -62,6 +64,7 @@ const toggleId = `${id}-toggle`;
       role="region"
       :aria-labelledby="toggleId"
       :aria-hidden="!expanded"
+      :inert="!expanded"
     >
       <div class="base-disclosure__inner">
         <slot />

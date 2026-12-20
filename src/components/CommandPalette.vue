@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../component-motion';
+const componentMotion = useComponentMotion();
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import Button from '../Button.vue';
 import SearchInput from '../SearchInput.vue';
@@ -40,7 +42,7 @@ function key(event: KeyboardEvent) {
 }
 </script>
 <template>
-  <dialog ref="dialog" class="rm-command" :aria-labelledby="`${id}-title`" @close="close">
+  <dialog ref="dialog" class="rm-command" :data-rm-motion="componentMotion" :aria-labelledby="`${id}-title`" @close="close">
     <header><h2 :id="`${id}-title`">{{ label }}</h2><Button aria-label="Cerrar" @click="open = false">×</Button></header>
     <SearchInput ref="input" v-model="query" class="rm-command__search" :label="label" clear-label="Borrar búsqueda" :input-attrs="{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'true', 'aria-controls': `${id}-list`, 'aria-activedescendant': available[index] ? `${id}-option-${filtered.indexOf(available[index])}` : undefined }" @keydown.capture="key" />
     <ul :id="`${id}-list`" role="listbox" :aria-label="label"><li v-for="(item, i) in filtered" :id="`${id}-option-${i}`" :key="item.id" role="option" :aria-selected="available[index]?.id === item.id" :aria-disabled="item.disabled || undefined" @click="select(item)">{{ item.label }}</li></ul>

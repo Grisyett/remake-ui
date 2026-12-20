@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../component-motion';
+const componentMotion = useComponentMotion();
 import { onBeforeUnmount, ref } from 'vue';
 import Notification from '../Notification.vue';
 const props = withDefaults(defineProps<{ duration?: number }>(), { duration: 5000 });
@@ -16,5 +18,5 @@ onBeforeUnmount(() => { timers.forEach(clearTimeout); timers.clear(); });
 </script>
 <template>
   <slot :notify="notify" />
-  <div class="rm-toasts" aria-live="polite" aria-relevant="additions"><Notification v-for="notice in notices" :key="notice.id" :message="notice.message" dismiss-label="Cerrar" @dismiss="dismiss(notice.id)" /></div>
+  <TransitionGroup tag="div" name="rm-toast-motion" :css="Boolean(componentMotion)" class="rm-toasts" aria-live="polite" aria-relevant="additions"><Notification v-for="notice in notices" :key="notice.id" :message="notice.message" dismiss-label="Cerrar" @dismiss="dismiss(notice.id)" /></TransitionGroup>
 </template>

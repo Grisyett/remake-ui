@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted, useId, useTemplateRef, watch } from 'vue';
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
+import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { useUiLocale } from '../../locale';
 import BaseIconButton from '../button/BaseIconButton.vue';
 import IconClose from '../../../../packages/icons/icons/IconClose.vue';
@@ -19,6 +21,35 @@ const open = defineModel<boolean>('open', { default: false });
 const { t } = useUiLocale();
 const titleId = useId();
 const dialog = useTemplateRef('dialog');
+const keepMounted = ref(false);
+let exitTimer: ReturnType<typeof setTimeout> | undefined;
+
+function canAnimateExit(): boolean {
+  return Boolean(componentMotion.value && typeof window !== 'undefined'
+    && window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+    && typeof CSS !== 'undefined' && CSS.supports('transition-behavior', 'allow-discrete')
+    && CSS.supports('overlay', 'auto'));
+}
+
+function clearExit(): void {
+  clearTimeout(exitTimer);
+  exitTimer = undefined;
+}
+
+watch(open, (isOpen) => {
+  clearExit();
+  if (isOpen) keepMounted.value = true;
+  else if (keepMounted.value && canAnimateExit()) {
+    // Fallback for document hide, preference switches, and interrupted transitions.
+    exitTimer = setTimeout(() => { if (!open.value) keepMounted.value = false; }, 190);
+  } else keepMounted.value = false;
+}, { flush: 'sync', immediate: true });
+onBeforeUnmount(clearExit);
+
+function onClose(): void {
+  // An old native close event can arrive after this same element reopened.
+  if (!dialog.value?.open) open.value = false;
+}
 
 function sync(isOpen: boolean): void {
   const element = dialog.value;
@@ -28,7 +59,8 @@ function sync(isOpen: boolean): void {
 }
 
 function onCancel(event: Event, closable: boolean): void {
-  if (!closable) event.preventDefault();
+  event.preventDefault();
+  if (closable) open.value = false;
 }
 
 watch(open, sync, { flush: 'post' });
@@ -38,14 +70,15 @@ onMounted(() => sync(open.value));
 <template>
   <dialog
     ref="dialog"
-    class="base-dialog"
+    class="base-dialog" :data-rm-motion="componentMotion"
     :class="{ 'base-dialog--fullscreen': props.mobileFullscreen }"
     :aria-labelledby="titleId"
     :style="{ width: `${width}px` }"
     @cancel="onCancel($event, closable)"
-    @close="open = false"
+    @close="onClose"
+    :inert="!open"
   >
-    <template v-if="open">
+    <template v-if="open || keepMounted">
       <header class="base-dialog__header">
         <h2
           :id="titleId"

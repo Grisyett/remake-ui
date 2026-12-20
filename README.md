@@ -424,3 +424,10 @@ Chromium interaction smoke.
 ## License
 
 [MIT](LICENSE). The original components and tokens were extracted from TikTools.
+
+
+## Interaction motion
+
+Optional interaction motion is off by default. Opt in for an app with `app.provide(componentMotionKey, true)` or for a Vue subtree with `provideComponentMotion(enabledRef)`. Both are exported by `@remakelive/ui`; Teleport does not break the scope. Load the documented core and advanced stylesheets. The gallery's `#/motion` lab lets you toggle motion on real components. OS reduced motion overrides the setting.
+
+The motion policy covers dialogs/drawers/command palettes, popup menus and selectors, disclosures, tabs, floating panels, notifications and toasts. Keep icons, plain inputs, tables, static indicators, and helper/label content still. Semantic busy indicators keep their separate, reduced-motion-aware behavior. These transitions use CSS and Vue; there is no new motion runtime dependency.

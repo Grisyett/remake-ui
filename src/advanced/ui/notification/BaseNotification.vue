@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useComponentMotion } from '../../../component-motion';
+const componentMotion = useComponentMotion();
 import { useUiLocale } from '../../locale';
 
 withDefaults(defineProps<{
@@ -14,7 +16,7 @@ const { t } = useUiLocale();
 
 <template>
   <div
-    class="base-notification"
+    class="base-notification" :data-rm-motion="componentMotion"
     :class="`base-notification--${tone}`"
   >
     <div

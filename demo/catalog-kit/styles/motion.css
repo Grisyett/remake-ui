@@ -18,17 +18,6 @@
   }
 }
 
-.menu-list,
-.base-combo-box__listbox,
-.base-tooltip:not([hidden]) {
-  animation: popup-in var(--duration-fast) var(--ease-out);
-}
-
-.base-floating-panel,
-.base-notification {
-  animation: toast-in var(--duration-normal) var(--ease-out);
-}
-
 /* Continuous loops (spinners). One definition; reduced motion stops them
  * instead of shortening them, because a 0ms loop would still repaint. */
 @keyframes motion-spin {
