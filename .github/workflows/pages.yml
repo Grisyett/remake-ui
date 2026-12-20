@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, feat/opt-in-component-motion]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
