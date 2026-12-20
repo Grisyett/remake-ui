@@ -11,6 +11,8 @@ const props = defineProps<{
   /** Accessible name of the tab list, when the surrounding heading does not already name it. */
   label?: string;
   collapseUnselectedLabels?: boolean;
+  /** Disable panel travel when the host choreographs the slot content. */
+  hostPanelMotion?: boolean;
   /**
    * Render the tab list after the #bar slot content instead of before it —
    * for headers that merge navigation and controls into a single row with
@@ -49,7 +51,7 @@ onMounted(() => {
   }
 });
 onBeforeUnmount(() => resizeObserver?.disconnect());
-const motion = useNavigationMotion(panelElement, () => model.value, (to, from) => {
+const motion = useNavigationMotion(computed(() => props.hostPanelMotion ? null : panelElement.value), () => model.value, (to, from) => {
   const index = props.tabs.findIndex(tab => tab.value === to);
   const previous = props.tabs.findIndex(tab => tab.value === from);
   const current = tabElements.value[index];
@@ -60,7 +62,7 @@ const motion = useNavigationMotion(panelElement, () => model.value, (to, from) =
 });
 defineExpose({ settled: motion.settled });
 watch(selectedIndex, measureIndicator, { flush: 'post' });
-watch(() => props.tabs.length, () => nextTick(measureIndicator));
+watch(() => props.tabs.map(tab => tab.label), measureIndicator, { flush: 'post' });
 
 function select(index: number): void {
   const tab = props.tabs[index];

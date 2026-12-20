@@ -477,3 +477,72 @@ The signal covers content travel only. Recheck the host's current route,
 scope and target readiness separately. Call `navigation.cancel()` to
 interrupt without changing selection. Keep the live region mounted and key
 only its destination label. The accent remains visible with motion disabled.
+
+### Shared elements in the Automations lab
+
+Open `#/motion` and choose **Play tabs**, or follow **Full workspace** to
+`#/motion/automations`. The **Welcome** action in the event's final column
+moves to its own name cell on the Actions tab. Use the arrows to switch
+tabs, open a row and return with Back, or filter the list. Motion follows
+the same opt-in setting as the other interactions. Reduced motion replaces
+automatic playback with manual steps. The standalone view inherits the
+gallery theme and respects the system motion preference.
+
+The local English fixture follows TikTools' web demo at
+`/demo/?locale=en&theme=dark&route=/automations`. Its data resets on
+unmount. Use this to compare Events and Actions. The surrounding menus,
+profile and connection status provide context. The editor supports a local
+subset of triggers and fields, and tests preview text without execution.
+There are no cloud operations, device actions or connections.
+
+Use the generic primitive on a persistent, positioned stage. Supply your
+own stable identifiers on DOM elements in its subtree. For example, after
+enabling motion on an ancestor:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useSharedNavigation } from '@remakelive/ui';
+
+const stage = ref<HTMLElement | null>(null);
+const detail = ref(false);
+const { move } = useSharedNavigation(stage);
+function toggle() {
+  const next = !detail.value;
+  return move(() => { detail.value = next; }, next ? 1 : -1);
+}
+</script>
+
+<template>
+  <button @click="toggle">{{ detail ? 'Back' : 'Open' }}</button>
+  <section ref="stage" style="position:relative; min-height:160px">
+    <div v-if="detail">
+      <h2 data-rm-anchor="item" data-rm-travel>Welcome</h2>
+      <p data-rm-block>Write to the log</p>
+    </div>
+    <div v-else style="text-align:right">
+      <p data-rm-block>Linked action</p>
+      <span style="display:inline-block" data-rm-anchor="item" data-rm-travel>Welcome</span>
+    </div>
+  </section>
+</template>
+```
+
+- Use one nonempty `data-rm-anchor` value per identity per view. Give
+  the element a measurable box. Duplicated identities are skipped.
+- `data-rm-travel` is for short plain-text labels that cross a scroll
+  boundary. The fallback moves an inert text copy and retains the live
+  destination for focus. Leave it off complex controls.
+- Mark separate, non-nested entering and leaving blocks with
+  `data-rm-block`. On advanced Tabs set `host-panel-motion` to avoid
+  a second panel entrance while retaining the tab indicator.
+- `move` accepts a synchronous host commit and a direction of 1 or -1.
+  Await it for completion. A newer move, cancellation, or unmount
+  supersedes the prior request and resolves it false. The host owns
+  selection, focus and history. Use `cancel()` to interrupt explicitly.
+
+The native path requires element-scoped View Transitions. Browsers with
+only document-wide support use measured Web Animations. A rejected native
+prepaint reuses the captured geometry after the update without replaying
+the commit. Disabled motion and unsupported animation APIs still render
+the destination.

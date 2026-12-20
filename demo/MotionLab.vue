@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AutomationLab from './AutomationLab.vue';
 import NavigationLab from './NavigationLab.vue';
 import { ref } from 'vue';
 import { Button, Drawer, Dropdown, Popover, Switch, ToastProvider, provideComponentMotion } from '../src';
@@ -15,6 +16,7 @@ const items = [{ id: 'edit', label: 'Edit alert' }, { id: 'duplicate', label: 'D
     <h1 id="motion-lab-title">Component motion</h1>
     <p>Compare the same components with and without motion. Your system's reduced-motion preference still applies.</p>
     <div class="motion-lab__toggle"><Switch v-model="enabled">Enable motion</Switch></div>
+    <AutomationLab />
     <ToastProvider :duration="2600" v-slot="{ notify }">
       <div class="motion-lab__controls">
         <Button @click="dialog = true">Open dialog</Button>
@@ -25,7 +27,7 @@ const items = [{ id: 'edit', label: 'Edit alert' }, { id: 'duplicate', label: 'D
       </div>
     </ToastProvider>
     <NavigationLab />
-    <Dialog v-model:open="dialog" title="Edit gift alert">
+    <Dialog class="motion-dialog" v-model:open="dialog" title="Edit gift alert">
       <p>Set up the message shown when a viewer sends a gift.</p>
       <template #footer><Button @click="dialog = false">Done</Button></template>
     </Dialog>

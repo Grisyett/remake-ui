@@ -5,14 +5,117 @@ import { chromium } from 'playwright';
 const browser = await chromium.launch();
 try {
   const url = process.env.MOTION_URL ?? 'http://127.0.0.1:4173/#/motion';
-  const fast = await browser.newPage({ viewport: { width: 1280, height: 760 }, reducedMotion: 'no-preference' });
   const errors = [];
+  for (const forceFallback of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 745 }, reducedMotion: 'no-preference' });
+    page.setDefaultTimeout(5000);
+    page.on('pageerror', error => errors.push(error.message));
+    if (forceFallback) await page.addInitScript(() => Object.defineProperty(document, 'startViewTransition', { value: undefined }));
+    await page.goto(url + '/automations');
+    const stage = page.locator('.automation-stage');
+    await stage.waitFor();
+    const native = await stage.evaluate(el => Boolean(document.startViewTransition && el.startViewTransition));
+    const actions = page.getByRole('tab', { name: 'Actions (4)' });
+    const events = page.getByRole('tab', { name: 'Events (1)' });
+    const linked = stage.locator('[data-rm-anchor=linked-action]');
+    const settle = () => page.waitForFunction(() => !document.querySelector('[data-rm-exit],[data-rm-shared]'));
+    const selected = async name => {
+      await page.getByRole('tab', { name, selected: true }).waitFor();
+      await settle();
+      assert.equal(await stage.locator('[role=tabpanel]').count(), 1);
+      assert.equal(await stage.locator('[style*="view-transition-name"]').count(), 0);
+    };
+    await stage.locator('[data-indicator=animated]').waitFor();
+    const origin = await linked.boundingBox();
+    const before = await stage.boundingBox();
+    await page.evaluate(async () => { await document.fonts.ready; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
+    await events.focus();
+    await page.keyboard.press('ArrowRight');
+    // Sample actual travel, including the tab underline independent of the table.
+    await page.waitForFunction(useNative => {
+      const animations = document.getAnimations();
+      const underline = document.querySelector('.automation-stage .base-tabs__indicator');
+      const x = underline.getBoundingClientRect().left;
+      const [from, to] = document.querySelectorAll('.automation-stage [role=tab]');
+      if (!(x > from.getBoundingClientRect().left && x < to.getBoundingClientRect().left)) return false;
+      if (useNative && document.querySelector('[data-rm-shared]')) return animations.some(a => a.animationName === 'rm-shared-lift')
+        && animations.some(a => a.animationName === 'rm-shared-in');
+      const copy = document.querySelector('span[data-rm-exit]');
+      const left = copy?.getBoundingClientRect().left;
+      return copy?.inert && left > 285 && left < 920;
+    }, native);
+    await selected('Actions (4)');
+    assert.ok(await actions.evaluate(el => el === document.activeElement));
+    assert.ok(origin.x - (await linked.boundingBox()).x > 500);
+    assert.deepEqual(await stage.boundingBox(), before);
+    // Force a rejected prepaint after an accepted native update. No double commit.
+    if (native) {
+      await stage.evaluate(el => {
+        el.startViewTransition = update => {
+          delete el.startViewTransition;
+          const finished = Promise.resolve().then(update);
+          return { ready: Promise.reject(new DOMException('Prepaint', 'InvalidStateError')), finished, skipTransition() {} };
+        };
+      });
+      await events.click();
+      await stage.locator('span[data-rm-exit]').waitFor({state: 'attached'});
+      await selected('Events (1)');
+      await actions.click();
+      await selected('Actions (4)');
+    }
+    await stage.getByRole('searchbox').fill('Welcome');
+    assert.equal(await stage.locator('tbody tr').count(), 1);
+    await stage.getByRole('searchbox').clear();
+    await stage.getByRole('button', { name: 'Sort: Name A–Z' }).click();
+    await page.getByText('Name Z–A', { exact: true }).click();
+    assert.equal(await stage.locator('tbody tr').first().getAttribute('data-row-id'), 'welcome');
+    await stage.getByRole('button', { name: 'Actions for Welcome', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Duplicate' }).waitFor();
+    await page.keyboard.press('Escape');
+    await stage.locator('[data-row-id=welcome] .automation-library__name').click();
+    await stage.getByRole('heading', { name: 'Welcome', exact: true }).waitFor();
+    await stage.getByRole('button', { name: 'Back', exact: true }).click();
+    await selected('Actions (4)');
+    assert.ok(await stage.locator('.base-table').evaluate(el => el === document.activeElement));
+    await events.click();
+    await page.locator('[data-guide=automation-events]').waitFor();
+    await actions.click();
+    await events.click();
+    await selected('Events (1)');
+    await actions.click();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await selected('Actions (4)');
+    await page.setViewportSize({ width: 390, height: 780 });
+    await events.click();
+    await selected('Events (1)');
+    assert.equal(await stage.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.effect.getKeyframes().some(k => k.transform || k.translate)).length), 0);
+    assert.ok(await stage.evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.deepEqual(errors, []);
+    console.log('Automation navigation passed', native ? 'scoped native' : 'WAAPI', { forceFallback });
+    await page.close();
+  }
+  const fast = await browser.newPage({ viewport: { width: 1280, height: 760 }, reducedMotion: 'no-preference' });
   fast.on('pageerror', (error) => errors.push(error.message));
   const openDialog = page => page.getByRole('button', { name: 'Open dialog', exact: true });
   const state = (node) => node.evaluate(el => [el.dataset.rmMotion ?? null, getComputedStyle(el).animationName, getComputedStyle(el).transitionProperty]);
   await fast.goto(url);
   await fast.getByRole('heading', { name: 'Component motion' }).waitFor();
   const toggle = fast.getByRole('switch', { name: 'Enable motion' });
+  const workspace = fast.locator('.automation-demo');
+  const playTabs = workspace.getByRole('button', { name: 'Play tabs' });
+  await playTabs.click();
+  await workspace.getByRole('tab', { name: 'Actions (4)', selected: true }).waitFor();
+  assert.ok(await workspace.getByRole('button', { name: 'Pause tabs' }).evaluate(el => el === document.activeElement));
+  await workspace.getByRole('tab', { name: 'Events (1)' }).click();
+  await playTabs.waitFor();
+  await fast.waitForTimeout(2000); // No scheduled tab change after manual takeover.
+  await workspace.getByRole('tab', { name: 'Events (1)', selected: true }).waitFor();
+  await workspace.getByRole('button', { name: 'New event' }).click();
+  await workspace.getByRole('heading', { name: 'New event', exact: true }).waitFor();
+  await workspace.getByRole('button', { name: 'Back', exact: true }).click();
+  await workspace.getByRole('button', { name: 'New event' }).waitFor();
+  await fast.waitForFunction(() => !document.querySelector('[data-rm-shared], [data-rm-exit]'));
+  assert.ok(await workspace.getByRole('button', { name: 'New event' }).evaluate(el => el === document.activeElement));
   const dialog = fast.getByRole('dialog', { name: 'Edit gift alert' });
   await openDialog(fast).click();
   await dialog.waitFor();
@@ -20,7 +123,7 @@ try {
   await fast.keyboard.press('Escape');
   await dialog.waitFor({state: 'hidden'});
   assert.equal(await openDialog(fast).evaluate(el => document.activeElement === el), true);
-  await fast.locator('.base-dialog').evaluate(async el => {
+  await fast.locator('.motion-dialog').evaluate(async el => {
     const button = document.querySelector('.motion-lab__controls button');
     button.click();
     await new Promise(requestAnimationFrame);
@@ -62,6 +165,7 @@ try {
     assert.equal(await panelSurface.count(), 1);
   };
   const bounds = () => flow.locator('.workspace').boundingBox();
+  await flow.scrollIntoViewIfNeeded();
   const initial = await bounds();
   // Inspect real keyframes on the same turn as the committed change.
   const move = (control, selector) => control.evaluate(async (el, selector) => {
@@ -118,6 +222,9 @@ try {
   assert.equal(await flow.locator('.rm-destination').evaluate(el => getComputedStyle(el).animationName), 'none');
   await fast.emulateMedia({reducedMotion: 'no-preference'});
   await toggle.click();
+  await workspace.getByRole('tab', { name: 'Actions (4)' }).click();
+  await workspace.getByRole('tab', { name: 'Actions (4)', selected: true }).waitFor();
+  assert.equal(await workspace.locator('[data-rm-shared], [data-rm-exit]').count(), 0);
   assert.deepEqual(await move(tab('Actions'), panelSelector), []);
   assert.deepEqual(await move(pageButton('Points'), '.flow .screen'), []);
   assert.equal(await flow.locator('.base-tabs__indicator').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
@@ -133,6 +240,9 @@ try {
   assert.deepEqual(errors, []);
   const reduced = await browser.newPage({ reducedMotion: 'reduce' });
   await reduced.goto(url);
+  await reduced.getByRole('button', { name: 'Next tab', exact: true }).click();
+  await reduced.getByRole('tab', { name: 'Actions (4)', selected: true }).waitFor();
+  assert.equal(await reduced.locator('[data-rm-shared], [data-rm-exit]').count(), 0);
   await openDialog(reduced).click();
   const reducedDialog = reduced.getByRole('dialog', { name: 'Edit gift alert' });
   assert.deepEqual(await state(reducedDialog), ['on', 'none', 'all']);
@@ -145,6 +255,11 @@ try {
       recordVideo: { dir: process.env.MOTION_MEDIA, size: { width: 1280, height: 760 } },
     });
     const demo = await context.newPage();
+    await demo.goto(url + '/automations');
+    await demo.getByRole('tab', { name: 'Actions (4)' }).click();
+    await demo.waitForTimeout(900);
+    await demo.getByRole('tab', { name: 'Events (1)' }).click();
+    await demo.waitForTimeout(900);
     await demo.goto(url);
     await demo.getByRole('heading', { name: 'Component motion' }).waitFor();
     await demo.locator('.flow header button').click();

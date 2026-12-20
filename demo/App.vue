@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AutomationLab from './AutomationLab.vue';
 import MotionLab from './MotionLab.vue';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -140,6 +141,7 @@ function closeMenu() {
   void nextTick(() => menuButton.value?.$el.focus());
 }
 async function onKey(event: KeyboardEvent) {
+  if (hash.value === "#/motion/automations") return;
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.isComposing && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); return; }
   if (event.key === 'Escape' && !event.isComposing && mobileMenu.value) closeMenu();
   const target = event.target;
@@ -211,7 +213,8 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
 </script>
 
 <template>
-  <div class="rm-theme explorer" :data-theme="theme" :data-motion="activeAppearance.motion" :style="previewStyle">
+  <div v-if="hash === '#/motion/automations'" class="rm-theme" :data-theme="theme"><AutomationLab standalone /></div>
+  <div v-else class="rm-theme explorer" :data-theme="theme" :data-motion="activeAppearance.motion" :style="previewStyle">
     <aside v-if="!building" class="rail" :class="{ 'rail--open': mobileMenu }" :inert="isMobile && !mobileMenu" :aria-label="$t('shell.navigation')">
       <div class="rail__brand">
         <a href="#componentes" class="brand" :aria-label="$t('shell.home')">
