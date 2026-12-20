@@ -35,7 +35,26 @@ export function measureAnchors(root: HTMLElement) {
 
 // A synchronous redirect can start from the visible frame before cancel()
 // snaps the old destination into place. Never reuse those pixels on a later turn.
-const interrupted = new WeakMap<HTMLElement, Map<string, Origin>>();
+export const interrupted = new WeakMap<HTMLElement, Map<string, Origin>>();
+
+// Keep a group together. Longer routes get more time, with a cap for large screens.
+export function travelTime(from: Map<string, Origin>, to: Map<string, Origin>) {
+  let distance = 0;
+  for (const [key, end] of to) {
+    const start = from.get(key);
+    if (!start?.width || !end.width) continue;
+    distance = Math.max(distance, Math.hypot(start.x - end.x, start.y - end.y,
+      start.width - end.width, start.height - end.height));
+  }
+  return Math.min(440, Math.round(160 + 16 * Math.sqrt(distance)));
+}
+
+export function rememberFrame(root: HTMLElement, frame: Map<string, Origin>) {
+  interrupted.set(root, frame);
+  queueMicrotask(() => {
+    if (interrupted.get(root) === frame) interrupted.delete(root);
+  });
+}
 
 function outgoing(root: HTMLElement) {
   const copies: { copy: HTMLElement; rect: DOMRect }[] = [];
@@ -69,8 +88,10 @@ export async function runSharedFallback(
   const reduced = root.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const enabled = root.isConnected && typeof root.animate === 'function' && !reduced?.matches;
   const origins = enabled ? captured ?? interrupted.get(root) ?? measureAnchors(root) : new Map<string, Origin>();
+  // A canceled entrance hasn't reached full opacity. Cloning it now would
+  // flash the entire destination at full strength on the reversing frame.
+  const exits = enabled && !captured && !interrupted.has(root) ? outgoing(root) : [];
   interrupted.delete(root);
-  const exits = enabled && !captured ? outgoing(root) : [];
   commit();
   await nextTick();
   if (signal.aborted || !root.isConnected) return false;
@@ -88,29 +109,27 @@ export async function runSharedFallback(
   function interrupt() {
     const frame = measureAnchors(root);
     for (const [key, copy] of overlays) frame.set(key, measure(copy));
-    interrupted.set(root, frame);
-    queueMicrotask(() => {
-      if (interrupted.get(root) === frame) interrupted.delete(root);
-    });
+    rememberFrame(root, frame);
     clear();
   }
 
   signal.addEventListener('abort', interrupt, { once: true });
   try {
-    const enter = 'cubic-bezier(.17,.8,.24,1)';
+    const destinations = measureAnchors(root);
+    const duration = travelTime(origins, destinations);
+    const timing = { duration, easing: 'cubic-bezier(.3,.06,.26,1)' };
     for (const [key, node] of anchors(root)) {
       const from = origins.get(key);
       if (!node || !from?.width || !from.height) continue;
-      const to = node.getBoundingClientRect();
-      if (!to.width || !to.height) continue;
+      const to = destinations.get(key);
+      if (!to?.width || !to.height) continue;
       const dx = from.left - to.left;
       const dy = from.top - to.top;
       if (!dx && !dy && from.width === to.width && from.height === to.height) continue;
-      const timing = { duration: 540, easing: 'cubic-bezier(.36,0,.24,1)' };
       let target = node;
       // Cross scrollports with only the measured surface paints. Labels
       // and focusable controls never enter this layer.
-      if (from.paint && node.hasAttribute('data-rm-surface')) {
+      if (from.paint && to.paint) {
         const shell = root.ownerDocument.createElement('span');
         overlays.set(key, shell);
         shell.inert = true;
@@ -120,14 +139,13 @@ export async function runSharedFallback(
         const bounds = root.getBoundingClientRect();
         Object.assign(shell.style, {
           position: 'absolute', zIndex: '2', pointerEvents: 'none', boxSizing: 'border-box',
-          border: getComputedStyle(node).border, ...paint(node),
+          border: getComputedStyle(node).border, ...to.paint,
           left: `${to.left - bounds.left - root.clientLeft + root.scrollLeft}px`,
           top: `${to.top - bounds.top - root.clientTop + root.scrollTop}px`,
           width: `${to.width}px`, height: `${to.height}px`,
         });
-        shell.style.setProperty('--rm-source-radius', from.paint.borderRadius);
-        shell.style.setProperty('--rm-source-fill', from.paint.backgroundColor);
-        shell.style.setProperty('--rm-source-shadow', from.paint.boxShadow);
+        shell.style.setProperty('--rm-travel-time', duration + 'ms');
+        animations.push(shell.animate([from.paint, to.paint], timing));
         root.append(shell);
         target = shell;
         animations.push(node.animate([{ opacity: 0 }, { opacity: 0 }], timing));
@@ -156,7 +174,7 @@ export async function runSharedFallback(
         const exit = copy.animate([
           { opacity: 1, translate: '0 0' },
           { opacity: 0, translate: `${-direction * 2}px 0` },
-        ], { duration: 130, easing: 'ease-out', fill: 'forwards' });
+        ], { duration: 105, easing: 'ease-out', fill: 'forwards' });
         exit.onfinish = () => {
           copy.remove();
           if (!layer.childElementCount) layer.remove();
@@ -168,7 +186,7 @@ export async function runSharedFallback(
       animations.push(node.animate([
         { opacity: 0, translate: `${direction * 2}px 0` },
         { opacity: 1, translate: '0 0' },
-      ], { duration: 260, delay: 210, easing: enter, fill: 'backwards' }));
+      ], { duration: 165, delay: 80, easing: 'ease-out', fill: 'backwards' }));
     });
 
     await Promise.all(animations.map(animation => animation.finished));

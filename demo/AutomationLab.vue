@@ -278,7 +278,7 @@ const saved = ref(JSON.stringify(globals.value));
 .automation-demo.standalone .demo-window { height: 100dvh; }
 .automation-stage { position: relative; isolation: isolate; height: 100%; min-width: 0; overflow: clip; }
 .automation-stage [data-rm-anchor] { display: inline-block; max-width: 100%; vertical-align: middle; }
-.automation-stage .base-tabs__indicator { --duration-slow: 380ms; height: 3px; }
+.automation-stage .base-tabs__indicator { --duration-slow: 335ms; --ease-out: cubic-bezier(.3,.06,.26,1); height: 3px; }
 .automation-stage select { color: var(--color-text); background: var(--color-bg-panel); border: 1px solid var(--color-border); border-radius: var(--radius-md); height: var(--control-height-md); font-size: var(--font-size-xs); padding-inline: 4px; }
 .global-row { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; margin: 8px; }
 /* src/web/widgets/automation-library/ui/AutomationLibrary.vue. */
@@ -372,10 +372,9 @@ const saved = ref(JSON.stringify(globals.value));
   box-shadow: inset 4px 0 var(--color-text-accent);
 }
 .automation-library__surface.destination {
-  inset: 2px 3px;
   background: color-mix(in srgb, var(--color-text-accent) 14%, transparent);
   border-color: var(--color-text-accent);
-  border-radius: 12px;
+  border-radius: 9px;
   box-shadow: inset 5px 0 var(--color-text-accent), 0 2px 5px #10142626;
 }
 

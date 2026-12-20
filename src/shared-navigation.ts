@@ -1,6 +1,6 @@
 import { nextTick, onBeforeUnmount, onDeactivated, onMounted, watch, type Ref } from 'vue';
 import { useComponentMotion } from './component-motion';
-import { measureAnchors, runSharedFallback } from './shared-fallback';
+import { interrupted, measureAnchors, rememberFrame, runSharedFallback, travelTime } from './shared-fallback';
 
 // Element-scoped transitions are newer than the document API and TS DOM typings.
 type Stage = HTMLElement & { startViewTransition?: Document['startViewTransition'] };
@@ -9,7 +9,7 @@ async function capture(
   stage: Stage, commit: () => void, direction: 1 | -1, signal: AbortSignal,
 ): Promise<boolean> {
   // Never claim the application's document transition or snapshot unrelated controls.
-  if (!stage.ownerDocument.startViewTransition || !stage.startViewTransition) {
+  if (interrupted.has(stage) || !stage.ownerDocument.startViewTransition || !stage.startViewTransition) {
     return runSharedFallback(stage, commit, direction, signal);
   }
 
@@ -54,6 +54,24 @@ async function capture(
     signal.removeEventListener('abort', interrupt);
   }
   function interrupt() {
+    // A scoped group is positioned relative to the stage. Hand the visible
+    // rectangle to WAAPI before skipTransition paints the final layout.
+    if (transition && names.size) {
+      const bounds = stage.getBoundingClientRect();
+      const frame = measureAnchors(stage);
+      for (const [key, name] of names) {
+        const end = frame.get(key);
+        if (!end || !origins.has(key)) continue;
+        const style = getComputedStyle(stage, `::view-transition-group(${name})`);
+        if (!style.transform?.startsWith('matrix(')) continue;
+        const matrix = new DOMMatrixReadOnly(style.transform);
+        end.x = bounds.left + matrix.e;
+        end.y = bounds.top + matrix.f;
+        end.width = parseFloat(style.width) || end.width;
+        end.height = parseFloat(style.height) || end.height;
+      }
+      rememberFrame(stage, frame);
+    }
     transition?.skipTransition();
     cleanup();
   }
@@ -66,7 +84,11 @@ async function capture(
       clearNames();
       commit();
       await nextTick();
-      if (!signal.aborted) mark('in');
+      if (signal.aborted) return;
+      const previous = stage.style.getPropertyValue('--rm-travel-time');
+      restores.push(() => stage.style.setProperty('--rm-travel-time', previous));
+      stage.style.setProperty('--rm-travel-time', travelTime(origins, measureAnchors(stage)) + 'ms');
+      mark('in');
     });
   } catch {
     cleanup();

@@ -24,6 +24,7 @@ try {
       await settle();
       assert.equal(await stage.locator('[role=tabpanel]').count(), 1);
       assert.equal(await stage.locator('[style*="view-transition-name"]').count(), 0);
+      assert.equal(await stage.evaluate(el => el.style.getPropertyValue('--rm-travel-time')), '');
     };
     await stage.locator('[data-indicator=animated]').waitFor();
     const origin = await linked.boundingBox();
@@ -54,12 +55,41 @@ try {
     assert.equal(await linked.getAttribute('aria-hidden'), 'true');
     assert.equal(await linked.evaluate(el => el.closest('tr').dataset.rowId), 'welcome');
     await events.click();
-    await page.waitForFunction(() => document.getAnimations().some(a => a.animationName === 'rm-surface-lift'));
+    const liftTime = () => page.waitForFunction(() => document.getAnimations()
+      .find(a => a.animationName === 'rm-surface-lift')?.effect.getTiming().duration);
+    const tabTime = await (await liftTime()).jsonValue();
+    assert.ok(tabTime > 250 && tabTime < 400);
     await selected('Events (1)');
     assert.deepEqual(await linked.boundingBox(), origin);
     await actions.click();
     await selected('Actions (4)');
     assert.deepEqual(await stage.boundingBox(), before);
+    // Reverse before landing. Both paths hand their visible rectangle to
+    // the next move, even when the browser rejected the initial prepaint.
+    await events.click();
+    const reversal = await page.waitForFunction(({ top, bottom }) => {
+      const stage = document.querySelector('.automation-stage');
+      const shell = stage.querySelector('[data-rm-surface][data-rm-exit]');
+      const group = getComputedStyle(stage, '::view-transition-group(rm-anchor-0)');
+      const y = shell?.getBoundingClientRect().top ?? (group.transform?.startsWith('matrix(')
+        ? stage.getBoundingClientRect().top + new DOMMatrixReadOnly(group.transform).f : NaN);
+      if (!(y > top + 8 && y < bottom - 8)) return false;
+      stage.querySelectorAll('[role=tab]')[1].click();
+      return y;
+    }, { top: origin.y, bottom: destination.y });
+    const redirected = stage.locator('[data-rm-surface][data-rm-exit]');
+    const start = await redirected.evaluate(el => {
+      const flight = el.getAnimations().find(a => a.effect.getKeyframes()[0].transform);
+      const first = flight.effect.getKeyframes()[0];
+      return el.offsetParent.getBoundingClientRect().top + el.offsetTop + new DOMMatrixReadOnly(first.transform).f;
+    });
+    assert.ok(Math.abs(start - await reversal.jsonValue()) < 2);
+    await selected('Actions (4)');
+    await stage.locator('[data-row-id=welcome] .automation-library__name').click();
+    assert.ok(await (await liftTime()).jsonValue() > tabTime);
+    await settle();
+    await stage.getByRole('button', { name: 'Back', exact: true }).click();
+    await selected('Actions (4)');
     // Force a rejected prepaint after an accepted native update. No double commit.
     if (native) {
       await stage.evaluate(el => {
