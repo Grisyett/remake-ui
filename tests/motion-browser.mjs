@@ -12,6 +12,44 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     if (forceFallback) await page.addInitScript(() => Object.defineProperty(document, 'startViewTransition', { value: undefined }));
     await page.goto(url + '/automations');
+    if (forceFallback) {
+      const result = await page.evaluate(async () => {
+        const { runSharedFallback } = await import('/src/shared-fallback.ts');
+        const root = document.createElement('section');
+        const surface = document.createElement('span');
+        root.style.cssText = 'position:fixed;inset:0;pointer-events:none';
+        surface.dataset.rmAnchor = 'paint-only';
+        surface.dataset.rmSurface = '';
+        surface.style.cssText = 'display:block;width:100px;height:50px;background:rgb(200,0,0);border:1px solid black;border-radius:2px';
+        root.append(surface);
+        document.body.append(root);
+        try {
+          const before = surface.getBoundingClientRect().toJSON();
+          const finished = runSharedFallback(root, () => {
+            surface.style.backgroundColor = 'rgb(0,0,200)';
+            surface.style.borderRadius = '12px';
+            surface.style.boxShadow = '0 2px 3px black';
+          }, 1, new AbortController().signal);
+          await new Promise(requestAnimationFrame);
+          const overlay = root.querySelector('[data-rm-exit][data-rm-surface]');
+          const frames = overlay?.getAnimations().flatMap(animation => animation.effect.getKeyframes()) ?? [];
+          return {
+            before, after: surface.getBoundingClientRect().toJSON(),
+            from: frames.find(frame => frame.backgroundColor === 'rgb(200, 0, 0)')?.borderRadius,
+            to: frames.find(frame => frame.backgroundColor === 'rgb(0, 0, 200)')?.borderRadius,
+            completed: await finished,
+            clean: root.querySelector('[data-rm-exit]') === null,
+          };
+        } finally {
+          root.remove();
+        }
+      });
+      assert.deepEqual(result.before, result.after);
+      assert.equal(result.from, '2px');
+      assert.equal(result.to, '12px');
+      assert.equal(result.completed, true);
+      assert.equal(result.clean, true);
+    }
     const stage = page.locator('.automation-stage');
     await stage.waitFor();
     const native = await stage.evaluate(el => Boolean(document.startViewTransition && el.startViewTransition));

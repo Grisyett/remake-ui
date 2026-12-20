@@ -125,7 +125,14 @@ export async function runSharedFallback(
       if (!to?.width || !to.height) continue;
       const dx = from.left - to.left;
       const dy = from.top - to.top;
-      if (!dx && !dy && from.width === to.width && from.height === to.height) continue;
+      const geometryChanged = dx !== 0 || dy !== 0 || from.width !== to.width || from.height !== to.height;
+      const paintChanged = from.paint && to.paint && (
+        from.paint.backgroundColor !== to.paint.backgroundColor ||
+        from.paint.borderColor !== to.paint.borderColor ||
+        from.paint.borderRadius !== to.paint.borderRadius ||
+        from.paint.boxShadow !== to.paint.boxShadow
+      );
+      if (!geometryChanged && !paintChanged) continue;
       let target = node;
       // Cross scrollports with only the measured surface paints. Labels
       // and focusable controls never enter this layer.
@@ -150,7 +157,7 @@ export async function runSharedFallback(
         target = shell;
         animations.push(node.animate([{ opacity: 0 }, { opacity: 0 }], timing));
       }
-      animations.push(target.animate([
+      if (geometryChanged) animations.push(target.animate([
         { transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px) scale(${from.width / to.width},${from.height / to.height})` },
         { transformOrigin: '0 0', transform: 'none' },
       ], timing));
