@@ -359,6 +359,7 @@ const saved = ref(JSON.stringify(globals.value));
 
 /* The linked record owns the surface. Cells retain their native layout and focus. */
 .automation-library__table tr[data-row-id] { position: relative; isolation: isolate; }
+.automation-library__table .base-table__row[aria-selected="true"] { background: transparent; color: inherit; }
 .automation-library__table td:first-child { overflow: visible; }
 .automation-library__surface {
   position: absolute;

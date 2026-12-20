@@ -90,6 +90,8 @@ try {
     assert.equal(await header.textContent(), '');
     assert.ok((await header.boundingBox()).y < origin.y);
     await stage.getByRole('button', { name: 'Back', exact: true }).click();
+    await stage.locator('[data-row-id=welcome]').waitFor();
+    assert.equal(await stage.locator('[data-row-id=welcome]').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     await selected('Actions (4)');
     assert.ok(await stage.locator('.base-table').evaluate(el => el === document.activeElement));
     await events.click();
