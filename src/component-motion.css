@@ -74,3 +74,19 @@
   .rm-toast-motion-leave-active { transition-duration: 115ms; pointer-events: none; }
   .rm-toast-motion-enter-from, .rm-toast-motion-leave-to { opacity: 0; translate: 0 7px; }
 }
+
+/* Key just this label by destination. Keep the live region and focus targets mounted. */
+.rm-destination {
+  display: block;
+  padding: var(--space-3);
+  border-inline-start: 3px solid var(--color-accent);
+  background-color: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-rm-motion="on"] > .rm-destination {
+    animation: rm-arrival 480ms ease-out;
+  }
+}
+@keyframes rm-arrival {
+  from { background-color: color-mix(in srgb, var(--color-accent) 27%, transparent); }
+}

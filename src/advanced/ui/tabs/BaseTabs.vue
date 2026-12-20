@@ -2,7 +2,7 @@
 import { useComponentMotion } from '../../../component-motion';
 const componentMotion = useComponentMotion();
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { enter } from '../../lib/motion';
+import { useNavigationMotion } from '../../../navigation-motion';
 import { firstEnabledIndex, lastEnabledIndex, stepEnabledIndex } from '../../../fields/list-navigation';
 import type { TabOption } from './tab-types';
 
@@ -11,6 +11,8 @@ const props = defineProps<{
   /** Accessible name of the tab list, when the surrounding heading does not already name it. */
   label?: string;
   collapseUnselectedLabels?: boolean;
+  /** Disable panel travel when the host choreographs the slot content. */
+  hostPanelMotion?: boolean;
   /**
    * Render the tab list after the #bar slot content instead of before it —
    * for headers that merge navigation and controls into a single row with
@@ -49,13 +51,18 @@ onMounted(() => {
   }
 });
 onBeforeUnmount(() => resizeObserver?.disconnect());
-watch(selectedIndex, async () => {
-  await nextTick();
-  measureIndicator();
-  // Fade the new content in without remounting it, so the panel keeps the state it already had.
-  if (componentMotion.value && typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && panelElement.value) enter(panelElement.value, { shift: 4 });
+const motion = useNavigationMotion(computed(() => props.hostPanelMotion ? null : panelElement.value), () => model.value, (to, from) => {
+  const index = props.tabs.findIndex(tab => tab.value === to);
+  const previous = props.tabs.findIndex(tab => tab.value === from);
+  const current = tabElements.value[index];
+  const old = tabElements.value[previous];
+  if (!current || !old || index < 0 || previous < 0) return { axis: 'x', distance: 0 };
+  if (current.offsetTop !== old.offsetTop) return { axis: 'y', distance: Math.sign(current.offsetTop - old.offsetTop) };
+  return { axis: 'x', distance: Math.sign(current.offsetLeft - old.offsetLeft) * Math.abs(index - previous) };
 });
-watch(() => props.tabs.length, () => nextTick(measureIndicator));
+defineExpose({ settled: motion.settled });
+watch(selectedIndex, measureIndicator, { flush: 'post' });
+watch(() => props.tabs.map(tab => tab.label), measureIndicator, { flush: 'post' });
 
 function select(index: number): void {
   const tab = props.tabs[index];
@@ -90,7 +97,7 @@ function onKeydown(event: KeyboardEvent): void {
     <div
       ref="listElement"
         class="base-tabs__list"
-        :data-indicator="indicator ? (indicatorAnimated ? 'animated' : 'placed') : undefined"
+        :data-indicator="indicator ? (componentMotion && indicatorAnimated ? 'animated' : 'placed') : undefined"
         role="tablist"
         :aria-label="label"
         @keydown="onKeydown"

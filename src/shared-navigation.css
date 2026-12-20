@@ -1,0 +1,44 @@
+/* Element-scoped snapshots only. The rest of the app stays live and clickable. */
+[data-rm-shared]::view-transition { pointer-events: none; }
+[data-rm-shared]::view-transition-old(root) { display: none; }
+[data-rm-shared]::view-transition-new(root),
+[data-rm-shared]::view-transition-group(root) { animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-rm-shared]::view-transition-group(*.rm-anchor) {
+    animation-duration: var(--rm-travel-time, 330ms);
+    animation-timing-function: cubic-bezier(.3,.06,.26,1);
+  }
+  [data-rm-shared]::view-transition-group(*.rm-surface) { z-index: 2; }
+  [data-rm-exit][data-rm-surface] {
+    animation: rm-surface-lift var(--rm-travel-time, 330ms) ease-in-out;
+  }
+  [data-rm-shared]::view-transition-image-pair(*.rm-surface) {
+    animation: rm-surface-lift var(--rm-travel-time, 330ms) ease-in-out;
+  }
+  [data-rm-shared]::view-transition-old(*.rm-surface),
+  [data-rm-shared]::view-transition-new(*.rm-surface) {
+    animation-duration: var(--rm-travel-time, 330ms);
+    animation-timing-function: cubic-bezier(.3,.06,.26,1);
+  }
+  [data-rm-shared]::view-transition-old(*.rm-block) {
+    animation: rm-shared-out 105ms ease-out both;
+  }
+  [data-rm-shared]::view-transition-new(*.rm-block) {
+    animation: rm-shared-in 165ms 80ms ease-out both;
+  }
+  [data-rm-shared="back"]::view-transition { --rm-shared-direction: -1; }
+}
+
+@keyframes rm-shared-out {
+  to { opacity: 0; translate: calc(-2px * var(--rm-shared-direction, 1)) 0; }
+}
+@keyframes rm-shared-in {
+  from { opacity: 0; translate: calc(2px * var(--rm-shared-direction, 1)) 0; }
+}
+
+/* Both paths interpolate the original surface paints. Add depth without
+   drawing another border or changing the silhouette mid-flight. */
+@keyframes rm-surface-lift {
+  42% { filter: drop-shadow(0 3px 4px #1014263d) brightness(1.08); }
+}

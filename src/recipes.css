@@ -262,3 +262,16 @@
   .rm-search, .rm-navigation .rm-navigation__item { min-height: var(--control-height-touch); }
   .rm-search__clear { width: var(--control-height-touch); height: var(--control-height-touch); }
 }
+
+.rm-navigation[data-rm-motion="on"] .rm-navigation__item[aria-current="page"] {
+  position: relative;
+}
+.rm-navigation[data-rm-motion="on"] .rm-navigation__item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 3px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--color-accent);
+}

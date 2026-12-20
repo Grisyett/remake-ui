@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AutomationLab from './AutomationLab.vue';
 import MotionLab from './MotionLab.vue';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -140,6 +141,7 @@ function closeMenu() {
   void nextTick(() => menuButton.value?.$el.focus());
 }
 async function onKey(event: KeyboardEvent) {
+  if (hash.value === "#/motion/automations") return;
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.isComposing && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); return; }
   if (event.key === 'Escape' && !event.isComposing && mobileMenu.value) closeMenu();
   const target = event.target;
@@ -165,7 +167,7 @@ function selectCategory(id: string) {
   category.value = id;
   page.value = 1;
   mobileMenu.value = false;
-  if (selectedId.value || hash.value === '#/builder') location.hash = '#componentes';
+  if (selectedId.value || building.value || showingMotion.value) location.hash = '#componentes';
 }
 function toggleTheme() { activeAppearance.value.mode = theme.value === 'dark' ? 'light' : 'dark'; }
 watch(theme, value => { document.documentElement.dataset.theme = value; }, { immediate: true });
@@ -173,7 +175,7 @@ watch(appearance, value => {
   try { localStorage.setItem('remake-ui:appearance:v1', JSON.stringify(parseAppearance(value))); } catch { /* Storage may be unavailable. */ }
 }, { deep: true });
 function onSystemTheme(event: MediaQueryListEvent) { systemDark.value = event.matches; }
-watch(search, () => { page.value = 1; if (selectedId.value || hash.value === '#/builder') location.hash = '#componentes'; });
+watch(search, () => { page.value = 1; if (selectedId.value || building.value || showingMotion.value) location.hash = '#componentes'; });
 watch([source, view], () => { page.value = 1; });
 function updateOverride(key: string, value: PropValue) {
   overrides.value = allowedOverrides(selectedId.value, { ...overrides.value, [key]: value });
@@ -211,7 +213,8 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
 </script>
 
 <template>
-  <div class="rm-theme explorer" :data-theme="theme" :data-motion="activeAppearance.motion" :style="previewStyle">
+  <div v-if="hash === '#/motion/automations'" class="rm-theme" :data-theme="theme"><AutomationLab standalone /></div>
+  <div v-else class="rm-theme explorer" :data-theme="theme" :data-motion="activeAppearance.motion" :style="previewStyle">
     <aside v-if="!building" class="rail" :class="{ 'rail--open': mobileMenu }" :inert="isMobile && !mobileMenu" :aria-label="$t('shell.navigation')">
       <div class="rail__brand">
         <a href="#componentes" class="brand" :aria-label="$t('shell.home')">
@@ -221,8 +224,8 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
         <Button class="rail__close" variant="ghost" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></template></Button>
       </div>
       <SearchInput ref="searchInput" v-model="search" class="rail__search" :label="$t('shell.searchComponent')" :clear-label="$t('shell.clearSearch')" :placeholder="$t('shell.searchComponentPlaceholder')" shortcut="/" @keydown.enter="submitSearch" />
-      <NavigationList :model-value="category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
-      <a href="#/motion" class="rail__builder" @click="mobileMenu = false">Motion lab</a>
+      <NavigationList :model-value="showingMotion ? '' : category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
+      <a href="#/motion" :aria-current="showingMotion ? 'page' : undefined" class="rail__builder" @click="mobileMenu = false">Motion lab</a>
       <a href="#/builder" class="rail__builder" @click="mobileMenu = false"><IconGrid />{{ $t('shell.builder') }}</a>
     </aside>
     <button v-if="!building && mobileMenu" class="rail-backdrop" type="button" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"></button>

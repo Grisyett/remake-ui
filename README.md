@@ -431,3 +431,123 @@ Chromium interaction smoke.
 Optional interaction motion is off by default. Opt in for an app with `app.provide(componentMotionKey, true)` or for a Vue subtree with `provideComponentMotion(enabledRef)`. Both are exported by `@remakelive/ui`; Teleport does not break the scope. Load the documented core and advanced stylesheets. The gallery's `#/motion` lab lets you toggle motion on real components. OS reduced motion overrides the setting.
 
 The motion policy covers dialogs/drawers/command palettes, popup menus and selectors, disclosures, tabs, floating panels, notifications and toasts. Keep icons, plain inputs, tables, static indicators, and helper/label content still. Semantic busy indicators keep their separate, reduced-motion-aware behavior. These transitions use CSS and Vue; there is no new motion runtime dependency.
+
+### Navigation feedback
+
+In `#/motion`, choose a workspace screen or tab, or select **Play flow**.
+Escape pauses playback. Selecting a destination takes over. With OS reduced
+motion the same button advances one step per activation.
+
+Use a persistent surface inside a viewport with room for the small entrance.
+Keep routing, history, scroll, permissions and focus in the host. For example,
+for a vertical list in visual order, after opting in on an ancestor:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useComponentMotion, useNavigationMotion } from '@remakelive/ui';
+
+const names = ['Feed', 'Automations', 'Points'];
+const index = ref(0);
+const surface = ref<HTMLElement | null>(null);
+const motion = useComponentMotion();
+const navigation = useNavigationMotion(surface, () => index.value,
+  (to, from) => ({ axis: 'y', distance: to - from }));
+</script>
+<template>
+  <button v-for="(name, i) in names" :key="name" @click="index = i"
+    :aria-current="index === i ? 'page' : undefined">{{ name }}</button>
+  <section ref="surface">
+    <h2 aria-live="polite" :data-rm-motion="motion">
+      <span :key="index" class="rm-destination">{{ names[index] }}</span>
+    </h2>
+    <slot :screen="names[index]" />
+  </section>
+</template>
+```
+
+Use `axis: 'x'` for a horizontal row, negative distances for earlier visual
+positions and zero when order is unknown. Travel and duration are bounded.
+The surface should have no other translation or opacity animation.
+After a commit, await `navigation.settled()` for the surface entrance.
+For controlled advanced `Tabs`, await Vue's `nextTick()` before calling
+`tabsRef.value.settled()` on the child. A superseded entrance resolves
+`false`. A fresh destination without motion resolves immediately after render.
+The signal covers content travel only. Recheck the host's current route,
+scope and target readiness separately. Call `navigation.cancel()` to
+interrupt without changing selection. Keep the live region mounted and key
+only its destination label. The accent remains visible with motion disabled.
+
+### Shared elements in the Automations lab
+
+Open `#/motion` and choose **Play tabs**, or follow **Full workspace** to
+`#/motion/automations`. The highlight behind **Welcome chat** moves to the
+linked **Welcome** row on Actions. Opening a row moves the surface up
+to the editor header. Back returns it to that row. Labels fade in place. Use the arrows to switch
+tabs, open a row and return with Back, or filter the list. Motion follows
+the same opt-in setting as the other interactions. Reduced motion replaces
+automatic playback with manual steps. The standalone view inherits the
+gallery theme and respects the system motion preference.
+
+The local English fixture follows TikTools' web demo at
+`/demo/?locale=en&theme=dark&route=/automations`. Its data resets on
+unmount. Use this to compare Events and Actions. The surrounding menus,
+profile and connection status provide context. The editor supports a local
+subset of triggers and fields, and tests preview text without execution.
+There are no cloud operations, device actions or connections.
+
+Use the generic primitive on a persistent, positioned stage. Supply your
+own stable identifiers on DOM elements in its subtree. For example, after
+enabling motion on an ancestor:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useSharedNavigation } from '@remakelive/ui';
+
+const stage = ref<HTMLElement | null>(null);
+const detail = ref(false);
+const { move } = useSharedNavigation(stage);
+function toggle() {
+  const next = !detail.value;
+  return move(() => { detail.value = next; }, next ? 1 : -1);
+}
+</script>
+
+<template>
+  <button @click="toggle">{{ detail ? 'Back' : 'Open' }}</button>
+  <section ref="stage" style="position:relative; min-height:160px">
+    <div v-if="detail">
+      <div aria-hidden="true" data-rm-anchor="item" data-rm-surface
+        style="height:36px;background:var(--color-accent);border-radius:12px"></div>
+      <h2 data-rm-block>Welcome</h2>
+      <p data-rm-block>Write to the log</p>
+    </div>
+    <div v-else style="text-align:right">
+      <p data-rm-block>Linked action</p>
+      <div aria-hidden="true" data-rm-anchor="item" data-rm-surface
+        style="height:20px;width:40%;margin-left:auto;background:var(--color-accent);border-radius:4px"></div>
+    </div>
+  </section>
+</template>
+```
+
+- Use one nonempty `data-rm-anchor` value per identity per view. Give
+  the element a measurable box. Duplicated identities are skipped.
+- Add `data-rm-surface` to an empty, decorative anchor on both sides to
+  morph a solid fill, border, radius and shadow across scroll boundaries.
+  The fallback paints an inert layer from the measured boxes. Keep labels
+  and interactive controls outside the surface.
+- Mark separate, non-nested entering and leaving blocks with
+  `data-rm-block`. On advanced Tabs set `host-panel-motion` to avoid
+  a second panel entrance while retaining the tab indicator.
+- `move` accepts a synchronous host commit and a direction of 1 or -1.
+  Await it for completion. A newer move, cancellation, or unmount
+  supersedes the prior request and resolves it false. The host owns
+  selection, focus and history. Use `cancel()` to interrupt explicitly.
+
+The native path requires element-scoped View Transitions. Browsers with
+only document-wide support use measured Web Animations. A rejected native
+prepaint reuses the captured geometry after the update without replaying
+the commit. Disabled motion and unsupported animation APIs still render
+the destination.
