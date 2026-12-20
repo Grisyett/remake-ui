@@ -6,33 +6,43 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-rm-shared]::view-transition-group(*.rm-anchor) {
-    animation-duration: 480ms;
-    animation-timing-function: cubic-bezier(.36,0,.14,1);
+    animation-duration: 540ms;
+    animation-timing-function: cubic-bezier(.36,0,.24,1);
   }
-  [data-rm-shared]::view-transition-group(*.rm-travel) { z-index: 2; }
-  [data-rm-shared]::view-transition-image-pair(*.rm-travel) {
-    animation: rm-shared-lift 480ms both;
+  [data-rm-shared]::view-transition-group(*.rm-surface) { z-index: 2; }
+  [data-rm-exit][data-rm-surface] {
+    animation: rm-surface-lift 540ms ease-in-out;
+  }
+  [data-rm-shared]::view-transition-image-pair(*.rm-surface) {
+    animation: rm-surface-lift 540ms ease-in-out;
+    overflow: clip;
     border-radius: var(--radius-md);
   }
   [data-rm-shared]::view-transition-old(*.rm-block) {
     animation: rm-shared-out 130ms ease-out both;
   }
   [data-rm-shared]::view-transition-new(*.rm-block) {
-    animation: rm-shared-in 335ms 95ms cubic-bezier(.17,.8,.24,1) both;
+    animation: rm-shared-in 260ms 210ms cubic-bezier(.17,.8,.24,1) both;
   }
   [data-rm-shared="back"]::view-transition { --rm-shared-direction: -1; }
 }
 
 @keyframes rm-shared-out {
-  to { opacity: 0; translate: calc(-12px * var(--rm-shared-direction, 1)) 0; }
+  to { opacity: 0; translate: calc(-2px * var(--rm-shared-direction, 1)) 0; }
 }
 @keyframes rm-shared-in {
-  from { opacity: 0; translate: calc(16px * var(--rm-shared-direction, 1)) 0; }
+  from { opacity: 0; translate: calc(2px * var(--rm-shared-direction, 1)) 0; }
 }
 
-@keyframes rm-shared-lift {
-  35%, 65% {
-    background: var(--color-bg-panel-header);
-    box-shadow: 0 0 0 3px #f4ac5380, 0 6px 14px #1014264d;
+@keyframes rm-surface-lift {
+  from {
+    border-radius: var(--rm-source-radius, 5px);
+    background-color: var(--rm-source-fill, transparent);
+    box-shadow: var(--rm-source-shadow, none);
+  }
+  32%, 52% {
+    border-radius: 18px;
+    background-color: color-mix(in srgb, var(--color-text-accent) 20%, transparent);
+    box-shadow: inset 7px 0 var(--color-text-accent), inset 0 0 0 2px var(--color-text-accent), 0 6px 12px #10142642;
   }
 }

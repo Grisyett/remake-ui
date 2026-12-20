@@ -481,8 +481,9 @@ only its destination label. The accent remains visible with motion disabled.
 ### Shared elements in the Automations lab
 
 Open `#/motion` and choose **Play tabs**, or follow **Full workspace** to
-`#/motion/automations`. The **Welcome** action in the event's final column
-moves to its own name cell on the Actions tab. Use the arrows to switch
+`#/motion/automations`. The highlight behind **Welcome chat** moves to the
+linked **Welcome** row on Actions. Opening a row moves the surface up
+to the editor header. Back returns it to that row. Labels fade in place. Use the arrows to switch
 tabs, open a row and return with Back, or filter the list. Motion follows
 the same opt-in setting as the other interactions. Reduced motion replaces
 automatic playback with manual steps. The standalone view inherits the
@@ -517,12 +518,15 @@ function toggle() {
   <button @click="toggle">{{ detail ? 'Back' : 'Open' }}</button>
   <section ref="stage" style="position:relative; min-height:160px">
     <div v-if="detail">
-      <h2 data-rm-anchor="item" data-rm-travel>Welcome</h2>
+      <div aria-hidden="true" data-rm-anchor="item" data-rm-surface
+        style="height:36px;background:var(--color-accent);border-radius:12px"></div>
+      <h2 data-rm-block>Welcome</h2>
       <p data-rm-block>Write to the log</p>
     </div>
     <div v-else style="text-align:right">
       <p data-rm-block>Linked action</p>
-      <span style="display:inline-block" data-rm-anchor="item" data-rm-travel>Welcome</span>
+      <div aria-hidden="true" data-rm-anchor="item" data-rm-surface
+        style="height:20px;width:40%;margin-left:auto;background:var(--color-accent);border-radius:4px"></div>
     </div>
   </section>
 </template>
@@ -530,9 +534,10 @@ function toggle() {
 
 - Use one nonempty `data-rm-anchor` value per identity per view. Give
   the element a measurable box. Duplicated identities are skipped.
-- `data-rm-travel` is for short plain-text labels that cross a scroll
-  boundary. The fallback moves an inert text copy and retains the live
-  destination for focus. Leave it off complex controls.
+- Add `data-rm-surface` to an empty, decorative anchor on both sides to
+  morph a solid fill, border, radius and shadow across scroll boundaries.
+  The fallback paints an inert layer from the measured boxes. Keep labels
+  and interactive controls outside the surface.
 - Mark separate, non-nested entering and leaving blocks with
   `data-rm-block`. On advanced Tabs set `host-panel-motion` to avoid
   a second panel entrance while retaining the tab indicator.

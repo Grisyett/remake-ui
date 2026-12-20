@@ -10,17 +10,32 @@ function anchors(root: HTMLElement) {
   return result;
 }
 
+function paint(node: HTMLElement) {
+  const style = getComputedStyle(node);
+  return {
+    backgroundColor: style.backgroundColor, borderColor: style.borderColor,
+    borderRadius: style.borderRadius, boxShadow: style.boxShadow,
+  };
+}
+
+type Origin = DOMRect & { paint?: ReturnType<typeof paint> };
+function measure(node: HTMLElement): Origin {
+  const rect: Origin = node.getBoundingClientRect();
+  if (node.hasAttribute('data-rm-surface')) rect.paint = paint(node);
+  return rect;
+}
+
 export function measureAnchors(root: HTMLElement) {
-  const rects = new Map<string, DOMRect>();
+  const rects = new Map<string, Origin>();
   for (const [key, node] of anchors(root)) {
-    if (node) rects.set(key, node.getBoundingClientRect());
+    if (node) rects.set(key, measure(node));
   }
   return rects;
 }
 
 // A synchronous redirect can start from the visible frame before cancel()
 // snaps the old destination into place. Never reuse those pixels on a later turn.
-const interrupted = new WeakMap<HTMLElement, Map<string, DOMRect>>();
+const interrupted = new WeakMap<HTMLElement, Map<string, Origin>>();
 
 function outgoing(root: HTMLElement) {
   const copies: { copy: HTMLElement; rect: DOMRect }[] = [];
@@ -36,7 +51,7 @@ function outgoing(root: HTMLElement) {
     // Inert alone does not prevent radio grouping, form submission or ID collisions.
     for (const el of [copy, ...copy.querySelectorAll('*')]) {
       for (const name of el.getAttributeNames()) {
-        if (/^(id|name|form|autofocus|data-rm-anchor|data-rm-block|data-rm-travel|data-guide|data-testid)$|^on/i.test(name)) el.removeAttribute(name);
+        if (/^(id|name|form|autofocus|data-rm-anchor|data-rm-block|data-rm-surface|data-guide|data-testid)$|^on/i.test(name)) el.removeAttribute(name);
       }
       if (el.matches('input, select, textarea, button, fieldset')) el.setAttribute('disabled', '');
     }
@@ -48,12 +63,12 @@ function outgoing(root: HTMLElement) {
 /** Animate the live destination. Only decorative exits need disposable DOM. */
 export async function runSharedFallback(
   root: HTMLElement, commit: () => void, direction: 1 | -1, signal: AbortSignal,
-  captured?: Map<string, DOMRect>,
+  captured?: Map<string, Origin>,
 ): Promise<boolean> {
   if (signal.aborted) return false;
   const reduced = root.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const enabled = root.isConnected && typeof root.animate === 'function' && !reduced?.matches;
-  const origins = enabled ? captured ?? interrupted.get(root) ?? measureAnchors(root) : new Map<string, DOMRect>();
+  const origins = enabled ? captured ?? interrupted.get(root) ?? measureAnchors(root) : new Map<string, Origin>();
   interrupted.delete(root);
   const exits = enabled && !captured ? outgoing(root) : [];
   commit();
@@ -72,7 +87,7 @@ export async function runSharedFallback(
 
   function interrupt() {
     const frame = measureAnchors(root);
-    for (const [key, copy] of overlays) frame.set(key, copy.getBoundingClientRect());
+    for (const [key, copy] of overlays) frame.set(key, measure(copy));
     interrupted.set(root, frame);
     queueMicrotask(() => {
       if (interrupted.get(root) === frame) interrupted.delete(root);
@@ -91,35 +106,31 @@ export async function runSharedFallback(
       const dx = from.left - to.left;
       const dy = from.top - to.top;
       if (!dx && !dy && from.width === to.width && from.height === to.height) continue;
-      // On Back the target may be clipped by its table's scrollport. Move
-      // only the text in stage coordinates, leaving focus on the real target.
-      const timing = { duration: 480, easing: 'cubic-bezier(.36,0,.14,1)' };
+      const timing = { duration: 540, easing: 'cubic-bezier(.36,0,.24,1)' };
       let target = node;
-      if (node.hasAttribute('data-rm-travel') && Math.hypot(dx, dy) > 100) {
-        const title = root.ownerDocument.createElement('span');
-        overlays.set(key, title);
-        title.inert = true;
-        title.setAttribute('aria-hidden', 'true');
-        title.dataset.rmExit = '';
-        title.textContent = node.textContent;
-        const style = getComputedStyle(node);
+      // Cross scrollports with only the measured surface paints. Labels
+      // and focusable controls never enter this layer.
+      if (from.paint && node.hasAttribute('data-rm-surface')) {
+        const shell = root.ownerDocument.createElement('span');
+        overlays.set(key, shell);
+        shell.inert = true;
+        shell.setAttribute('aria-hidden', 'true');
+        shell.dataset.rmExit = '';
+        shell.dataset.rmSurface = '';
         const bounds = root.getBoundingClientRect();
-        Object.assign(title.style, {
-          position: 'absolute', zIndex: '2', pointerEvents: 'none', whiteSpace: 'nowrap',
-          font: style.font, color: style.color, lineHeight: style.lineHeight, borderRadius: '3px',
+        Object.assign(shell.style, {
+          position: 'absolute', zIndex: '2', pointerEvents: 'none', boxSizing: 'border-box',
+          border: getComputedStyle(node).border, ...paint(node),
           left: `${to.left - bounds.left - root.clientLeft + root.scrollLeft}px`,
           top: `${to.top - bounds.top - root.clientTop + root.scrollTop}px`,
           width: `${to.width}px`, height: `${to.height}px`,
         });
-        root.append(title);
-        target = title;
+        shell.style.setProperty('--rm-source-radius', from.paint.borderRadius);
+        shell.style.setProperty('--rm-source-fill', from.paint.backgroundColor);
+        shell.style.setProperty('--rm-source-shadow', from.paint.boxShadow);
+        root.append(shell);
+        target = shell;
         animations.push(node.animate([{ opacity: 0 }, { opacity: 0 }], timing));
-        const highlight = { boxShadow: '0 0 0 3px #f4ac5380, 0 6px 14px #1014264d', backgroundColor: 'var(--color-bg-panel-header)' };
-        animations.push(title.animate([
-          { boxShadow: 'none', backgroundColor: 'transparent' },
-          { ...highlight, offset: .35 }, { ...highlight, offset: .65 },
-          { boxShadow: 'none', backgroundColor: 'transparent' },
-        ], timing));
       }
       animations.push(target.animate([
         { transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px) scale(${from.width / to.width},${from.height / to.height})` },
@@ -144,7 +155,7 @@ export async function runSharedFallback(
         layer.append(copy);
         const exit = copy.animate([
           { opacity: 1, translate: '0 0' },
-          { opacity: 0, translate: `${-direction * 12}px 0` },
+          { opacity: 0, translate: `${-direction * 2}px 0` },
         ], { duration: 130, easing: 'ease-out', fill: 'forwards' });
         exit.onfinish = () => {
           copy.remove();
@@ -155,9 +166,9 @@ export async function runSharedFallback(
     }
     entries.forEach(node => {
       animations.push(node.animate([
-        { opacity: 0, translate: `${direction * 16}px 0` },
+        { opacity: 0, translate: `${direction * 2}px 0` },
         { opacity: 1, translate: '0 0' },
-      ], { duration: 335, delay: 95, easing: enter, fill: 'backwards' }));
+      ], { duration: 260, delay: 210, easing: enter, fill: 'backwards' }));
     });
 
     await Promise.all(animations.map(animation => animation.finished));

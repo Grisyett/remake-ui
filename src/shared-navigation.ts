@@ -22,15 +22,10 @@ async function capture(
   function mark(phase: 'out' | 'in') {
     const elements = stage.querySelectorAll<HTMLElement>('[data-rm-anchor], [data-rm-block]');
     const counts = new Map<string, number>();
-    const traveling = new Set<string>();
     for (const el of elements) {
       const key = el.dataset.rmAnchor;
       if (!key) continue;
       counts.set(key, (counts.get(key) ?? 0) + 1);
-      if (phase === 'out' || !el.hasAttribute('data-rm-travel')) continue;
-      const rect = el.getBoundingClientRect();
-      const from = origins.get(key);
-      if (from && Math.hypot(rect.left - from.left, rect.top - from.top) > 100) traveling.add(key);
     }
     elements.forEach((el, i) => {
       const key = el.dataset.rmAnchor;
@@ -43,7 +38,7 @@ async function capture(
       if (key) {
         if (!names.has(key)) names.set(key, 'rm-anchor-' + names.size);
         el.style.viewTransitionName = names.get(key)!;
-        el.style.viewTransitionClass = traveling.has(key) ? 'rm-anchor rm-travel' : 'rm-anchor';
+        el.style.viewTransitionClass = el.hasAttribute('data-rm-surface') && origins.get(key)?.paint ? 'rm-anchor rm-surface' : 'rm-anchor';
       } else {
         // A block is deliberately unmatched, even if Vue reuses the node.
         el.style.viewTransitionName = 'rm-' + phase + '-' + i;

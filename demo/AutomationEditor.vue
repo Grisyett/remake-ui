@@ -126,8 +126,10 @@ function preview() {
   </Dialog>
   <section v-else class="editor" aria-label="Automation editor">
     <header>
+      <span v-if="record" class="automation-library__surface destination" data-rm-anchor="record-surface"
+        data-rm-surface aria-hidden="true"></span>
       <IconButton label="Back" size="sm" @click="back"><IconChevronLeft /></IconButton>
-      <h2 ref="heading" tabindex="-1" data-rm-anchor="record-title" data-rm-travel>{{ draft.name || 'Untitled' }}</h2>
+      <h2 ref="heading" tabindex="-1" data-rm-block>{{ draft.name || 'Untitled' }}</h2>
       <small v-if="info">{{ info.key.startsWith('demo.') ? 'Demo Audio' : 'Built-in' }} · {{ info.key.split('.').pop() }}</small>
       <IconButton :label="event ? 'Test event' : 'Test action'" variant="default" size="sm" :disabled="!valid" @click="preview"><IconFlask /></IconButton>
       <IconButton label="Discard changes" size="sm" :disabled="!dirty" @click="discard"><IconUndo /></IconButton>
@@ -188,7 +190,7 @@ function preview() {
 
 <style scoped>
 .editor { display: grid; grid-template-rows: 32px minmax(0, 1fr); height: 100%; min-width: 0; box-sizing: border-box; container-type: inline-size; border: 1px solid var(--color-border-subtle); background: var(--color-bg-panel); }
-header { display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--color-bg-panel-header); }
+header { position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--color-bg-panel-header); }
 h2, h4, p { margin: 0; font-size: inherit; }
 h2, header small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h4 { margin: 8px 0 6px; }

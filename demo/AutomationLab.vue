@@ -97,6 +97,10 @@ function remove() {
 }
 
 const selected = ref<string | null>(null);
+const linked = computed(() => {
+  const chat = records.value.events.find(event => event.id === 'chat');
+  return chat && links(chat).some(action => action.id === 'welcome');
+});
 let returnTo: 'new' | 'table' = 'table';
 async function edit(id: string | null) {
   const record = rows.value.find(row => row.id === id) ?? null;
@@ -205,11 +209,13 @@ const saved = ref(JSON.stringify(globals.value));
                   <Table class="automation-library__table" :columns="columns" :rows="rows" :row-key="row => row.id" selectable
                     :data-guide="events ? 'automation-events' : 'automation-actions'" :selected="selected" @update:selected="edit">
                     <template #cell-enabled="{ row }">
+                      <span v-if="selected ? selected === row.id : linked && row.id === (events ? 'chat' : 'welcome')"
+                        class="automation-library__surface" :class="{ destination: !events }"
+                        :data-rm-anchor="selected ? 'record-surface' : 'linked-action'" data-rm-surface aria-hidden="true"></span>
                       <span data-rm-block @pointerdown.stop><Switch v-model="row.enabled" :aria-label="'Enable ' + row.name" /></span>
                     </template>
                     <template #cell-name="{ row }">
-                      <span class="automation-library__name" data-rm-travel :data-rm-anchor="selected === row.id ? 'record-title' : row.id === 'welcome' ? 'linked-action' : undefined"
-                        :data-rm-block="selected !== row.id && row.id !== 'welcome' ? '' : undefined">{{ row.name }}</span>
+                      <span class="automation-library__name" data-rm-block>{{ row.name }}</span>
                       <span class="automation-library__sub" data-rm-block>{{ row.detail }}</span>
                     </template>
                     <template #cell-type="{ row }">
@@ -221,8 +227,7 @@ const saved = ref(JSON.stringify(globals.value));
                     <template #cell-actions="{ row }">
                       <template v-for="(action, i) in links(row)" :key="action.id">
                         <template v-if="i">, </template>
-                        <span v-if="row.id === 'chat' && action.id === 'welcome'" data-rm-anchor="linked-action" data-rm-travel>{{ action.name }}</span>
-                        <span v-else data-rm-block>{{ action.name }}</span>
+                        <span data-rm-block>{{ action.name }}</span>
                       </template>
                       <span v-if="!links(row).length" data-rm-block>—</span>
                     </template>
@@ -350,6 +355,27 @@ const saved = ref(JSON.stringify(globals.value));
 .automation-library__table {
   flex: 1;
   min-height: 0;
+}
+
+/* The linked record owns the surface. Cells retain their native layout and focus. */
+.automation-library__table tr[data-row-id] { position: relative; isolation: isolate; }
+.automation-library__table td:first-child { overflow: visible; }
+.automation-library__surface {
+  position: absolute;
+  inset: 1px 2px;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-text-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-accent) 55%, transparent);
+  border-radius: 5px;
+  box-shadow: inset 4px 0 var(--color-text-accent);
+}
+.automation-library__surface.destination {
+  inset: 2px 3px;
+  background: color-mix(in srgb, var(--color-text-accent) 14%, transparent);
+  border-color: var(--color-text-accent);
+  border-radius: 12px;
+  box-shadow: inset 5px 0 var(--color-text-accent), 0 2px 5px #10142626;
 }
 
 /* Name cells stack a title and a subtitle: give them room to breathe. */

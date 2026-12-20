@@ -38,15 +38,27 @@ try {
       const x = underline.getBoundingClientRect().left;
       const [from, to] = document.querySelectorAll('.automation-stage [role=tab]');
       if (!(x > from.getBoundingClientRect().left && x < to.getBoundingClientRect().left)) return false;
-      if (useNative && document.querySelector('[data-rm-shared]')) return animations.some(a => a.animationName === 'rm-shared-lift')
+      if (useNative && document.querySelector('[data-rm-shared]')) return animations.some(a => a.animationName === 'rm-surface-lift')
         && animations.some(a => a.animationName === 'rm-shared-in');
       const copy = document.querySelector('span[data-rm-exit]');
-      const left = copy?.getBoundingClientRect().left;
-      return copy?.inert && left > 285 && left < 920;
+      const rect = copy?.getBoundingClientRect();
+      return copy?.inert && copy.hasAttribute('data-rm-surface') && !copy.textContent
+        && rect.width > 950 && rect.top > 181 && rect.top < 300;
     }, native);
     await selected('Actions (4)');
     assert.ok(await actions.evaluate(el => el === document.activeElement));
-    assert.ok(origin.x - (await linked.boundingBox()).x > 500);
+    const destination = await linked.boundingBox();
+    assert.ok(origin.width > before.width * .95 && destination.width > before.width * .95);
+    assert.ok(destination.y - origin.y > 110 && Math.abs(origin.x - destination.x) < 10);
+    assert.equal(await linked.textContent(), '');
+    assert.equal(await linked.getAttribute('aria-hidden'), 'true');
+    assert.equal(await linked.evaluate(el => el.closest('tr').dataset.rowId), 'welcome');
+    await events.click();
+    await page.waitForFunction(() => document.getAnimations().some(a => a.animationName === 'rm-surface-lift'));
+    await selected('Events (1)');
+    assert.deepEqual(await linked.boundingBox(), origin);
+    await actions.click();
+    await selected('Actions (4)');
     assert.deepEqual(await stage.boundingBox(), before);
     // Force a rejected prepaint after an accepted native update. No double commit.
     if (native) {
@@ -74,6 +86,9 @@ try {
     await page.keyboard.press('Escape');
     await stage.locator('[data-row-id=welcome] .automation-library__name').click();
     await stage.getByRole('heading', { name: 'Welcome', exact: true }).waitFor();
+    const header = stage.locator('header [data-rm-anchor=record-surface]');
+    assert.equal(await header.textContent(), '');
+    assert.ok((await header.boundingBox()).y < origin.y);
     await stage.getByRole('button', { name: 'Back', exact: true }).click();
     await selected('Actions (4)');
     assert.ok(await stage.locator('.base-table').evaluate(el => el === document.activeElement));
