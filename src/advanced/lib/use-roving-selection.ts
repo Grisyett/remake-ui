@@ -12,7 +12,10 @@ export function useRovingSelection(
   onSelect: (index: number) => void,
 ) {
   const elements = ref<HTMLElement[]>([]);
-  const focusIndex = computed(() => (selectedIndex.value >= 0 ? selectedIndex.value : firstEnabledIndex(items.value)));
+  const focusIndex = computed(() => {
+    const selected = items.value[selectedIndex.value];
+    return selected && !selected.disabled ? selectedIndex.value : firstEnabledIndex(items.value);
+  });
 
   function select(index: number): void {
     if (!items.value[index] || items.value[index]?.disabled) return;

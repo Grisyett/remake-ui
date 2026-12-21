@@ -1,0 +1,129 @@
+.rm-catalog-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: calc(var(--control-height-lg) + var(--space-3));
+  padding: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.rm-catalog-row + .rm-catalog-row {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.rm-catalog-row:hover {
+  background: var(--color-bg-hover);
+}
+
+.rm-catalog-row__open {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.rm-catalog-row__open {
+  position: static;
+  cursor: pointer;
+}
+
+button.rm-catalog-row__open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+button.rm-catalog-row__open:focus-visible {
+  outline: none;
+}
+
+button.rm-catalog-row__open:focus-visible::after {
+  outline: var(--border-width) solid var(--color-border-focus);
+  outline-offset: calc(var(--border-width) * -1);
+}
+
+.rm-catalog-row__title,
+.rm-catalog-row__description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rm-catalog-row__title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.rm-catalog-row--muted .rm-catalog-row__title {
+  opacity: 0.6;
+}
+
+.rm-catalog-row__description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.rm-catalog-row__leading,
+.rm-catalog-row__metadata,
+.rm-catalog-row__actions,
+.rm-catalog-row__trailing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.rm-catalog-row__leading,
+.rm-catalog-row__actions {
+  flex: none;
+}
+
+.rm-catalog-row__metadata {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+/* Direct flex items can stack above the open button without repositioning nested controls. */
+.rm-catalog-row__actions,
+.rm-catalog-row :is(.rm-catalog-row__leading, .rm-catalog-row__metadata) > :is(
+  label, button, input, a, select, textarea, [tabindex],
+  :has(button, input, a, select, textarea, [tabindex])
+) {
+  z-index: 1;
+}
+
+.rm-catalog-row__metadata > * {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.rm-catalog-row__actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.rm-catalog-row__trailing {
+  flex: none;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.rm-catalog-row__metadata:empty,
+.rm-catalog-row__actions:empty {
+  display: none;
+}

@@ -1,4 +1,22 @@
 {
+  "collections": {
+    "channel": "Update channel",
+    "stable": "Stable",
+    "today": "Today",
+    "days": "days",
+    "custom": "Custom",
+    "width": "Available width",
+    "range": "Analytics period",
+    "package": "Plugin package",
+    "selected": "Selected",
+    "cancelled": "Cancelled",
+    "installed": "Installed",
+    "downloading": "Downloading",
+    "cancel": "Cancel",
+    "restart": "Restart",
+    "progress": "Download progress",
+    "unknown": "Unknown download size"
+  },
   "tutorials": {
     "catalog": "Catalog",
     "title": "Guides and tutorials",
@@ -605,6 +623,9 @@
       "TutorialFrame": "Tutorial screen",
       "TutorialPreview": "Tutorial preview",
       "TutorialDetail": "Tutorial detail",
+      "AdaptiveSegmented": "Adaptive segmented control",
+      "CatalogRow": "Catalog row",
+      "TaskProgress": "Task progress",
       "AdaptiveHeader": "Adaptive header",
       "BaseToolbar": "Toolbar",
       "BaseFileDrop": "File drop",
@@ -912,6 +933,9 @@
     }
   },
   "props": {
+    "handle": "Account handle",
+    "colorful": "Color by name",
+    "decorative": "Decorative",
     "label": "Label",
     "disabled": "Disabled",
     "size": "Size",

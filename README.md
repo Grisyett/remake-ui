@@ -618,6 +618,29 @@ The Pages deployment checks step selection in both directions against the live
 demo. If the versions disagree, deploy the compatible TikTools build and rerun
 the Pages workflow on `main`.
 
+### Collection controls
+
+Import these components from `@remakelive/ui` with `@remakelive/ui/styles.css`.
+The gallery includes runnable examples under `#/component/<name>`.
+
+- `AdaptiveSegmented` shares a single `v-model` between radio buttons and a
+  compact combo box. Supply localized `options` and an `aria-label`. Omit
+  `compact` for automatic measurement or bind it when the parent chooses the layout.
+- `CatalogRow` renders a list item inside a host list. Pass `title`, an optional
+  `description` and `openable` to receive `@open`. Put independent controls in
+  `#leading` or `#actions`, supplementary content in `#metadata` and a decorative
+  icon in `#trailing`.
+- `TaskProgress` accepts a localized `label`, optional `status` and a numeric
+  `value` with `max` defaulting to 100. Leave the value unset for indeterminate
+  work. The host owns cancellation and retry through `#actions`. Set `state` to
+  `queued`, `running`, `succeeded`, `failed` or `cancelled`.
+- `Avatar` accepts `handle` for account initials, `colorful` for a stable palette
+  and `decorative` when adjacent text already names the person. The image falls
+  back to initials on error and retries when its URL changes.
+
+With the gallery running, copy `tests/collections-browser.mjs` to the same
+Playwright runner directory described above and run it with Node.
+
 ### AdaptiveHeader
 
 Open `#/component/AdaptiveHeader` for a working Vue example or `#/headers` to

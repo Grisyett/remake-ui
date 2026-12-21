@@ -1,0 +1,2 @@
+.rm-avatar, .rm-avatar-group__more { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: var(--color-bg-control); color: var(--color-text); font-weight: var(--font-weight-semibold); }
+.rm-avatar img { width: 100%; height: 100%; object-fit: cover; }
