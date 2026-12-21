@@ -20,8 +20,9 @@ try {
     assert.equal(centers[0], centers[1]);
 
     await page.goto(url + '?lang=' + lang + '#/component/ConditionBuilder');
-    await stage.locator('.condition-builder__field [role=combobox]').first().click();
-    const list = page.locator('.base-combo-box__listbox.popup-list');
+    const field = stage.locator('.condition-builder__field [role=combobox]').first();
+    await field.fill('priority');
+    const list = page.locator('.base-search-select__listbox.popup-list');
     await list.waitFor();
     assert.notEqual(await list.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     await page.keyboard.press('Escape');

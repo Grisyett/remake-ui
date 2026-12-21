@@ -16,7 +16,7 @@ defineEmits<{ close: [] }>();
 </script>
 
 <template>
-  <Panel class="rm-inspector-panel" :title="title" flush>
+  <Panel class="rm-inspector-panel" :title="title" header-layout="inline" flush>
     <template #actions>
       <IconButton :label="closeLabel" size="sm" @click="$emit('close')"><IconClose /></IconButton>
     </template>

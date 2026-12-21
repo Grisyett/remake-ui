@@ -93,6 +93,10 @@ function onInput(event: Event): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (props.disabled || event.isComposing) return;
+  if (event.key === 'Escape') {
+    if (!open.value) return;
+    event.stopPropagation();
+  }
   if (event.key === 'Tab') {
     close(true);
     return;
@@ -133,7 +137,7 @@ function onKeydown(event: KeyboardEvent): void {
     >
     <input
       ref="input"
-      v-bind="controlAttrs"
+      v-bind="invalid ? { ...controlAttrs, 'aria-invalid': true } : controlAttrs"
       class="base-search-select__input"
       type="text"
       role="combobox"
@@ -148,6 +152,7 @@ function onKeydown(event: KeyboardEvent): void {
       @input="onInput"
       @keydown="onKeydown"
       @click="show"
+      @focus="query === null && input?.select()"
     >
     <button
       class="base-search-select__toggle"

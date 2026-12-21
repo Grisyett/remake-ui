@@ -105,14 +105,18 @@
 .condition-builder .base-tags-input__input { min-width: min(5rem, 100%); }
 @container conditions (width < 34rem) {
   .condition-builder__row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     padding-top: var(--space-4);
     border-top: var(--border-width) solid var(--color-border);
   }
-  .condition-builder__actions { grid-column: 2; justify-content: flex-end; }
+  .condition-builder__operator { grid-column: 2 / -1; }
+  .condition-builder__value { grid-column: 1 / 3; }
+  .condition-builder__actions { grid-column: 3; justify-content: flex-end; }
 }
 @container conditions (width < 23rem) {
   .condition-builder__row { grid-template-columns: minmax(0, 1fr); }
+  .condition-builder__operator,
+  .condition-builder__value,
   .condition-builder__actions { grid-column: 1; }
   .condition-builder__mode .base-segmented { width: 100%; height: auto; }
   .condition-builder__mode .base-segmented__option {

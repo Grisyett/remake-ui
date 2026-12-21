@@ -148,6 +148,7 @@ function toggle(id: string): void {
             :label="item.title || t('jsonView.diffRegion')"
             sort-keys
           />
+          <slot name="resolution" :item="item" :status="status" />
         </div>
       </div>
     </article>

@@ -86,7 +86,10 @@
 .rm-activity-feed__empty { margin: 0; color: var(--color-text-subtle); font-size: var(--font-size-sm); text-align: center; }
 
 /* Inspector tabs share the panel width. Body scroll never shifts the header. */
-.rm-inspector-panel__tabs { height: 100%; padding-top: var(--space-2); }
+.rm-inspector-panel > .base-panel__header { flex-wrap: nowrap; }
+.rm-inspector-panel > .base-panel__header > .base-panel__title { min-width: 0; }
+.rm-inspector-panel > .base-panel__header > .base-panel__actions { flex: none; }
+.rm-inspector-panel__tabs { height: 100%; }
 .rm-inspector-panel__tabs .base-tabs__list {
   display: grid;
   grid-auto-flow: column;

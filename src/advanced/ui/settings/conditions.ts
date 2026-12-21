@@ -25,6 +25,9 @@ export type ConditionOperatorId = keyof typeof operators;
 export interface ConditionField {
   value: string;
   label: string;
+  description?: string;
+  /** Optional completions for free-form operands. Never restrict typing to this list. */
+  suggestions?: readonly string[];
   kind?: 'text' | 'number' | 'boolean';
   /** Render a host-provided single-value picker through the value slot. */
   customValue?: boolean;
