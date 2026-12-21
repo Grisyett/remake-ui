@@ -84,7 +84,7 @@ export function exampleCode(id: string, overrides: Record<string, PropValue>, so
     const tag = source.slice(source.indexOf('<template>') + '<template>'.length, source.lastIndexOf('</template>')).trim();
     const vue = source.replace('</script>', imports + '\n</script>')
       .replace('<template>', '<template>\n  <div class="rm-theme">')
-      .replace(/<\/template>\s*$/, '  </div>\n</template>\n');
+      .replace(/<\/template>(?=\s*(?:<style\b|$))/, '  </div>\n</template>\n');
     return { tag, props, vue, portable: true };
   }
   if (id === 'BaseIcon' || iconNames.includes(id)) {

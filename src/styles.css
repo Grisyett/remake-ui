@@ -2,6 +2,10 @@
 @import './recipes.css';
 @import './components.css';
 @import './fields.css';
+@import './advanced/ui/button/BaseIconButton.css';
+@import './advanced/ui/panel/BasePanel.css';
+@import './advanced/ui/table/BaseTable.css';
+@import './advanced/ui/tabs/BaseTabs.css';
 @import './primitives.css';
 @import '../packages/adaptive-header/style.css';
 @import './primitives/tutorials.css';

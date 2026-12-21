@@ -37,7 +37,7 @@ function select(index: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!props.selectable || !props.rows.length) return;
+  if (event.target !== event.currentTarget || !props.selectable || !props.rows.length) return;
   const last = props.rows.length - 1;
   const from = selectedIndex.value;
   const targets: Record<string, () => number> = {

@@ -16,3 +16,7 @@
 @import './primitives/adaptive-segmented.css';
 @import './primitives/catalog-row.css';
 @import './primitives/task-progress.css';
+@import './primitives/records.css';
+@import './primitives/activity.css';
+@import './primitives/workspace.css';
+@import './primitives/data-tools.css';

@@ -47,7 +47,7 @@ jobs:
           digest=$(cut -d' ' -f1 "$file.sha256")
           extra=("$file.sha256")
           if [[ "$GITHUB_REF_NAME" == *-dev.* ]]; then
-            extra=(--prerelease)
+            extra+=(--prerelease)
           fi
           gh release create "$GITHUB_REF_NAME" "$file" "${extra[@]}" --verify-tag \
             --title "Remake UI ${GITHUB_REF_NAME#v}" --generate-notes \

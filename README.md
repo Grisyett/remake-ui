@@ -684,3 +684,20 @@ or `actions` to keep commands visible when a second row fits.
 The same Vue SFC ships independently under `packages/adaptive-header`.
 Run `bun pm pack` there to create a source package for Vue-aware bundlers.
 Import its stylesheet from `@remakelive/adaptive-header/style.css`.
+
+## Workspace components
+
+The [screens lab](https://remakelive.github.io/remake-ui/#/screens) loads ten scenarios from the TikTools demo. Its language selector controls the embedded app independently of the English or Spanish catalog. It supports Spanish, English, Portuguese, French, Japanese and Chinese. Use the slider to change the available width, or open the current scenario in a new tab. The overflow indicator measures the same-origin document. Individual scrollable tables and lists can still scroll within it.
+
+| Surface | Components | State owned by the consumer |
+| --- | --- | --- |
+| Records and rankings | EntityList, EditorActions, RankList | Selection, validation and persistence |
+| Points and analytics | AdaptiveDataTable, DataFilterBar, DateRangePresets | Rows, sort order, filters and date models |
+| Live activity | ActivityFeed, EventCard, InspectorPanel, ProfileHeader | Events, selected viewer, active tab and actions |
+| Application shell | WorkspaceLayout, WorkspaceNavigation, StatusBar, ConnectionStatus | Routes, drawer state and session lifecycle |
+
+Each catalog entry includes an interactive Vue example with public imports. Pass localized labels and already formatted values. For router integration, provide a link component and destinations with a `to` field. External links use `href`. Items without either destination emit a selection from a button.
+
+The [builder](https://remakelive.github.io/remake-ui/#/builder) can insert a connection, profile and event together. Each block remains editable. Undo removes the whole insertion. TaskProgress is available separately under indicators.
+
+VirtualList accepts `follow` and `paused` to follow appended rows and suspend automatic scrolling. PropertyGrid accepts `readonly` and a field-to-label map. CommandPalette accepts consecutive items with the same `group` and localized close, clear and empty labels.
