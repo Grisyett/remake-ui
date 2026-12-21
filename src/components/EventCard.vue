@@ -29,7 +29,7 @@ defineEmits<{ select: []; 'open-author': [] }>();
         </Button>
         <time v-if="time" class="event-card__time" :datetime="datetime">{{ time }}</time>
       </div>
-      <Button class="event-card__content" variant="ghost" size="sm" :aria-label="messageLabel"
+      <Button v-if="$slots.message || text?.trim()" class="event-card__content" variant="ghost" size="sm" :aria-label="messageLabel"
         @click="$emit('select')">
         <slot name="message">{{ text }}</slot>
       </Button>

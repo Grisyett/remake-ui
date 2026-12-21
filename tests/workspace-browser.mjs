@@ -15,9 +15,11 @@ try {
   const drawer = shell.getByRole('button', { name: 'Espacio de trabajo', exact: true }).first();
   await drawer.click();
   await shell.locator('.rm-workspace__scrim').waitFor();
+  assert.equal(await shell.locator(".rm-workspace__chrome[inert]").count(), 2);
   assert.ok(await shell.locator('nav [aria-current]').evaluate(el => el === document.activeElement));
   await shell.locator('nav button').first().click();
   await shell.locator('.rm-workspace__scrim').waitFor({ state: 'hidden' });
+  assert.equal(await shell.locator(".rm-workspace__chrome[inert]").count(), 0);
   await shell.getByText('SonicBoom', { exact: true }).waitFor();
   await shell.locator('nav button').last().click();
   await shell.getByText('Process Audio').waitFor();

@@ -47,3 +47,14 @@ test('inspector panel renders tabs, the selected content and an accessible close
   expect(html).toContain('Selected: event');
   expect(html).toContain('disabled');
 });
+
+test('an author-only card omits the blank select action and still accepts slot messages', async () => {
+  const path = '/src/components/EventCard.vue';
+  const props = { author: 'Ada', text: '   ' };
+  const empty = await render(path, props);
+  expect(empty.match(/<button\b/g)).toHaveLength(1);
+  expect(empty).not.toContain('event-card__content');
+  const rich = await render(path, props, { message: () => h('strong', 'Welcome') });
+  expect(rich.match(/<button\b/g)).toHaveLength(2);
+  expect(rich).toContain('<strong>Welcome</strong>');
+});

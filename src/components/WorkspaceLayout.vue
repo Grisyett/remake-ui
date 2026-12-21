@@ -34,7 +34,7 @@ watch(() => props.drawerOpen, open => {
 
 <template>
   <div class="rm-workspace">
-    <slot name="header" />
+    <div v-if="$slots.header" class="rm-workspace__chrome" :inert="drawerOpen"><slot name="header" /></div>
     <div class="rm-workspace__body app-layout__body">
       <button v-if="drawerOpen" ref="dismiss" class="rm-workspace__scrim app-layout__scrim" type="button"
         :aria-label="closeLabel" @click="emit('close')" />
@@ -43,6 +43,6 @@ watch(() => props.drawerOpen, open => {
         <slot />
       </component>
     </div>
-    <slot name="footer" />
+    <div v-if="$slots.footer" class="rm-workspace__chrome" :inert="drawerOpen"><slot name="footer" /></div>
   </div>
 </template>
