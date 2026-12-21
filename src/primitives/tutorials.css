@@ -152,7 +152,7 @@ button.rm-tutorial-steps__row:focus-visible { outline: 2px solid var(--color-bor
   border-color: var(--color-accent);
 }
 .rm-tutorial-steps__row[aria-current] > :first-child {
-  background: var(--color-bg-selected);
+  background: var(--color-accent);
   color: var(--color-text-on-accent);
 }
 .rm-tutorial-preview {

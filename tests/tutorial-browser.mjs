@@ -4,6 +4,25 @@ import { chromium } from 'playwright';
 const url = process.env.TUTORIAL_URL ?? 'http://127.0.0.1:4187/';
 const browser = await chromium.launch();
 
+async function checkStepContrast(number) {
+  const { color, backgroundColor, theme } = await number.evaluate(el => {
+    const style = getComputedStyle(el);
+    return { color: style.color, backgroundColor: style.backgroundColor, theme: document.documentElement.dataset.theme };
+  });
+  function luminance(rgb) {
+    assert.match(rgb, /^rgb\(/);
+    const [r, g, b] = rgb.match(/\d+/g).map(channel => {
+      const value = Number(channel) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const [dark, light] = [luminance(color), luminance(backgroundColor)].sort((a, b) => a - b);
+  const ratio = (light + 0.05) / (dark + 0.05);
+  assert.ok(ratio >= 4.5, `${theme} step number contrast is ${ratio.toFixed(2)}:1`);
+  return theme;
+}
+
 async function checkLayout(gallery) {
   await gallery.locator('.rm-tutorial-card').first().waitFor();
   await gallery.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -52,6 +71,15 @@ try {
       const label = await step.locator('span').last().textContent();
       await frame.getByText(label, { exact: true }).and(title).waitFor();
     };
+    await expectCurrent(steps.first());
+    const number = steps.first().locator('span').first();
+    const firstTheme = await checkStepContrast(number);
+    const toggle = page.locator('.theme-toggle:visible').first();
+    await page.setViewportSize({ width: 1340, height: 800 });
+    await toggle.click();
+    assert.notEqual(await checkStepContrast(number), firstTheme);
+    await toggle.click();
+    await page.setViewportSize({ width: 320, height: 800 });
     await expectCurrent(steps.first());
     const size = () => preview.locator('iframe').evaluate(el => [el.clientWidth, el.clientHeight]);
     const initial = await size();
