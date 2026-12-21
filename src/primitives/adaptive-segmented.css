@@ -1,0 +1,40 @@
+.rm-adaptive-segmented {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.rm-adaptive-segmented[data-sizing='controlled'] {
+  width: max-content;
+}
+
+.rm-adaptive-segmented > .base-segmented {
+  flex: none;
+  width: max-content;
+  max-width: none;
+}
+
+.rm-adaptive-segmented[data-mode='compact'] {
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+
+/* Keep the full row measurable while it is excluded from layout and navigation. */
+.rm-adaptive-segmented[data-mode='compact'] > .base-segmented {
+  position: absolute;
+  inset-inline-end: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.rm-adaptive-segmented > .base-combo-box {
+  width: 100%;
+  max-width: 100%;
+}
+
+.rm-adaptive-segmented[data-mode='full'] > .base-combo-box {
+  display: none;
+}

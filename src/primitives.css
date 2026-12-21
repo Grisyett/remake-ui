@@ -12,3 +12,7 @@
 @import './primitives/Splitter.css';
 @import './primitives/Toolbar.css';
 @import './primitives/Section.css';
+@import './advanced/ui/segmented/BaseSegmented.css';
+@import './primitives/adaptive-segmented.css';
+@import './primitives/catalog-row.css';
+@import './primitives/task-progress.css';

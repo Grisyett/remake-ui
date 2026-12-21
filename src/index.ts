@@ -70,3 +70,6 @@ export type { TutorialCategory, TutorialEntry, TutorialLabels, TutorialSort } fr
 export { default as TutorialSteps } from './tutorials/TutorialSteps.vue';
 export { default as TutorialPreview } from './tutorials/TutorialPreview.vue';
 export { default as TutorialFrame } from './tutorials/TutorialFrame.vue';
+export { default as AdaptiveSegmented } from './components/AdaptiveSegmented.vue';
+export { default as CatalogRow } from './components/CatalogRow.vue';
+export { default as TaskProgress } from './components/TaskProgress.vue';

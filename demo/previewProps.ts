@@ -38,7 +38,7 @@ const definitions: Record<string, () => Control[]> = {
   Pagination: () => [number('pages', 'props.pages', 5, 1, 100)],
   Separator: () => [toggle('vertical', 'props.vertical')],
   CommandPalette: () => [text('label', 'props.label', 'Buscar acción')],
-  Avatar: () => [text('name', 'props.name', 'Ana García'), number('size', 'props.size', 36, 16, 160)],
+  Avatar: () => [text('name', 'props.name', 'Ana García'), number('size', 'props.size', 36, 16, 160), toggle('handle', 'props.handle'), toggle('colorful', 'props.colorful'), toggle('decorative', 'props.decorative')],
   AvatarGroup: () => [number('limit', 'props.limit', 4, 0, 10)],
   CopyButton: () => [text('text', 'props.content', 'Proyecto Norte'), text('label', 'props.label', 'Copiar')],
   VirtualList: () => [number('height', 'props.height', 160, 80, 400), number('rowHeight', 'props.rowHeight', 32, 24, 80)],

@@ -1,4 +1,20 @@
 {
+  "collections": {
+    "today": "Hoy",
+    "days": "días",
+    "custom": "Personalizado",
+    "width": "Ancho disponible",
+    "range": "Período de analíticas",
+    "package": "Paquete de plugin",
+    "selected": "Seleccionado",
+    "cancelled": "Cancelado",
+    "installed": "Instalado",
+    "downloading": "Descargando",
+    "cancel": "Cancelar",
+    "restart": "Reiniciar",
+    "progress": "Progreso de descarga",
+    "unknown": "Tamaño de descarga desconocido"
+  },
   "tutorials": {
     "catalog": "Catálogo",
     "title": "Guías y tutoriales",
@@ -606,6 +622,9 @@
       "TutorialFrame": "Pantalla de guía",
       "TutorialPreview": "Vista previa de guía",
       "TutorialDetail": "Detalle de guía",
+      "AdaptiveSegmented": "Selector adaptable",
+      "CatalogRow": "Fila de catálogo",
+      "TaskProgress": "Progreso de tarea",
       "AdaptiveHeader": "Cabecera adaptable",
       "BaseToolbar": "Barra de herramientas",
       "BaseFileDrop": "Área de archivo",
@@ -912,6 +931,9 @@
     }
   },
   "props": {
+    "handle": "Nombre de usuario",
+    "colorful": "Color por usuario",
+    "decorative": "Decorativo",
     "label": "Etiqueta",
     "disabled": "Desactivado",
     "size": "Tamaño",

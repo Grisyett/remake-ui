@@ -179,6 +179,9 @@ for (const [id, example] of Object.entries(libraryExamples)) {
 }
 // Run the same self-contained Vue examples that the playground offers for copying.
 const portableEntries: Record<string, [string, string, PreviewSize?]> = {
+  AdaptiveSegmented: ['Selector adaptable', 'inputs', 'wide'],
+  CatalogRow: ['Fila de catálogo', 'data', 'wide'],
+  TaskProgress: ['Progreso de tarea', 'feedback', 'wide'],
   TutorialGallery: ['Guías y tutoriales', 'navigation', 'full'],
   TutorialCard: ['Tarjeta de guía', 'navigation'],
   TutorialSteps: ['Pasos de guía', 'navigation', 'wide'],
