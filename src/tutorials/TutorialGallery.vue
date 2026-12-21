@@ -22,6 +22,7 @@ const query = defineModel<string>('query', { default: '' });
 const category = defineModel<string>('category', { default: '' });
 const selected = defineModel<string>('selected', { default: '' });
 const sort = defineModel<TutorialSort>('sort', { default: 'recommended' });
+const step = defineModel<number>('step', { default: 0 });
 const heading = ref<HTMLElement>();
 const grid = ref<HTMLElement>();
 const groups = computed(() => {
@@ -45,7 +46,10 @@ const sorts = computed(() => (['recommended', 'alphabetical', 'shortest'] as con
 
 async function visit(id: string) {
   if (home.value) category.value = id;
-  else selected.value = id;
+  else {
+    step.value = 0;
+    selected.value = id;
+  }
   await nextTick();
   heading.value?.focus();
 }
@@ -72,7 +76,7 @@ async function back() {
       <h2 ref="heading" tabindex="-1">{{ detail?.title ?? active?.label ?? labels.title }}</h2>
       <span v-if="!detail" role="status">{{ labels.guides(results.length) }}</span>
     </div>
-    <TutorialDetail v-if="detail" :entry="detail" :labels="labels" :read-only="readOnly" @launch="$emit('launch', $event)">
+    <TutorialDetail v-if="detail" :key="detail.id" v-model:step="step" :entry="detail" :labels="labels" :read-only="readOnly" @launch="$emit('launch', $event)">
       <template v-if="$slots.preview" #preview="slot"><slot name="preview" v-bind="slot" /></template>
       <template v-if="$slots.actions" #actions="slot"><slot name="actions" v-bind="slot" /></template>
     </TutorialDetail>

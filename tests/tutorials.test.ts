@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { filterTutorials, type TutorialEntry } from '../src/tutorials/types';
+import { guides } from '../demo/tutorials/tours.json';
 
 const groups = [{ id: 'stats', label: 'Estadísticas' }];
 const entries: TutorialEntry[] = [
@@ -23,4 +24,17 @@ test('sorts within results, preserving source order for ties and recommendations
 test('uses the requested locale for case folding', () => {
   const items = [{ ...entries[0], title: 'IŞIK' }];
   expect(filterTutorials(items, groups, '', 'ışık', 'recommended', 'tr')).toEqual(items);
+});
+
+
+test('the tutorial lab has one localized label per stable step and unique guide IDs', () => {
+  expect(new Set(guides.map(guide => guide.id)).size).toBe(guides.length);
+  for (const guide of guides) {
+    expect(guide.stepIds.length).toBeGreaterThan(0);
+    expect(new Set(guide.stepIds).size).toBe(guide.stepIds.length);
+    for (const copy of [guide.en, guide.es]) {
+      expect(copy.steps).toHaveLength(guide.stepIds.length);
+      expect(copy.steps.every(title => title.trim())).toBe(true);
+    }
+  }
 });

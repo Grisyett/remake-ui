@@ -16,6 +16,6 @@ defineProps<{ title: string; meta: string; description?: string; icon?: Componen
       <span v-if="description">{{ description }}</span>
       <span class="rm-tutorial-card__meta">{{ meta }}<span v-if="status"> · {{ status }}</span></span>
     </span>
-    <IconChevronRight class="rm-tutorial-card__arrow" aria-hidden="true" />
+    <slot name="aside"><IconChevronRight class="rm-tutorial-card__arrow" aria-hidden="true" /></slot>
   </button>
 </template>

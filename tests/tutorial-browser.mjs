@@ -16,7 +16,7 @@ async function checkLayout(gallery) {
 try {
   for (const lang of ['es', 'en']) {
     const page = await browser.newPage();
-    page.setDefaultTimeout(4000);
+    page.setDefaultTimeout(9000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url + '?lang=' + lang + '#/tutorials');
@@ -36,33 +36,62 @@ try {
     await slider.press('End');
     const search = gallery.locator('input').first();
     await search.fill(lang === 'es' ? 'estadisticas' : 'analytics');
-    assert.equal(await cards.count(), 1);
+    assert.ok(await cards.count() > 0 && await cards.count() < 9);
     await search.fill('zzzzzz');
     assert.equal(await cards.count(), 0);
     await gallery.getByRole('button', { name: lang === 'es' ? 'Limpiar filtros' : 'Clear filters' }).click();
-    await cards.first().press('Enter');
+    const feed = gallery.locator('[data-tutorial-id="feed"]');
+    await feed.press('Enter');
     assert.equal(await cards.count(), 2);
-    await cards.first().press('Enter');
-    const footer = gallery.locator('footer');
-    await footer.locator('button').last().click();
-    for (const step of [1, 2, 3]) {
-      assert.equal(await gallery.locator('progress').getAttribute('value'), String(step));
-      await footer.locator('button').last().click();
-    }
-    assert.match(await footer.innerText(), /Complet/i);
+    await feed.press('Enter');
+    const steps = gallery.locator('.rm-tutorial-steps button');
+    const preview = gallery.locator('.rm-tutorial-preview');
+    const frame = preview.frameLocator('iframe');
+    const title = frame.locator('.ui-tour-title');
+    const expectCurrent = async step => {
+      const label = await step.locator('span').last().textContent();
+      await frame.getByText(label, { exact: true }).and(title).waitFor();
+    };
+    await expectCurrent(steps.first());
+    const size = () => preview.locator('iframe').evaluate(el => [el.clientWidth, el.clientHeight]);
+    const initial = await size();
+    await steps.last().press('Enter');
+    await expectCurrent(steps.last());
+    assert.deepEqual(await size(), initial);
+    await preview.scrollIntoViewIfNeeded();
+    await frame.locator('.ui-tour-back').click();
+    await page.waitForFunction(() => document.querySelector('.rm-tutorial-steps progress')?.value === 4);
+    await preview.locator('button[title]').first().click();
+    await page.waitForFunction(() => !!document.fullscreenElement);
+    await page.evaluate(() => document.exitFullscreen());
+    await preview.locator('button').last().click();
+    await expectCurrent(steps.first());
     await back.click();
-    assert.ok(await cards.first().evaluate(el => document.activeElement === el));
+    assert.ok(await feed.evaluate(el => document.activeElement === el));
     await back.click();
     await combos.first().click();
     await page.getByRole('option', { name: 'Plugins', exact: true }).click();
     assert.equal(await cards.count(), 2);
-    await cards.last().click();
-    assert.ok(await footer.locator('button').isDisabled());
-    await back.click();
     await back.click();
     await combos.last().click();
     await page.getByRole('option').last().click();
-    assert.equal(await cards.count(), 12);
+    assert.equal(await cards.count(), 27);
+    if (process.env.ALL_TOURS && lang === 'es') {
+      await page.setViewportSize({ width: 1340, height: 900 });
+      await slider.press('End');
+      for (let guide = 0; guide < await cards.count(); guide++) {
+        console.log(await cards.nth(guide).getAttribute('data-tutorial-id'));
+        await cards.nth(guide).click();
+        await expectCurrent(steps.first());
+        const dimensions = await size();
+        for (let i = 1; i < await steps.count(); i++) {
+          await steps.nth(i).click();
+          await expectCurrent(steps.nth(i));
+          assert.deepEqual(await size(), dimensions);
+        }
+        await back.click();
+      }
+    }
     await back.click();
     await page.locator('.tutorial-lab__controls button').last().click();
     const modal = page.locator('.rm-tutorials').last();

@@ -9,7 +9,7 @@ import * as charts from '@remakelive/ui/charts';
 import * as icons from '@remakelive/ui/icons';
 import * as devtools from '@remakelive/ui/devtools';
 
-for (const name of ['AdaptiveHeader', 'useAdaptiveHeader', 'Button', 'Radio', 'ComboBox', 'List', 'DateRange', 'useSharedNavigation', 'useNavigationMotion', 'useComponentMotion']) {
+for (const name of ['TutorialGallery', 'TutorialCard', 'TutorialDetail', 'TutorialSteps', 'TutorialPreview', 'TutorialFrame', 'AdaptiveHeader', 'useAdaptiveHeader', 'Button', 'Radio', 'ComboBox', 'List', 'DateRange', 'useSharedNavigation', 'useNavigationMotion', 'useComponentMotion']) {
   assert.ok(root[name], `Missing root export ${name}`);
 }
 const components = [

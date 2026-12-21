@@ -555,8 +555,8 @@ the destination.
 ### Tutorial gallery
 
 Open `#/tutorials` to resize the gallery or open it in a dialog. The catalog
-includes copyable Vue examples for `TutorialGallery`, `TutorialCard` and
-`TutorialDetail`. Import them from `@remakelive/ui`.
+includes copyable Vue examples for `TutorialGallery`, `TutorialCard`, `TutorialDetail`,
+`TutorialSteps`, `TutorialPreview` and `TutorialFrame`. Import them from `@remakelive/ui`.
 
 Pass `categories` (unique ID, label, optional Vue icon and color), `entries`
 (unique ID, category ID, title, description and steps), `labels` and `locale`.
@@ -569,8 +569,24 @@ trigger a flat list so every guide stays accessible.
 Handle `@launch` with the selected entry to run a tour in your app. Set
 `read-only` for reference material or provide an entry's `requirement` to
 explain why it cannot start. The `preview` and `actions` slots receive
-`{ entry }`. Custom actions own their availability checks. The demo keeps
-completion in memory. Applications can persist it through `entry.completed`.
+`{ entry, index, step }`. Use `v-model:step` for the zero-based selection.
+Custom actions own their availability checks. Applications provide completion
+through `entry.completed`.
+
+Use `TutorialPreview` for a component and `TutorialFrame` for a complete,
+trusted demo screen. The frame expects stable `stepIds` and a same-origin
+document for two-way synchronization. The child posts
+`{ type: 'remake-tutorial:step', step: id }` on each displayed step and
+`{ type: 'remake-tutorial:end' }` on close. It accepts
+`{ type: 'remake-tutorial:select', step: id }` only from its own parent and
+origin. The child owns navigation, capabilities and task completion.
+
+The lab uses TikTools' real demo workspace with fixture data. To refresh
+the snapshot, run `bun scripts/sync-tutorials.ts /path/to/TikTools-app`.
+For local testing, serve the built TikTools site and set
+`TIKTOOLS_DEMO_ORIGIN=http://127.0.0.1:4188` in `.env.development.local`.
+Vite proxies only the demo path. Run `ALL_TOURS=1 node tests/tutorial-browser.mjs`
+with Playwright installed to exercise the gallery and all embedded guides.
 
 ### AdaptiveHeader
 

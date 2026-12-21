@@ -1,6 +1,6 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -20,8 +20,25 @@ function checkCatalog() {
   };
 }
 
+function demoProxy(mode) {
+  const origin = loadEnv(mode, root, 'TIKTOOLS_').TIKTOOLS_DEMO_ORIGIN;
+  return {
+    '^/TikTools-app/demo/': {
+      target: origin || 'https://remakelive.github.io',
+      changeOrigin: true,
+      configure(proxy) {
+        proxy.on('proxyReq', request => {
+          request.removeHeader('cookie');
+          request.removeHeader('authorization');
+        });
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [vue(), ...(mode === 'demo' ? [checkCatalog()] : [])],
+  server: { proxy: demoProxy(mode) },
   cacheDir: './.vite',
   resolve: {
     alias: {
