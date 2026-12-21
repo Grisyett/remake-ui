@@ -8,6 +8,7 @@ const { localizedText } = useUiLocale();
 const text = (key: string, fallback: string) => localizedText({ i18key: 'workspace.' + key, default: fallback });
 const current = ref('plugins');
 const collapsed = ref(true);
+const drawer = ref(false);
 const sections = computed(() => [{ id: 'workspace', label: text('navigation', 'Workspace'), items: [
   { id: 'feed', label: text('feed', 'Live feed'), icon: IconChat },
   { id: 'plugins', label: 'Plugins', icon: IconPuzzle },
@@ -16,13 +17,16 @@ const plugins = ref([{ name: 'Process Audio', enabled: true }, { name: 'GlobalHo
 </script>
 
 <template>
-  <WorkspaceLayout content-as="div" :close-label="text('collapse', 'Icons only')" style="width:100%;height:300px">
+  <WorkspaceLayout content-as="div" :drawer-open="drawer" @close="drawer = false" :close-label="text('navigation', 'Workspace')" style="width:100%;height:300px">
     <template #header>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--space-2)">
+      <Button size="sm" :pressed="drawer" @click="drawer = !drawer">{{ text('navigation', 'Workspace') }}</Button>
       <Button size="sm" style="align-self:start" :pressed="collapsed" @click="collapsed = !collapsed">{{ text('collapse', 'Icons only') }}</Button>
+      </div>
     </template>
     <template #navigation>
-      <WorkspaceNavigation :sections="sections" :current="current" :label="text('navigation', 'Workspace')" :collapsed="collapsed"
-        :style="{ width: collapsed ? '52px' : 'min(180px, 42%)', flex: 'none' }" @select="current = $event" />
+      <WorkspaceNavigation :sections="sections" :current="current" :label="text('navigation', 'Workspace')" :collapsed="collapsed && !drawer"
+        :style="{ width: collapsed && !drawer ? '52px' : 'min(180px, 42%)', flex: 'none' }" @select="current = $event; drawer = false" />
     </template>
     <ul v-if="current === 'plugins'" style="list-style:none;padding:0;margin:0;min-width:0;flex:1;overflow:auto">
       <CatalogRow v-for="plugin in plugins" :key="plugin.name" :title="plugin.name" :muted="!plugin.enabled">

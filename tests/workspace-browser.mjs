@@ -12,10 +12,30 @@ try {
   const open = id => page.goto(url + '?lang=es#/component/' + id);
   await open('WorkspaceLayout');
   const shell = stage.locator('.rm-workspace');
+  const drawer = shell.getByRole('button', { name: 'Espacio de trabajo', exact: true }).first();
+  await drawer.click();
+  await shell.locator('.rm-workspace__scrim').waitFor();
+  assert.ok(await shell.locator('nav [aria-current]').evaluate(el => el === document.activeElement));
   await shell.locator('nav button').first().click();
+  await shell.locator('.rm-workspace__scrim').waitFor({ state: 'hidden' });
   await shell.getByText('SonicBoom', { exact: true }).waitFor();
   await shell.locator('nav button').last().click();
   await shell.getByText('Process Audio').waitFor();
+  await open('ConnectionStatus');
+  await stage.locator('.rm-connection').first().waitFor();
+  assert.equal(await stage.locator('.rm-connection').count(), 4);
+  assert.equal(await page.locator('.playground__states').count(), 0);
+  await open('RankList');
+  await stage.locator('.rm-rank-list__rank--2').waitFor();
+  const ranks = await stage.evaluate(el => {
+    el.closest('.rm-theme').dataset.theme = 'light';
+    return [2, 3].map(rank => getComputedStyle(el.querySelector('.rm-rank-list__rank--' + rank)).color);
+  });
+  for (const color of ranks) {
+    const [r, g, b] = color.match(/\d+/g).map(n => Number(n) / 255)
+      .map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+    assert.ok(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5, color);
+  }
   await open('ActivityFeed');
   const feed = stage.locator('.rm-activity-feed');
   await stage.locator('.activity-demo__tools button').first().click();

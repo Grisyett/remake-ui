@@ -16,7 +16,7 @@ function focusDrawer() {
   previous = active instanceof HTMLElement ? active : undefined;
   void nextTick(() => {
     if (!props.drawerOpen) return;
-    const current = dismiss.value?.parentElement?.querySelector<HTMLElement>('nav [aria-current="page"]');
+    const current = dismiss.value?.parentElement?.querySelector<HTMLElement>(':scope > nav [aria-current="page"]');
     (current ?? dismiss.value)?.focus();
   });
 }

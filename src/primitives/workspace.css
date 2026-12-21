@@ -31,6 +31,8 @@
   cursor: pointer;
 }
 
+.rm-workspace__scrim ~ nav { z-index: 50; }
+
 .rm-workspace__content {
   position: relative;
   display: flex;
