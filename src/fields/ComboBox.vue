@@ -18,7 +18,7 @@ const props = withDefaults(
     size?: ControlSize;
     disabled?: boolean;
   }>(),
-  { placeholder: '', size: 'md' },
+  { placeholder: '', size: 'md', popupClass: 'popup-list' },
 );
 
 const model = defineModel<T>();

@@ -786,7 +786,8 @@
       "ColorPicker": "Selector de color portable",
       "Card": "Tarjeta",
       "SearchInput": "Búsqueda",
-      "NavigationList": "Lista de navegación"
+      "NavigationList": "Lista de navegación",
+      "MetricGroup": "Contadores con iconos"
     }
   },
   "appearance": {
@@ -1127,5 +1128,11 @@
     "follow": "Seguir el último",
     "paused": "En pausa",
     "eventLabel": "Evento"
+  },
+  "metrics": {
+    "default": "Predeterminado",
+    "live": "Alertas en vivo",
+    "events": "eventos",
+    "actions": "acciones"
   }
 }

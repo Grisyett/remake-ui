@@ -9,7 +9,7 @@ const scenarios = {
   feed: ['ActivityFeed', 'EventCard', 'InspectorPanel', 'ProfileHeader'],
   analytics: ['DateRangePresets', 'AdaptiveDataTable'],
   points: ['AdaptiveDataTable', 'DataFilterBar'],
-  automation: ['EditorActions', 'AdaptiveHeader'],
+  automation: ['MetricGroup', 'CatalogRow', 'ConditionBuilder', 'BaseSearchSelect', 'EditorActions', 'AdaptiveHeader'],
   plugins: ['CatalogRow', 'TaskProgress'],
   connection: ['ConnectionStatus', 'StatusBar'],
   settings: ['WorkspaceLayout', 'WorkspaceNavigation'],
