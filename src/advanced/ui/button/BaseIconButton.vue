@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePresentation } from '../../../presentation';
+import { useComponentMotion } from '../../../component-motion';
 import { vTooltip } from '../tooltip/v-tooltip';
 import type { ControlSize } from '../../../fields/types';
 
@@ -16,6 +17,7 @@ const props = withDefaults(
   { variant: 'ghost', size: 'md', hint: undefined, pressed: undefined },
 );
 
+const componentMotion = useComponentMotion();
 const visual = usePresentation(props, { variant: ['default', 'primary', 'ghost', 'danger'], size: ['sm', 'md'] });
 </script>
 
@@ -23,6 +25,7 @@ const visual = usePresentation(props, { variant: ['default', 'primary', 'ghost',
   <button
     v-tooltip="hint ?? label"
     class="base-icon-button"
+    :data-rm-motion="componentMotion"
     :class="[`base-icon-button--${visual.variant}`, `base-icon-button--${visual.size}`]"
     type="button"
     :aria-label="label"

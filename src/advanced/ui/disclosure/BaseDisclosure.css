@@ -23,6 +23,11 @@
   cursor: pointer;
   outline: none;
   transform: none;
+  transition: color var(--duration-fast);
+}
+
+.base-disclosure__toggle[aria-expanded='true'] > .base-disclosure__chevron {
+  transform: rotate(90deg);
 }
 
 .base-disclosure__toggle:hover {

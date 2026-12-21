@@ -43,5 +43,5 @@ export function useRovingSelection(
     if (element instanceof HTMLElement) elements.value[index] = element;
   }
 
-  return { focusIndex, select, onKeydown, setElement };
+  return { elements, focusIndex, select, onKeydown, setElement };
 }

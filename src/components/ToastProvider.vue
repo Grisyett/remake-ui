@@ -14,9 +14,16 @@ function notify(message: string) {
   notices.value.push({ id, message });
   if (props.duration > 0 && Number.isFinite(props.duration)) timers.set(id, setTimeout(() => dismiss(id), props.duration));
 }
+/** Pin a leaving notice where it stands, so the others can close the gap while it fades. */
+function pinLeaving(element: Element) {
+  const stack = element.parentElement;
+  if (!componentMotion.value || !stack || !(element instanceof HTMLElement)) return;
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = element;
+  element.style.cssText += `;position:absolute;left:${offsetLeft}px;bottom:${stack.clientHeight - offsetTop - offsetHeight}px;width:${offsetWidth}px`;
+}
 onBeforeUnmount(() => { timers.forEach(clearTimeout); timers.clear(); });
 </script>
 <template>
   <slot :notify="notify" />
-  <TransitionGroup tag="div" name="rm-toast-motion" :css="Boolean(componentMotion)" class="rm-toasts" aria-live="polite" aria-relevant="additions"><Notification v-for="notice in notices" :key="notice.id" :message="notice.message" dismiss-label="Cerrar" @dismiss="dismiss(notice.id)" /></TransitionGroup>
+  <TransitionGroup tag="div" name="rm-toast-motion" :css="Boolean(componentMotion)" class="rm-toasts" :data-rm-motion="componentMotion" aria-live="polite" aria-relevant="additions" @before-leave="pinLeaving"><Notification v-for="notice in notices" :key="notice.id" :message="notice.message" dismiss-label="Cerrar" @dismiss="dismiss(notice.id)" /></TransitionGroup>
 </template>

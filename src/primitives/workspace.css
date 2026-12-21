@@ -113,7 +113,7 @@
 .rm-workspace-nav .app-navigation__link--active:hover {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-selection, var(--color-text-on-accent));
 }
 
 .rm-workspace-nav .app-navigation__icon {
@@ -188,7 +188,6 @@
 .rm-workspace-nav { box-sizing: border-box; }
 .rm-workspace-nav__count { margin-inline-start: auto; }
 .rm-workspace-nav button:disabled { opacity: 0.55; cursor: default; }
-[data-theme="light"] .rm-workspace-nav .app-navigation__link--active { color: var(--color-text); }
 .rm-connection .connection-indicator__dot { flex: none; }
 @media (prefers-reduced-motion: no-preference) {
   .rm-connection.connection-indicator--busy .connection-indicator__dot {

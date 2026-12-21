@@ -102,4 +102,4 @@
   text-overflow: ellipsis;
 }
 .rm-template__popup [role="option"]:hover { background: var(--color-bg-hover); }
-.rm-template__popup [aria-selected="true"] { background: var(--color-bg-selected); color: var(--color-text-on-accent); }
+.rm-template__popup [aria-selected="true"] { background: var(--color-bg-selected); color: var(--color-text-on-selection, var(--color-text-on-accent)); }

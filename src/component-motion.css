@@ -90,3 +90,115 @@
 @keyframes rm-arrival {
   from { background-color: color-mix(in srgb, var(--color-accent) 27%, transparent); }
 }
+
+/* Controls: feedback on the control itself. Buttons keep their frame, so the hit target never moves. */
+.base-segmented[data-indicator] > .base-segmented__option { position: relative; z-index: 1; }
+.base-segmented[data-indicator] > .base-segmented__option[aria-checked='true'] { background: transparent; }
+.base-segmented__indicator {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  background: var(--color-bg-selected);
+  pointer-events: none;
+}
+.base-segmented[aria-disabled='true'] > .base-segmented__indicator { opacity: .5; }
+
+/* Registered so the dot can grow; engines without @property switch it at once. */
+@property --rm-radio-dot { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.base-button, .base-icon-button)[data-rm-motion="on"] > * {
+    transition: scale var(--duration-normal) var(--rm-enter);
+  }
+  :is(.base-button:not(.base-button--block, .rm-navigation__item, .entity-list__item, .rm-rank-list__row), .base-icon-button)[data-rm-motion="on"]:active:enabled > * {
+    scale: .95;
+    transition-duration: var(--duration-fast);
+  }
+
+  .rm-mark-motion-enter-active, .rm-mark-motion-leave-active { transition: opacity var(--duration-fast) ease-out; }
+  .rm-mark-motion-enter-active { transition-duration: var(--duration-normal); }
+  .rm-mark-motion-enter-active > path {
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset var(--duration-normal) var(--rm-enter);
+  }
+  .rm-mark-motion-enter-from, .rm-mark-motion-leave-to { opacity: 0; }
+  .rm-mark-motion-enter-from > path { stroke-dashoffset: 1; }
+
+  .base-radio[data-rm-motion="on"] > .base-radio__input {
+    transition: border-color var(--duration-fast), --rm-radio-dot var(--duration-normal) var(--rm-enter);
+  }
+  .base-radio[data-rm-motion="on"]:not(.base-radio--disabled) > .base-radio__input:checked {
+    --rm-radio-dot: 2.5px;
+    background: radial-gradient(circle, var(--color-text-on-accent) 0 var(--rm-radio-dot), var(--color-accent) calc(var(--rm-radio-dot) + .5px));
+  }
+
+  /* The thumb leans towards the side it is about to reach. */
+  .base-switch[data-rm-motion="on"]:not(.base-switch--disabled):active .base-switch__thumb { width: 15px; }
+  .base-switch[data-rm-motion="on"]:not(.base-switch--disabled):active .base-switch__input:checked + .base-switch__track > .base-switch__thumb {
+    transform: translateX(11px);
+  }
+
+  .base-segmented[data-indicator="animated"] > .base-segmented__indicator {
+    transition: transform var(--duration-slow) var(--ease-out), width var(--duration-slow) var(--ease-out);
+  }
+
+  :is(.rm-disclosure > .rm-disclosure__toggle > svg, .base-disclosure > .base-disclosure__toggle > .base-disclosure__chevron,
+    .settings-disclosure > .settings-disclosure__toggle > svg, .rm-tree .rm-tree__mark,
+    .rm-menu-root > .rm-control > .rm-control__caret, .base-combo-box .base-combo-box__arrow > svg):is([data-rm-motion="on"] *) {
+    transition: transform var(--duration-normal) var(--ease-out);
+  }
+  .settings-disclosure[data-rm-motion="on"] > .settings-disclosure__content { animation: rm-alpha-in 145ms var(--rm-enter); }
+
+  /* Remaining notices close the gap a dismissed one leaves. */
+  .rm-toasts[data-rm-motion="on"] > .rm-toast-motion-move {
+    transition: transform 170ms var(--rm-enter), opacity 170ms var(--rm-enter), translate 170ms var(--rm-enter);
+  }
+
+  /* Reveal the real height where the engine can interpolate to auto; elsewhere the fade above stays. */
+  @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    .rm-disclosure[data-rm-motion="on"]:not(.rm-disclosure--inline) > .rm-disclosure__body {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: height var(--rm-dialog-out) var(--rm-exit), opacity var(--rm-dialog-out) var(--rm-exit),
+        display var(--rm-dialog-out) allow-discrete;
+    }
+    .rm-disclosure[data-rm-motion="on"]:not(.rm-disclosure--inline) > .rm-disclosure__body:not([hidden]) {
+      animation: none;
+      height: auto;
+      overflow: visible;
+      opacity: 1;
+      /* Clip only while opening, so focus rings and popups are not cut afterwards. */
+      transition: height 180ms var(--rm-enter), opacity 180ms var(--rm-enter), display 180ms allow-discrete,
+        overflow 180ms step-end allow-discrete;
+    }
+    @starting-style {
+      .rm-disclosure[data-rm-motion="on"]:not(.rm-disclosure--inline) > .rm-disclosure__body:not([hidden]) {
+        height: 0;
+        overflow: clip;
+        opacity: 0;
+      }
+    }
+  }
+}
+
+/* Determinate bars share one look across engines and ease to the new value. */
+@media (forced-colors: none) {
+  :is(.rm-progress progress, .rm-task-progress__bar):not(:indeterminate) {
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-border);
+  }
+  :is(.rm-progress progress, .rm-task-progress__bar):not(:indeterminate)::-webkit-progress-bar { background: transparent; }
+  :is(.rm-progress progress, .rm-task-progress__bar):not(:indeterminate)::-webkit-progress-value {
+    background: var(--progress-fill);
+    transition: inline-size var(--duration-slow) var(--ease-out);
+  }
+  :is(.rm-progress progress, .rm-task-progress__bar):not(:indeterminate)::-moz-progress-bar {
+    background: var(--progress-fill);
+    transition: inline-size var(--duration-slow) var(--ease-out);
+  }
+}
