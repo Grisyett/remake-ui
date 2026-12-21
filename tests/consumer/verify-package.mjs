@@ -9,7 +9,7 @@ import * as charts from '@remakelive/ui/charts';
 import * as icons from '@remakelive/ui/icons';
 import * as devtools from '@remakelive/ui/devtools';
 
-for (const name of ['Button', 'Radio', 'ComboBox', 'List', 'DateRange', 'useSharedNavigation', 'useNavigationMotion', 'useComponentMotion']) {
+for (const name of ['AdaptiveHeader', 'useAdaptiveHeader', 'Button', 'Radio', 'ComboBox', 'List', 'DateRange', 'useSharedNavigation', 'useNavigationMotion', 'useComponentMotion']) {
   assert.ok(root[name], `Missing root export ${name}`);
 }
 const components = [
@@ -40,7 +40,7 @@ for (const name of [...inspectorComponents, 'designAdapterKey', 'designFields', 
 }
 
 const require = createRequire(import.meta.url);
-const cssRoots = ['@remakelive/ui/styles.css', '@remakelive/ui/advanced.css', '@remakelive/ui/charts.css', '@remakelive/ui/devtools.css'];
+const cssRoots = ['@remakelive/ui/adaptive-header.css', '@remakelive/ui/styles.css', '@remakelive/ui/advanced.css', '@remakelive/ui/charts.css', '@remakelive/ui/devtools.css'];
 const seen = new Set();
 function checkCss(file) {
   if (seen.has(file)) return;

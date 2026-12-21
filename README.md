@@ -4,10 +4,10 @@ Remake UI is a Vue 3 component library extracted from TikTools. It provides acce
 
 ## Install
 
-Install the stable package from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.2.0).
+Install the stable package from [GitHub Releases](https://github.com/RemakeLive/remake-ui/releases/tag/v0.3.0).
 
 ```sh
-npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.2.0/remakelive-ui-0.2.0.tgz
+npm install https://github.com/RemakeLive/remake-ui/releases/download/v0.3.0/remakelive-ui-0.3.0.tgz
 ```
 
 Check the tarball’s SHA-256 against the digest on the release page or the attached `.sha256` file. Vue `^3.5.0` is a peer dependency.
@@ -551,3 +551,47 @@ only document-wide support use measured Web Animations. A rejected native
 prepaint reuses the captured geometry after the update without replaying
 the commit. Disabled motion and unsupported animation APIs still render
 the destination.
+
+### AdaptiveHeader
+
+Open `#/component/AdaptiveHeader` for a working Vue example or `#/headers` to
+compare strategies at the same width. The leading slot holds navigation, the
+default slot fills the remaining space and the actions slot holds commands.
+
+```vue
+<script setup lang="ts">
+import { AdaptiveHeader } from '@remakelive/ui';
+import '@remakelive/ui/styles.css';
+</script>
+
+<template>
+  <AdaptiveHeader strategy="balanced">
+    <template #leading><strong>Projects</strong></template>
+    <input type="search" aria-label="Search projects" />
+    <template #actions>
+      <button aria-label="New project">+ <span data-header-caption>New project</span></button>
+    </template>
+  </AdaptiveHeader>
+</template>
+```
+
+The header measures its groups inside the parent and rechecks after resizing,
+font loading and content changes. Give the parent a constrained width.
+Set `--header-min` to adjust the preferred minimum for the flexible slot.
+The default strategy favors one row. Use `labels` to keep navigation labels
+or `actions` to keep commands visible when a second row fits.
+
+- Mark optional text beside an icon with `data-header-caption` and retain an
+  accessible name on the button. Mark inactive navigation labels with
+  `data-header-label` to hide them visually while preserving their accessible text.
+- Mark a command `data-header-optional` only when an equivalent menu item
+  is available. The slots receive `{ layout, overflow }` for that menu.
+- Compound widgets can pass a `groups` selector, render their existing DOM
+  in the default slot and style the measured states via `[data-header~="rows"]`,
+  `short`, `icons` and `overflow`. In this mode the widget owns its grid.
+- The final `scroll` layout keeps intrinsically oversized groups reachable.
+  Listen to `@layout` for the selected layout.
+
+The same Vue SFC ships independently under `packages/adaptive-header`.
+Run `bun pm pack` there to create a source package for Vue-aware bundlers.
+Import its stylesheet from `@remakelive/adaptive-header/style.css`.

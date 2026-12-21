@@ -1,10 +1,10 @@
 {
   "name": "@remakelive/ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reusable Vue UI primitives from the Remake ecosystem.",
   "type": "module",
   "license": "MIT",
-  "files": ["dist", "src/styles.css", "src/tokens.css", "src/recipes.css", "src/json-editor.css", "src/components.css", "src/component-motion.css", "src/shared-navigation.css", "src/fields.css", "src/primitives.css", "src/primitives/*.css", "src/advanced.css", "src/advanced/**/*.css", "src/charts/*.css", "packages/tokens/tokens.css", "packages/devtools/*.vue", "packages/devtools/LICENSE", "packages/devtools/devtools.css"],
+  "files": ["packages/adaptive-header", "dist", "src/styles.css", "src/tokens.css", "src/recipes.css", "src/json-editor.css", "src/components.css", "src/component-motion.css", "src/shared-navigation.css", "src/fields.css", "src/primitives.css", "src/primitives/*.css", "src/advanced.css", "src/advanced/**/*.css", "src/charts/*.css", "packages/tokens/tokens.css", "packages/devtools/*.vue", "packages/devtools/LICENSE", "packages/devtools/devtools.css"],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/src/index.d.ts",
@@ -31,6 +31,7 @@
       "import": "./dist/devtools.js"
     },
     "./styles.css": "./src/styles.css",
+    "./adaptive-header.css": "./packages/adaptive-header/style.css",
     "./tokens.css": "./src/tokens.css",
     "./json-editor.css": "./src/json-editor.css",
     "./recipes.css": "./src/recipes.css",

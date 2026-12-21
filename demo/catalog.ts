@@ -133,7 +133,7 @@ const labels: Record<string, string> = {
   'v-tooltip': 'Información emergente',
 };
 
-const featured = ['BaseButton', 'Card', 'SearchInput', 'NavigationList', 'BaseSwitch', 'BaseAlert', 'BaseSlider', 'BaseStatus', 'BaseCheckbox', 'BaseEmptyState', 'BaseTextField', 'BaseComboBox', 'BaseDialog', 'BaseTabs', 'BasePanel'];
+const featured = ['AdaptiveHeader', 'BaseButton', 'Card', 'SearchInput', 'NavigationList', 'BaseSwitch', 'BaseAlert', 'BaseSlider', 'BaseStatus', 'BaseCheckbox', 'BaseEmptyState', 'BaseTextField', 'BaseComboBox', 'BaseDialog', 'BaseTabs', 'BasePanel'];
 
 export type PreviewSize = 'normal' | 'wide' | 'full';
 const previewSizes: Partial<Record<string, PreviewSize>> = {
@@ -179,6 +179,7 @@ for (const [id, example] of Object.entries(libraryExamples)) {
 }
 // Run the same self-contained Vue examples that the playground offers for copying.
 const portableEntries: Record<string, [string, string, PreviewSize?]> = {
+  AdaptiveHeader: ['Cabecera adaptable', 'layout', 'wide'],
   SchemaRenderer: ['Interfaz por esquema', 'layout', 'wide'],
   SchemaSettingsEditor: ['Editor de ajustes', 'inputs', 'wide'],
   ConditionBuilder: ['Editor de condiciones', 'inputs', 'wide'],

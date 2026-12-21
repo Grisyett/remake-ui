@@ -1,0 +1,55 @@
+.rm-header {
+  display: flex;
+  gap: var(--space-2, 6px);
+  align-items: center;
+  min-width: 0;
+}
+.rm-header__leading, .rm-header__bar, .rm-header__actions, .rm-header__fluid {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 6px);
+  white-space: nowrap;
+}
+.rm-header__leading, .rm-header__actions, .rm-header__leading > *, .rm-header__actions > * {
+  flex: none;
+}
+.rm-header__bar {
+  flex: 1;
+  min-width: 0;
+}
+.rm-header__fluid {
+  flex: 1;
+  min-width: var(--header-min, 10rem);
+}
+.rm-header__fluid > * {
+  flex: 1;
+  min-width: 0;
+}
+.rm-header__actions { margin-inline-start: auto; }
+.rm-header[data-header~="rows"] {
+  flex-direction: column;
+  align-items: stretch;
+}
+.rm-header[data-header~="rows"] .rm-header__leading > * {
+  flex-grow: 1;
+}
+.rm-header:is([data-layout="stacked"], [data-layout="scroll"]) .rm-header__fluid {
+  min-width: min(6rem, 100%);
+}
+.rm-header[data-layout="scroll"] .rm-header__bar { flex-wrap: wrap; }
+.rm-header[data-layout="scroll"] :is(.rm-header__leading, .rm-header__fluid, .rm-header__actions) {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.rm-header[data-header~="short"] [data-header-caption],
+.rm-header[data-header~="overflow"] [data-header-optional] {
+  display: none;
+}
+.rm-header[data-header~="icons"] [data-header-label] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

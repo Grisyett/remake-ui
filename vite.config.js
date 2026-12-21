@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       '@': webRoot, '@catalog-ui': resolve(webRoot, 'shared/ui'), '@icons': resolve(root, 'packages/icons'),
+      '@remakelive/ui/icons': resolve(root, 'packages/icons/index.ts'),
       '@remakelive/ui': resolve(root, 'src'),
     },
     dedupe: ['vue', 'vue-i18n', 'pinia', 'vue-router'],

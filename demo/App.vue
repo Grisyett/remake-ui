@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AutomationLab from './AutomationLab.vue';
 import MotionLab from './MotionLab.vue';
+import HeaderLab from './HeaderLab.vue';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router';
@@ -78,6 +79,7 @@ function currentHash() {
 const hash = ref(currentHash());
 const building = computed(() => hash.value === '#/builder');
 const showingMotion = computed(() => hash.value === '#/motion');
+const showingHeaders = computed(() => hash.value === '#/headers');
 const studioDraft = shallowRef<StudioDraft>();
 const resetKey = ref(0);
 const playgroundWidth = ref<number | null>(null);
@@ -167,7 +169,7 @@ function selectCategory(id: string) {
   category.value = id;
   page.value = 1;
   mobileMenu.value = false;
-  if (selectedId.value || building.value || showingMotion.value) location.hash = '#componentes';
+  if (selectedId.value || building.value || showingMotion.value || showingHeaders.value) location.hash = '#componentes';
 }
 function toggleTheme() { activeAppearance.value.mode = theme.value === 'dark' ? 'light' : 'dark'; }
 watch(theme, value => { document.documentElement.dataset.theme = value; }, { immediate: true });
@@ -175,7 +177,7 @@ watch(appearance, value => {
   try { localStorage.setItem('remake-ui:appearance:v1', JSON.stringify(parseAppearance(value))); } catch { /* Storage may be unavailable. */ }
 }, { deep: true });
 function onSystemTheme(event: MediaQueryListEvent) { systemDark.value = event.matches; }
-watch(search, () => { page.value = 1; if (selectedId.value || building.value || showingMotion.value) location.hash = '#componentes'; });
+watch(search, () => { page.value = 1; if (selectedId.value || building.value || showingMotion.value || showingHeaders.value) location.hash = '#componentes'; });
 watch([source, view], () => { page.value = 1; });
 function updateOverride(key: string, value: PropValue) {
   overrides.value = allowedOverrides(selectedId.value, { ...overrides.value, [key]: value });
@@ -224,8 +226,9 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
         <Button class="rail__close" variant="ghost" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></template></Button>
       </div>
       <SearchInput ref="searchInput" v-model="search" class="rail__search" :label="$t('shell.searchComponent')" :clear-label="$t('shell.clearSearch')" :placeholder="$t('shell.searchComponentPlaceholder')" shortcut="/" @keydown.enter="submitSearch" />
-      <NavigationList :model-value="showingMotion ? '' : category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
+      <NavigationList :model-value="showingMotion || showingHeaders ? '' : category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
       <a href="#/motion" :aria-current="showingMotion ? 'page' : undefined" class="rail__builder" @click="mobileMenu = false">Motion lab</a>
+      <a href="#/headers" :aria-current="showingHeaders ? 'page' : undefined" class="rail__builder" @click="mobileMenu = false">{{ $t('headerLab.title') }}</a>
       <a href="#/builder" class="rail__builder" @click="mobileMenu = false"><IconGrid />{{ $t('shell.builder') }}</a>
     </aside>
     <button v-if="!building && mobileMenu" class="rail-backdrop" type="button" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"></button>
@@ -247,6 +250,7 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
       <main ref="content" class="content" :class="{ 'content--studio': building }">
         <Builder v-if="building" :draft="studioDraft" :appearance="activeAppearance" :theme="theme" @cache-draft="studioDraft = $event"><template #tools><GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme" /></template></Builder>
         <MotionLab v-else-if="showingMotion" />
+        <HeaderLab v-else-if="showingHeaders" />
         <template v-else-if="selected">
           <a class="back-link" href="#componentes">← &nbsp; {{ $t('shell.backToComponents') }}</a>
           <div class="detail-heading">

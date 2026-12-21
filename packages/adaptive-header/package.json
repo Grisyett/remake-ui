@@ -1,0 +1,8 @@
+{
+  "name": "@remakelive/adaptive-header",
+  "version": "0.1.2",
+  "type": "module",
+  "license": "MIT",
+  "exports": { ".": "./index.ts", "./style.css": "./style.css" },
+  "peerDependencies": { "vue": "^3.5.0" }
+}

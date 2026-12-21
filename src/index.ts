@@ -62,3 +62,4 @@ export type { Item, NodeItem } from './components/types';
 export { componentMotionKey, provideComponentMotion, useComponentMotion } from './component-motion';
 export { useNavigationMotion, type NavigationIntent } from './navigation-motion';
 export { useSharedNavigation } from './shared-navigation';
+export { AdaptiveHeader, useAdaptiveHeader, type HeaderLayout, type HeaderStrategy } from '../packages/adaptive-header';
