@@ -786,7 +786,8 @@
       "DataTable": "Data table",
       "VirtualList": "Virtual list",
       "PropertyGrid": "Property grid",
-      "ColorPicker": "Color picker"
+      "ColorPicker": "Color picker",
+      "MetricGroup": "Icon counters"
     }
   },
   "appearance": {
@@ -1127,5 +1128,11 @@
     "follow": "Follow latest",
     "paused": "Paused",
     "eventLabel": "Event"
+  },
+  "metrics": {
+    "default": "Default",
+    "live": "Live alerts",
+    "events": "events",
+    "actions": "actions"
   }
 }

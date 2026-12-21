@@ -76,6 +76,7 @@ export { default as TaskProgress } from './components/TaskProgress.vue';
 export { default as EntityList } from './components/EntityList.vue';
 export { default as EditorActions } from './components/EditorActions.vue';
 export { default as RankList } from './components/RankList.vue';
+export { default as MetricGroup } from './components/MetricGroup.vue';
 export { default as AdaptiveDataTable } from './components/AdaptiveDataTable.vue';
 export { default as DataFilterBar } from './components/DataFilterBar.vue';
 export { default as DateRangePresets } from './components/DateRangePresets.vue';

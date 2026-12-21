@@ -182,6 +182,7 @@ const portableEntries: Record<string, [string, string, PreviewSize?]> = {
   EntityList: ['Lista de registros', 'data', 'wide'],
   EditorActions: ['Acciones del editor', 'inputs', 'wide'],
   RankList: ['Clasificación', 'data', 'wide'],
+  MetricGroup: ['Contadores con iconos', 'data', 'wide'],
   AdaptiveDataTable: ['Tabla adaptable', 'data', 'wide'],
   DataFilterBar: ['Barra de filtros', 'inputs', 'wide'],
   DateRangePresets: ['Períodos y fechas', 'inputs', 'wide'],

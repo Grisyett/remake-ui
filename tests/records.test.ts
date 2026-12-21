@@ -71,4 +71,15 @@ describe('record components', () => {
     expect(empty).not.toContain('Contributors');
     expect(empty).not.toContain('leaders__row');
   });
+
+  test('metric groups keep icon and value pairs together with a localized group label', async () => {
+    const html = await render('/src/components/MetricGroup.vue', {
+      label: '0 eventos, 14 acciones',
+      items: [{ id: 'events', icon: 'svg', value: 0 }, { id: 'actions', icon: 'svg', value: '14' }],
+    });
+    expect(html).toContain('aria-label="0 eventos, 14 acciones"');
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(2);
+    expect(html).toContain('<span>0</span>');
+    expect(html).toContain('<span>14</span>');
+  });
 });

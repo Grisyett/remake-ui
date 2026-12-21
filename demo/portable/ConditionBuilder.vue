@@ -4,7 +4,7 @@ import { ConditionBuilder, type ConditionField, type ConditionMatchMode, type Co
 
 const fields: ConditionField[] = [
   { value: 'title', label: 'Título', operators: ['contains', 'eq', 'in', 'isEmpty'] },
-  { value: 'priority', label: 'Prioridad', kind: 'number' },
+  { value: 'priority', label: 'Prioridad', kind: 'number', suggestions: ['1', '2', '3'] },
   { value: 'active', label: 'Activo', kind: 'boolean' },
   { value: 'team', label: 'Equipo', options: [
     { value: 'design', label: 'Diseño' },
@@ -19,5 +19,5 @@ const rules = ref<ConditionRule[]>([
 </script>
 
 <template>
-  <ConditionBuilder v-model="rules" v-model:match-mode="mode" :fields="fields" />
+  <ConditionBuilder v-model="rules" v-model:match-mode="mode" :fields="fields" searchable-fields />
 </template>

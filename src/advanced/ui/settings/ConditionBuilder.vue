@@ -2,6 +2,7 @@
 import { computed, nextTick, toRaw, useId, useTemplateRef, watch } from 'vue';
 import BaseButton from '../../../Button.vue';
 import BaseComboBox from '../../../fields/ComboBox.vue';
+import BaseSearchSelect from '../search-select/BaseSearchSelect.vue';
 import BaseTextField from '../../../fields/TextField.vue';
 import { useUiLocale } from '../../locale';
 import BaseIconButton from '../button/BaseIconButton.vue';
@@ -17,6 +18,8 @@ import {
 
 const props = withDefaults(defineProps<{
   fields: readonly ConditionField[];
+  /** Filter by translated label or stored identifier without accepting arbitrary fields. */
+  searchableFields?: boolean;
   disabled?: boolean;
   /** Disable built-in controls when the host provides its own toolbar. */
   showAdd?: boolean;
@@ -188,7 +191,20 @@ function duplicate(index: number): void {
     >
       <div class="condition-builder__field">
         <label :for="rowId + '-field'">{{ t('conditionBuilder.field') }}</label>
+        <BaseSearchSelect
+          v-if="searchableFields"
+          :id="rowId + '-field'"
+          :options="choices"
+          :model-value="rule.field"
+          :title="field?.description"
+          :aria-description="field?.description"
+          :disabled="disabled || !first"
+          :invalid="!field"
+          :aria-describedby="error ? rowId : undefined"
+          @update:model-value="fieldChanged(index, $event)"
+        />
         <BaseComboBox
+          v-else
           :id="rowId + '-field'"
           :options="choices"
           :model-value="rule.field"
@@ -250,12 +266,16 @@ function duplicate(index: number): void {
           v-else
           :id="rowId + '-value'"
           :model-value="typeof rule.value === 'string' ? rule.value : ''"
+          :list="field?.suggestions?.length ? rowId + '-suggestions' : undefined"
           :inputmode="field?.kind === 'number' ? 'decimal' : undefined"
           :disabled="disabled"
           :invalid="Boolean(error)"
           :aria-describedby="error ? rowId : undefined"
           @update:model-value="replace(index, { ...rule, value: $event })"
         />
+        <datalist v-if="field?.suggestions?.length" :id="rowId + '-suggestions'">
+          <option v-for="value in field.suggestions" :key="value" :value="value" />
+        </datalist>
       </div>
       <div class="condition-builder__actions">
         <slot
