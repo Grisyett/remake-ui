@@ -25,7 +25,9 @@ try {
 
     await open('CatalogRow');
     const row = stage.locator('.rm-catalog-row').first();
-    await row.getByRole('switch').click();
+    const toggle = row.getByRole('switch');
+    assert.equal(await toggle.evaluate(el => getComputedStyle(el).position), 'absolute');
+    await toggle.click();
     assert.equal(await row.getByRole('switch').isChecked(), false);
     assert.equal(await row.locator('.rm-badge').count(), 0);
     await row.getByRole('button').press('Enter');
