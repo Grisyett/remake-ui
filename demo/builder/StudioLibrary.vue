@@ -5,14 +5,14 @@ import { Button, Disclosure, SearchInput } from '../../src';
 import IconPlus from '../../packages/icons/icons/IconPlus.vue';
 import IconLayers from '../../packages/icons/icons/IconLayers.vue';
 import IconGrip from '../../packages/icons/icons/IconGrip.vue';
-import { blockName, definitionFor, type Block, type BlockId } from '../builder';
+import { activityBlocks, blockName, definitionFor, type Block, type BlockId } from '../builder';
 import { blockIcons, groups } from './icons';
 
 const props = defineProps<{ blocks: Block[]; ids: number[]; selected: number | null; insertion: number | null }>();
 const tab = defineModel<'insert' | 'layers'>({ required: true });
 const query = defineModel<string>('query', { required: true });
 const emit = defineEmits<{
-  insert: [id: BlockId]; select: [id: number]; dragInsert: [event: DragEvent, id: BlockId]; dragBlock: [event: DragEvent, index: number];
+  activity: []; insert: [id: BlockId]; select: [id: number]; dragInsert: [event: DragEvent, id: BlockId]; dragBlock: [event: DragEvent, index: number];
   dragOver: [event: DragEvent, index: number]; drop: [event: DragEvent, index: number]; endDrag: []; move: [index: number, offset: number];
 }>();
 const layers = ref<HTMLElement | null>(null);
@@ -40,6 +40,9 @@ function layerKey(event: KeyboardEvent, index: number) {
     </div>
     <div v-if="tab === 'insert'" class="studio-library__body">
       <SearchInput v-model="query" :label="$t('builder.library.searchBlocks')" :placeholder="$t('builder.library.searchBlocks')" :clear-label="$t('builder.library.clearSearch')" />
+      <Button v-if="!normalizedQuery" size="sm" :disabled="blocks.length + activityBlocks.length > 40" @click="emit('activity')">
+        <template #icon><IconPlus /></template>{{ t('workspace.insertActivity') }}
+      </Button>
       <Disclosure v-for="group in filtered" :key="group.label" :title="$t(group.label)" :open="Boolean(normalizedQuery) || (expanded[group.label] ?? true)" dense class="studio-group" @update:open="value => { if (!normalizedQuery) expanded[group.label] = value; }">
         <div class="studio-tiles">
           <button v-for="id in group.items" :key="id" class="studio-tile" type="button" :disabled="blocks.length >= 40" :draggable="blocks.length < 40" @click="emit('insert', id)" @dragstart="emit('dragInsert', $event, id)" @dragend="emit('endDrag')">

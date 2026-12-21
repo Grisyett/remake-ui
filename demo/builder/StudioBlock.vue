@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, type Component } from 'vue';
-import { Alert, Avatar, Badge, Button, Card, Checkbox, CopyButton, EmptyState, Kbd, Landscape, Progress, SearchInput, Separator, Skeleton, Slider, Spinner, Switch, TextArea, TextField } from '../../src';
+import { ConnectionStatus, ProfileHeader, EventCard, TaskProgress, Alert, Avatar, Badge, Button, Card, Checkbox, CopyButton, EmptyState, Kbd, Landscape, Progress, SearchInput, Separator, Skeleton, Slider, Spinner, Switch, TextArea, TextField } from '../../src';
 import { resolveBlock, type Block } from '../builder';
 
 const props = defineProps<{ block: Block }>();
 const resolved = computed(() => resolveBlock(props.block));
-const components: Record<string, Component> = { Alert, Avatar, Badge, Button, Card, Checkbox, CopyButton, EmptyState, Kbd, Landscape, Progress, SearchInput, Separator, Skeleton, Slider, Spinner, Switch, TextArea, TextField };
+const components: Record<string, Component> = { ConnectionStatus, ProfileHeader, EventCard, TaskProgress, Alert, Avatar, Badge, Button, Card, Checkbox, CopyButton, EmptyState, Kbd, Landscape, Progress, SearchInput, Separator, Skeleton, Slider, Spinner, Switch, TextArea, TextField };
 const value = ref('');
 const checked = ref(false);
 const amount = ref(50);

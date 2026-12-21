@@ -26,7 +26,7 @@ import StudioBlock from './builder/StudioBlock.vue';
 import StudioExport from './builder/StudioExport.vue';
 import StudioInspector from './builder/StudioInspector.vue';
 import StudioLibrary from './builder/StudioLibrary.vue';
-import { artboardCss, artboardVariables, blockName, definitionFor, initialLayout, layoutDefaults, newBlock, parseLayout, type Block, type BlockId, type Layout, type StudioDraft } from './builder';
+import { activityBlocks, artboardCss, artboardVariables, blockName, definitionFor, initialLayout, layoutDefaults, newBlock, parseLayout, type Block, type BlockId, type Layout, type StudioDraft } from './builder';
 import type { Appearance } from './appearance';
 import type { PropValue } from './previewProps';
 import './builder/studio.css';
@@ -106,6 +106,16 @@ function add(id: BlockId, at = index.value < 0 ? layout.value.blocks.length : in
   if (layout.value.blocks.length >= 40) return;
   checkpoint(); const span = ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'BaseAlert', 'BaseEmptyState'].includes(id) ? layout.value.columns : 1;
   layout.value.blocks.splice(at, 0, newBlock(id, span)); ids.value.splice(at, 0, ++nextId); select(nextId);
+  if (panel.value === 'library') panel.value = null;
+}
+function addActivity() {
+  if (layout.value.blocks.length + activityBlocks.length > 40) return;
+  checkpoint();
+  const at = index.value < 0 ? layout.value.blocks.length : index.value + 1;
+  const keys = activityBlocks.map(() => ++nextId);
+  layout.value.blocks.splice(at, 0, ...activityBlocks.map(id => newBlock(id, layout.value.columns)));
+  ids.value.splice(at, 0, ...keys);
+  select(keys[0]);
   if (panel.value === 'library') panel.value = null;
 }
 function duplicate() {
@@ -240,7 +250,7 @@ onBeforeUnmount(() => {
 
     <div class="studio-workspace">
       <aside v-if="!narrowLibrary" class="studio-sidebar studio-sidebar--left" :aria-label="$t('builder.library')">
-        <StudioLibrary v-model="libraryTab" v-model:query="libraryQuery" :blocks="layout.blocks" :ids="ids" :selected="selected" :insertion="dropArea === 'layers' ? dropIndex : null" @insert="add" @select="selectLayer" @drag-insert="(event, id) => startDrag(event, { id })" @drag-block="(event, index) => startDrag(event, { index })" @drag-over="(event, at) => hoverDrop(event, at, 'layers')" @drop="dropAt" @end-drag="endDrag" @move="(at, offset) => move(at, at + offset)" />
+        <StudioLibrary v-model="libraryTab" v-model:query="libraryQuery" :blocks="layout.blocks" :ids="ids" :selected="selected" :insertion="dropArea === 'layers' ? dropIndex : null" @insert="add" @activity="addActivity" @select="selectLayer" @drag-insert="(event, id) => startDrag(event, { id })" @drag-block="(event, index) => startDrag(event, { index })" @drag-over="(event, at) => hoverDrop(event, at, 'layers')" @drop="dropAt" @end-drag="endDrag" @move="(at, offset) => move(at, at + offset)" />
       </aside>
       <section class="studio-stage" :aria-label="$t('builder.canvas')">
         <div class="studio-stage__top">
@@ -286,7 +296,7 @@ onBeforeUnmount(() => {
       <Button variant="ghost" @click="panel = 'properties'"><template #icon><IconSliders /></template>{{ $t('builder.properties') }}</Button>
     </nav>
 
-    <Drawer v-if="narrowLibrary" v-model="libraryOpen" :title="$t('builder.library')" side="left" class="studio-drawer"><StudioLibrary v-if="libraryOpen" v-model="libraryTab" v-model:query="libraryQuery" :blocks="layout.blocks" :ids="ids" :selected="selected" :insertion="dropArea === 'layers' ? dropIndex : null" @insert="add" @select="selectLayer" @drag-insert="(event, id) => startDrag(event, { id })" @drag-block="(event, index) => startDrag(event, { index })" @drag-over="(event, at) => hoverDrop(event, at, 'layers')" @drop="dropAt" @end-drag="endDrag" @move="(at, offset) => move(at, at + offset)" /></Drawer>
+    <Drawer v-if="narrowLibrary" v-model="libraryOpen" :title="$t('builder.library')" side="left" class="studio-drawer"><StudioLibrary v-if="libraryOpen" v-model="libraryTab" v-model:query="libraryQuery" :blocks="layout.blocks" :ids="ids" :selected="selected" :insertion="dropArea === 'layers' ? dropIndex : null" @insert="add" @activity="addActivity" @select="selectLayer" @drag-insert="(event, id) => startDrag(event, { id })" @drag-block="(event, index) => startDrag(event, { index })" @drag-over="(event, at) => hoverDrop(event, at, 'layers')" @drop="dropAt" @end-drag="endDrag" @move="(at, offset) => move(at, at + offset)" /></Drawer>
     <Drawer v-if="narrowInspector" v-model="propsOpen" :title="$t('builder.inspector')" class="studio-drawer"><StudioInspector v-if="propsOpen" v-model="inspectorTab" :block="block" :layout="layout" :index="index" @block="changeBlock" @prop="changeProp" @layout="changeLayout" @move="move(index, index + $event)" @duplicate="duplicate" @remove="remove" /></Drawer>
     <Drawer v-model="toolsOpen" :title="$t('builder.projectOptions')" class="studio-drawer studio-drawer--tools">
       <div class="studio-tool-list">

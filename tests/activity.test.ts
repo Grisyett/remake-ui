@@ -1,0 +1,49 @@
+import { expect, test } from 'bun:test';
+import { h } from 'vue';
+import { createComponentRenderer } from './render-component';
+
+const render = createComponentRenderer();
+
+test('feed separates the bounded event list from reactions', async () => {
+  const html = await render('/src/components/ActivityFeed.vue', { empty: true, emptyLabel: 'No activity', label: 'Events' }, {
+    reactions: () => h('aside', 'One reaction'),
+  });
+  expect(html).toContain('role="list" aria-label="Events"');
+  expect(html).toContain('No activity');
+  expect(html).toMatch(/No activity[\s\S]*<\/div>[\s\S]*<aside>One reaction<\/aside>/);
+});
+
+test('event cards retain distinct accessible author and message actions', async () => {
+  const html = await render('/src/components/EventCard.vue', {
+    author: 'Ada', text: 'Hello', authorLabel: 'Profile Ada', messageLabel: 'Inspect Ada',
+    tone: 'chat', selected: true, time: '12:04', datetime: '2026-01-01T12:04:00.000Z',
+  });
+  expect(html).toContain('event-card--chat');
+  expect(html).toContain('aria-current="true"');
+  expect(html).toContain('aria-label="Profile Ada"');
+  expect(html).toContain('aria-label="Inspect Ada"');
+  expect(html.match(/<button\b/g)).toHaveLength(2);
+  expect(html).toContain('datetime="2026-01-01T12:04:00.000Z"');
+});
+
+test('profile header can show a name, handle and level independently of avatar data', async () => {
+  const html = await render('/src/components/ProfileHeader.vue', { name: 'Ada', handle: '@ada', level: 'Level 5' });
+  expect(html).toContain('<strong>Ada</strong>');
+  expect(html).toContain('@ada');
+  expect(html).toContain('Level 5');
+});
+
+test('inspector panel renders tabs, the selected content and an accessible close button', async () => {
+  const props = {
+    title: 'Inspector', closeLabel: 'Close inspector', modelValue: 'event',
+    tabs: [{ value: 'event', label: 'Event' }, { value: 'profile', label: 'Profile', disabled: true }],
+  };
+  const html = await render('/src/components/InspectorPanel.vue', props, {
+    default: ({ value }: { value: string }) => h('p', 'Selected: ' + value),
+  });
+  expect(html).toContain('aria-label="Close inspector"');
+  expect(html).toContain('role="tablist"');
+  expect(html).toContain('aria-selected="true"');
+  expect(html).toContain('Selected: event');
+  expect(html).toContain('disabled');
+});

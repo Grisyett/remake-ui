@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AutomationLab from './AutomationLab.vue';
 import MotionLab from './MotionLab.vue';
+import ScreenLab from './ScreenLab.vue';
 import TutorialLab from './TutorialLab.vue';
 import HeaderLab from './HeaderLab.vue';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue';
@@ -80,6 +81,7 @@ function currentHash() {
 const hash = ref(currentHash());
 const building = computed(() => hash.value === '#/builder');
 const showingMotion = computed(() => hash.value === '#/motion');
+const showingScreens = computed(() => hash.value === '#/screens');
 const showingTutorials = computed(() => hash.value === '#/tutorials');
 const showingHeaders = computed(() => hash.value === '#/headers');
 const studioDraft = shallowRef<StudioDraft>();
@@ -171,7 +173,7 @@ function selectCategory(id: string) {
   category.value = id;
   page.value = 1;
   mobileMenu.value = false;
-  if (selectedId.value || building.value || showingMotion.value || showingHeaders.value || showingTutorials.value) location.hash = '#componentes';
+  if (selectedId.value || building.value || showingMotion.value || showingHeaders.value || showingTutorials.value || showingScreens.value) location.hash = '#componentes';
 }
 function toggleTheme() { activeAppearance.value.mode = theme.value === 'dark' ? 'light' : 'dark'; }
 watch(theme, value => { document.documentElement.dataset.theme = value; }, { immediate: true });
@@ -179,7 +181,7 @@ watch(appearance, value => {
   try { localStorage.setItem('remake-ui:appearance:v1', JSON.stringify(parseAppearance(value))); } catch { /* Storage may be unavailable. */ }
 }, { deep: true });
 function onSystemTheme(event: MediaQueryListEvent) { systemDark.value = event.matches; }
-watch(search, () => { page.value = 1; if (selectedId.value || building.value || showingMotion.value || showingHeaders.value || showingTutorials.value) location.hash = '#componentes'; });
+watch(search, () => { page.value = 1; if (selectedId.value || building.value || showingMotion.value || showingHeaders.value || showingTutorials.value || showingScreens.value) location.hash = '#componentes'; });
 watch([source, view], () => { page.value = 1; });
 function updateOverride(key: string, value: PropValue) {
   overrides.value = allowedOverrides(selectedId.value, { ...overrides.value, [key]: value });
@@ -228,9 +230,10 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
         <Button class="rail__close" variant="ghost" :aria-label="$t('shell.closeNavigation')" @click="closeMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></template></Button>
       </div>
       <SearchInput ref="searchInput" v-model="search" class="rail__search" :label="$t('shell.searchComponent')" :clear-label="$t('shell.clearSearch')" :placeholder="$t('shell.searchComponentPlaceholder')" shortcut="/" @keydown.enter="submitSearch" />
-      <NavigationList :model-value="showingMotion || showingHeaders || showingTutorials ? '' : category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
+      <NavigationList :model-value="showingMotion || showingHeaders || showingTutorials || showingScreens ? '' : category" class="rail__nav" :items="navigation" :label="$t('shell.categories')" @select="selectCategory" />
       <a href="#/motion" :aria-current="showingMotion ? 'page' : undefined" class="rail__builder" @click="mobileMenu = false">Motion lab</a>
       <a href="#/headers" :aria-current="showingHeaders ? 'page' : undefined" class="rail__builder" @click="mobileMenu = false">{{ $t('headerLab.title') }}</a>
+      <a href="#/screens" :aria-current="showingScreens ? 'page' : undefined" class="rail__builder" @click="mobileMenu = false">{{ $t('workspace.title') }}</a>
       <a href="#/tutorials" :aria-current="showingTutorials ? 'page' : undefined" class="rail__builder" @click="mobileMenu = false">{{ $t('tutorials.title') }}</a>
       <a href="#/builder" class="rail__builder" @click="mobileMenu = false"><IconGrid />{{ $t('shell.builder') }}</a>
     </aside>
@@ -240,9 +243,10 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
       <header v-if="!building" class="topbar">
         <div class="topbar__title">
           <Button ref="menuButton" class="mobile-menu" variant="ghost" :aria-label="$t('shell.openNavigation')" @click="openMenu"><template #icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /></svg></template></Button>
-          <h1 v-if="showingTutorials">{{ $t('tutorials.title') }}</h1>
+          <h1 v-if="showingScreens">{{ $t('workspace.title') }}</h1>
+          <h1 v-else-if="showingTutorials">{{ $t('tutorials.title') }}</h1>
           <h1 v-else-if="!selected && !selectedId" ref="heading" tabindex="-1">{{ currentCategory }}</h1><span v-else>{{ currentCategory }}</span>
-          <span v-if="!selectedId && !showingTutorials" class="topbar__count">{{ filtered.length }}</span>
+          <span v-if="!selectedId && !showingTutorials && !showingScreens" class="topbar__count">{{ filtered.length }}</span>
         </div>
         <div class="topbar__right">
           <GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme">
@@ -255,6 +259,7 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
         <Builder v-if="building" :draft="studioDraft" :appearance="activeAppearance" :theme="theme" @cache-draft="studioDraft = $event"><template #tools><GalleryTools v-model="activeAppearance" :theme="theme" @toggle-theme="toggleTheme" /></template></Builder>
         <MotionLab v-else-if="showingMotion" />
         <HeaderLab v-else-if="showingHeaders" />
+        <ScreenLab v-else-if="showingScreens" :theme="theme" />
         <TutorialLab v-else-if="showingTutorials" />
         <template v-else-if="selected">
           <a class="back-link" href="#componentes">← &nbsp; {{ $t('shell.backToComponents') }}</a>
@@ -270,7 +275,7 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
           <Card as="section" flush class="detail-card" :aria-label="$t('shell.componentPreview')">
             <Playground :key="`${selected.id}-${resetKey}`" v-model:width="playgroundWidth" v-model:compare="compare" :entry="selected" :overrides="previewOverrides" :appearance="activeAppearance" :theme="theme" />
           </Card>
-          <PreviewProperties :id="selected.id" :values="previewOverrides" @update="updateOverride" />
+          <PreviewProperties v-if="!selected.exampleSource" :id="selected.id" :values="previewOverrides" @update="updateOverride" />
           <div class="detail-nav">
             <a v-if="neighbours.previous" :href="`#/component/${neighbours.previous.id}`">← &nbsp; {{ entryLabel(neighbours.previous) }}</a><span v-else></span>
             <a v-if="neighbours.next" :href="`#/component/${neighbours.next.id}`">{{ entryLabel(neighbours.next) }} &nbsp; →</a>
@@ -315,6 +320,10 @@ onBeforeUnmount(() => { window.removeEventListener('hashchange', updateHash); wi
         </template>
       </main>
     </div>
-    <CommandPalette v-if="paletteMounted" v-model="paletteOpen" :label="$t('shell.searchComponent')" :items="entries.map(entry => ({ id: entry.id, label: `${entryLabel(entry)} · ${entry.id}` }))" @select="choosePalette" />
+    <CommandPalette v-if="paletteMounted" v-model="paletteOpen" :label="$t('shell.searchComponent')"
+      :close-label="$t('common.close')" :clear-label="$t('shell.clearSearch')" :empty-label="$t('shell.noResults')"
+      :items="categories.flatMap(category => entries.filter(entry => entry.category === category.id).map(entry => ({
+        id: entry.id, label: `${entryLabel(entry)} · ${entry.id}`, group: $t('catalog.categories.' + category.id)
+      })))" @select="choosePalette" />
   </div>
 </template>

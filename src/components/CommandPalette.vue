@@ -5,7 +5,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue';
 import Button from '../Button.vue';
 import SearchInput from '../SearchInput.vue';
 import type { Item } from './types';
-const props = defineProps<{ items: Item[]; label: string }>();
+const props = defineProps<{ items: (Item & { group?: string })[]; label: string; closeLabel?: string; clearLabel?: string; emptyLabel?: string }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const open = defineModel<boolean>({ required: true });
 const dialog = ref<HTMLDialogElement | null>(null);
@@ -13,7 +13,7 @@ const input = ref<InstanceType<typeof SearchInput> | null>(null);
 const query = ref('');
 const index = ref(0);
 const id = useId();
-const filtered = computed(() => props.items.filter(item => item.label.toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase())));
+const filtered = computed(() => props.items.filter(item => [item.group, item.label].join(' ').toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase())));
 const available = computed(() => filtered.value.filter(item => !item.disabled));
 let previous: HTMLElement | null = null;
 watch(query, () => { index.value = 0; });
@@ -43,9 +43,12 @@ function key(event: KeyboardEvent) {
 </script>
 <template>
   <dialog ref="dialog" class="rm-command" :data-rm-motion="componentMotion" :aria-labelledby="`${id}-title`" @close="close">
-    <header><h2 :id="`${id}-title`">{{ label }}</h2><Button aria-label="Cerrar" @click="open = false">×</Button></header>
-    <SearchInput ref="input" v-model="query" class="rm-command__search" :label="label" clear-label="Borrar búsqueda" :input-attrs="{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'true', 'aria-controls': `${id}-list`, 'aria-activedescendant': available[index] ? `${id}-option-${filtered.indexOf(available[index])}` : undefined }" @keydown.capture="key" />
-    <ul :id="`${id}-list`" role="listbox" :aria-label="label"><li v-for="(item, i) in filtered" :id="`${id}-option-${i}`" :key="item.id" role="option" :aria-selected="available[index]?.id === item.id" :aria-disabled="item.disabled || undefined" @click="select(item)">{{ item.label }}</li></ul>
-    <p v-if="!filtered.length">Sin resultados</p>
+    <header><h2 :id="`${id}-title`">{{ label }}</h2><Button :aria-label="closeLabel ?? 'Cerrar'" @click="open = false">×</Button></header>
+    <SearchInput ref="input" v-model="query" class="rm-command__search" :label="label" :clear-label="clearLabel ?? 'Borrar búsqueda'" :input-attrs="{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'true', 'aria-controls': `${id}-list`, 'aria-activedescendant': available[index] ? `${id}-option-${filtered.indexOf(available[index])}` : undefined }" @keydown.capture="key" />
+    <ul :id="`${id}-list`" role="listbox" :aria-label="label"><template v-for="(item, i) in filtered" :key="item.id">
+      <li v-if="item.group && item.group !== filtered[i - 1]?.group" class="rm-command__group" role="presentation" aria-hidden="true">{{ item.group }}</li>
+      <li :aria-label="item.group ? item.group + ' · ' + item.label : undefined" :id="`${id}-option-${i}`" role="option" :aria-selected="available[index]?.id === item.id" :aria-disabled="item.disabled || undefined" @click="select(item)">{{ item.label }}</li>
+    </template></ul>
+    <p v-if="!filtered.length">{{ emptyLabel ?? 'Sin resultados' }}</p>
   </dialog>
 </template>

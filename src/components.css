@@ -80,3 +80,6 @@
 .rm-color-swatches { display: flex; flex-wrap: wrap; gap: var(--space-3); }.rm-color-swatches button { width: 28px; height: 28px; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; }.rm-color-swatches [aria-pressed='true'] { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 @media (any-pointer: coarse) { .rm-control, .rm-input, .rm-menu button, .rm-tree [role='treeitem'] { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .rm-skeleton span, .rm-spinner__wheel { animation: none; } }
+
+.rm-command li.rm-command__group { cursor: default; color: var(--color-text-muted); font-weight: 600; }
+.rm-property-grid dd { margin: 0; overflow-wrap: anywhere; }

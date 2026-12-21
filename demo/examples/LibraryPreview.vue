@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { computed, ref } from 'vue';
 import { Button } from '../../src';
 import type { CatalogEntry } from '../catalog';
 import type { PropValue } from '../previewProps';
 import { sampleItems, sampleTree, sampleColumns, sampleRows, samplePeople, sampleSwatches } from '../libraryExamples';
+const { t } = useI18n();
 const props = defineProps<{ entry: CatalogEntry; overrides: Record<string, PropValue> }>();
 const selected = ref('');
 const mounted = ref(false);
@@ -18,7 +20,7 @@ const color = ref('#6d8cf0');
 const properties = ref<Record<string, string | number | boolean>>({ nombre: 'Proyecto', archivos: 12, publicado: true });
 const links = [{ id: 'home', label: 'Inicio', href: '#componentes' }, { id: 'project', label: 'Proyecto', href: '#componentes' }];
 const sections = [{ id: 'one', label: 'Detalles', content: 'Información del proyecto.' }, { id: 'two', label: 'Actividad', content: 'Últimos cambios.' }];
-const manyItems = computed(() => props.entry.id === 'VirtualList' ? Array.from({ length: 1000 }, (_, index) => ({ id: String(index), label: `Elemento ${index + 1}` })) : []);
+const manyItems = computed(() => props.entry.id === 'VirtualList' ? Array.from({ length: 1000 }, (_, index) => ({ id: String(index), label: `${t("props.eventLabel")} ${index + 1}` })) : []);
 function show() { mounted.value = true; open.value = true; }
 </script>
 <template>
@@ -49,7 +51,7 @@ function show() { mounted.value = true; open.value = true; }
     <component :is="entry.component" v-else-if="entry.id === 'Kbd'">⌘ K</component>
     <component :is="entry.component" v-else-if="entry.id === 'CopyButton'" text="Proyecto Norte" label="Copiar" v-bind="overrides" />
     <component :is="entry.component" v-else-if="entry.id === 'DataTable'" :columns="sampleColumns" :rows="sampleRows" />
-    <component :is="entry.component" v-else-if="entry.id === 'VirtualList'" :items="manyItems" :height="160" :row-height="32" v-bind="overrides" />
+    <component :is="entry.component" v-else-if="entry.id === 'VirtualList'" :label="t('workspace.feed')" :items="manyItems" :height="160" :row-height="32" v-bind="overrides" />
     <component :is="entry.component" v-else-if="entry.id === 'PropertyGrid'" v-model="properties" />
     <component :is="entry.component" v-else-if="entry.id === 'ColorPicker'" v-model="color" label="Color" :swatches="sampleSwatches" v-bind="overrides" />
   </div>

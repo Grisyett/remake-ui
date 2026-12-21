@@ -23,6 +23,10 @@ export const blockDefinitions = {
   CopyButton: { label: 'Copiar', component: 'CopyButton', props: { text: 'Proyecto Norte', label: 'Copiar' } },
   Kbd: { label: 'Tecla', component: 'Kbd', content: '⌘ K' },
   Badge: { label: 'Insignia', component: 'Badge', props: { tone: 'info' }, content: 'Disponible' },
+  ConnectionStatus: { label: 'Estado de conexión', component: 'ConnectionStatus', props: { label: 'TikTok LIVE', tone: 'online' } },
+  ProfileHeader: { label: 'Cabecera de perfil', component: 'ProfileHeader', props: { name: 'SonicBoom', handle: '@sonicboom' } },
+  EventCard: { label: 'Tarjeta de evento', component: 'EventCard', props: { author: 'SonicBoom', text: '🎁', tone: 'gift' } },
+  TaskProgress: { label: 'Progreso de tarea', component: 'TaskProgress', props: { label: 'Process Audio', value: 54 } },
   Progress: { label: 'Progreso', component: 'Progress', props: { label: 'Progreso', value: 65, max: 100 } },
   BaseAlert: { label: 'Alerta', component: 'Alert', props: { tone: 'info' }, content: 'Tu espacio está listo.', caption: 'Información disponible' },
   BaseEmptyState: { label: 'Estado vacío', component: 'EmptyState', props: { title: 'Aún no hay proyectos', description: 'Todo comienza con una idea.' } },
@@ -35,6 +39,8 @@ export const builderPalette = Object.keys(blockDefinitions) as BlockId[];
 export const layoutDefaults = { name: 'Sin título', padding: 24, width: 460 } as const;
 export function isBlockId(id: string): id is BlockId { return Object.hasOwn(blockDefinitions, id); }
 export function definitionFor(id: string): Definition { return blockDefinitions[id as BlockId]; }
+export const activityBlocks = ['ConnectionStatus', 'ProfileHeader', 'EventCard'] as const satisfies readonly BlockId[];
+
 export function newBlock(id: BlockId, span = 1): Block {
   return { id, span, props: id === 'Heading' || id === 'Text' ? { text: definitionFor(id).props!.text } : {} };
 }

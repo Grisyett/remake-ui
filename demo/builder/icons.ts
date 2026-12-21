@@ -21,11 +21,12 @@ export const blockIcons = {
   Heading: IconType, Text: IconParagraph, Landscape: IconMountain, Card: IconFile, Separator: IconMinus,
   BaseButton: IconButton, SearchInput: IconSearch, CopyButton: IconCopy, Kbd: IconKeyboard,
   Badge: IconDiamond, Progress: IconChart, BaseAlert: IconWarning, BaseEmptyState: IconArchive,
+  ConnectionStatus: IconCheck, ProfileHeader: IconUser, EventCard: IconFile, TaskProgress: IconChart,
   Avatar: IconUser, Skeleton: IconRows, Spinner: IconClock,
   BaseTextField: IconType, BaseTextArea: IconParagraph, BaseSwitch: IconButton, BaseCheckbox: IconCheck, BaseSlider: IconRows,
 };
 export const groups: { label: string; items: BlockId[] }[] = [
-  { label: 'builder.groups.text', items: ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'Avatar'] },
+  { label: 'builder.groups.text', items: ['Heading', 'Text', 'Landscape', 'Card', 'Separator', 'Avatar', 'ProfileHeader', 'EventCard'] },
   { label: 'builder.groups.controls', items: ['BaseButton', 'SearchInput', 'BaseTextField', 'BaseTextArea', 'BaseSwitch', 'BaseCheckbox', 'BaseSlider', 'CopyButton', 'Kbd'] },
-  { label: 'builder.groups.indicators', items: ['Badge', 'Progress', 'BaseAlert', 'BaseEmptyState', 'Skeleton', 'Spinner'] },
+  { label: 'builder.groups.indicators', items: ['Badge', 'Progress', 'TaskProgress', 'ConnectionStatus', 'BaseAlert', 'BaseEmptyState', 'Skeleton', 'Spinner'] },
 ];

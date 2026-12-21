@@ -179,6 +179,20 @@ for (const [id, example] of Object.entries(libraryExamples)) {
 }
 // Run the same self-contained Vue examples that the playground offers for copying.
 const portableEntries: Record<string, [string, string, PreviewSize?]> = {
+  EntityList: ['Lista de registros', 'data', 'wide'],
+  EditorActions: ['Acciones del editor', 'inputs', 'wide'],
+  RankList: ['Clasificación', 'data', 'wide'],
+  AdaptiveDataTable: ['Tabla adaptable', 'data', 'wide'],
+  DataFilterBar: ['Barra de filtros', 'inputs', 'wide'],
+  DateRangePresets: ['Períodos y fechas', 'inputs', 'wide'],
+  ActivityFeed: ['Actividad en vivo', 'data', 'wide'],
+  EventCard: ['Tarjeta de evento', 'data', 'wide'],
+  InspectorPanel: ['Panel de inspección', 'layout', 'wide'],
+  ProfileHeader: ['Cabecera de perfil', 'data', 'wide'],
+  WorkspaceLayout: ['Espacio de trabajo', 'layout', 'wide'],
+  WorkspaceNavigation: ['Navegación del espacio', 'navigation', 'wide'],
+  StatusBar: ['Barra de estado', 'layout', 'wide'],
+  ConnectionStatus: ['Estado de conexión', 'feedback', 'wide'],
   AdaptiveSegmented: ['Selector adaptable', 'inputs', 'wide'],
   CatalogRow: ['Fila de catálogo', 'data', 'wide'],
   TaskProgress: ['Progreso de tarea', 'feedback', 'wide'],

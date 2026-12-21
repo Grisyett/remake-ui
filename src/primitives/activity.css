@@ -1,0 +1,134 @@
+/* Event cards. */
+.rm-event-card {
+  --event-accent: var(--color-border-strong);
+
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-left: 3px solid var(--event-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-field);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
+}
+
+.event-card--gift { --event-accent: var(--color-chart-2); }
+.event-card--like { --event-accent: var(--color-chart-3); }
+.event-card--social { --event-accent: var(--color-chart-4); }
+.event-card--chat { --event-accent: var(--color-accent); }
+.event-card--selected { background: var(--color-bg-selected); border-color: var(--color-border-selected); }
+
+.event-card__body { display: grid; flex: 1; min-width: 0; gap: var(--space-1); }
+/* An accessory occupies its own cell across both text rows. */
+.event-card__body--gift { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.event-card__body--gift .event-card__head { grid-column: 1; grid-row: 1; }
+.event-card__body--gift .event-card__content { grid-column: 1; grid-row: 2; }
+.event-card__body--gift .event-card__accessory { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.event-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.event-card__author,
+.event-card__content {
+  height: auto;
+  white-space: normal;
+  justify-content: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.event-card__author { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.event-card__author:hover { text-decoration: underline; }
+.event-card__content { font-size: var(--font-size-md); overflow-wrap: anywhere; }
+.event-card__content:hover { color: var(--color-text-muted); }
+.event-card__author:is(:hover, :active),
+.event-card__content:is(:hover, :active) { background: transparent; }
+.event-card__author:focus-visible,
+.event-card__content:focus-visible { box-shadow: var(--focus-ring); }
+/* The timestamp appears without moving card content. */
+.event-card__time {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  z-index: 1;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-panel-header);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast);
+}
+.event-card:hover .event-card__time,
+.event-card:focus-within .event-card__time { opacity: 1; }
+.event-card__accessory { display: flex; align-items: center; justify-content: center; min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .event-card__time { transition: none; }
+}
+
+/* Preserve the feed’s direct-child alignment and its own text overflow rules. */
+.event-card__author > .base-button__label,
+.event-card__content > .base-button__label { display: contents; }
+
+/* The feed keeps content and transient reactions separate. */
+.rm-activity-feed { display: flex; flex-direction: column; min-height: 100%; min-width: 0; }
+.rm-activity-feed__items { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3) var(--space-4); min-width: 0; }
+.rm-activity-feed__empty { margin: 0; color: var(--color-text-subtle); font-size: var(--font-size-sm); text-align: center; }
+
+/* Inspector tabs share the panel width. Body scroll never shifts the header. */
+.rm-inspector-panel__tabs { height: 100%; padding-top: var(--space-2); }
+.rm-inspector-panel__tabs .base-tabs__list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  flex: 1;
+  width: 100%;
+  gap: 0;
+}
+.rm-inspector-panel__tabs .base-tabs__tab {
+  justify-content: center;
+  min-width: 0;
+  padding-inline: var(--space-2);
+}
+.rm-inspector-panel__body { height: 100%; padding: var(--space-4); overflow-y: auto; }
+
+/* Profile identity. */
+.rm-profile-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.rm-profile-header__names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rm-profile-header__handle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.rm-profile-header__level {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
