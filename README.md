@@ -552,6 +552,26 @@ prepaint reuses the captured geometry after the update without replaying
 the commit. Disabled motion and unsupported animation APIs still render
 the destination.
 
+### Tutorial gallery
+
+Open `#/tutorials` to resize the gallery or open it in a dialog. The catalog
+includes copyable Vue examples for `TutorialGallery`, `TutorialCard` and
+`TutorialDetail`. Import them from `@remakelive/ui`.
+
+Pass `categories` (unique ID, label, optional Vue icon and color), `entries`
+(unique ID, category ID, title, description and steps), `labels` and `locale`.
+The host supplies localized count formatters through `labels.guides` and
+`labels.steps`. Reserve the empty string for the unfiltered or unselected state.
+Use optional `v-model:query`, `v-model:category`, `v-model:sort` and
+`v-model:selected` to preserve navigation in a parent. Unmapped entries
+trigger a flat list so every guide stays accessible.
+
+Handle `@launch` with the selected entry to run a tour in your app. Set
+`read-only` for reference material or provide an entry's `requirement` to
+explain why it cannot start. The `preview` and `actions` slots receive
+`{ entry }`. Custom actions own their availability checks. The demo keeps
+completion in memory. Applications can persist it through `entry.completed`.
+
 ### AdaptiveHeader
 
 Open `#/component/AdaptiveHeader` for a working Vue example or `#/headers` to

@@ -63,3 +63,7 @@ export { componentMotionKey, provideComponentMotion, useComponentMotion } from '
 export { useNavigationMotion, type NavigationIntent } from './navigation-motion';
 export { useSharedNavigation } from './shared-navigation';
 export { AdaptiveHeader, useAdaptiveHeader, type HeaderLayout, type HeaderStrategy } from '../packages/adaptive-header';
+export { default as TutorialGallery } from './tutorials/TutorialGallery.vue';
+export { default as TutorialCard } from './tutorials/TutorialCard.vue';
+export { default as TutorialDetail } from './tutorials/TutorialDetail.vue';
+export type { TutorialCategory, TutorialEntry, TutorialLabels, TutorialSort } from './tutorials/types';
