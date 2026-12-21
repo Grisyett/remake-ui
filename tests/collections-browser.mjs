@@ -40,6 +40,12 @@ try {
     await page.setViewportSize({ width: 360, height: 780 });
     assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
 
+    const channel = stage.getByRole('combobox');
+    await channel.click();
+    await page.getByRole('option', { name: 'Beta' }).click();
+    assert.match(await channel.innerText(), /Beta/);
+    assert.equal(await stage.locator('.rm-badge').count(), 0);
+
     await open('TaskProgress');
     const bar = stage.getByRole('progressbar');
     assert.equal(await bar.getAttribute('value'), '54');

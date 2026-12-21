@@ -19,3 +19,12 @@ test('task progress clamps finite values and preserves indeterminate downloads',
   expect(failure).toContain('role="alert"');
   expect(failure).not.toContain('<progress');
 });
+
+test('a failed task keeps native list semantics and announces the error inside the item', async () => {
+  const html = await render('/src/components/TaskProgress.vue', {
+    as: 'li', label: 'Process Audio', state: 'failed', status: 'Offline',
+  });
+  expect(html).toMatch(/^<li [^>]*>/);
+  expect(html).not.toMatch(/<li [^>]*role=/);
+  expect(html.replaceAll(/<!--.*?-->/g, '')).toContain('role="alert">Offline');
+});

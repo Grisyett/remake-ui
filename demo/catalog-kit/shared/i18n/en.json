@@ -1,5 +1,7 @@
 {
   "collections": {
+    "channel": "Update channel",
+    "stable": "Stable",
     "today": "Today",
     "days": "days",
     "custom": "Custom",
