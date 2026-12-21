@@ -1,0 +1,958 @@
+{
+  "guides": [
+    {
+      "id": "automationEvents",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "profiles",
+        "eventsTab",
+        "events",
+        "editor",
+        "linkedActions",
+        "newRecord",
+        "runs"
+      ],
+      "es": {
+        "title": "Automatizaciones: eventos",
+        "description": "Disparadores, filtros, cooldowns, acciones vinculadas e historial.",
+        "steps": [
+          "Elige el perfil de trabajo",
+          "Abre la pestaña Eventos",
+          "Lee la tabla de eventos",
+          "Edita un evento a la vez",
+          "Vincula las acciones",
+          "Crea una regla nueva",
+          "Verifica con el historial"
+        ]
+      },
+      "en": {
+        "title": "Automations: events",
+        "description": "Triggers, filters, cooldowns, linked actions and run history.",
+        "steps": [
+          "Choose the working profile",
+          "Open the Events tab",
+          "Read the events table",
+          "Edit one event at a time",
+          "Link the actions",
+          "Create a new rule",
+          "Verify with the run history"
+        ]
+      }
+    },
+    {
+      "id": "automationActions",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "actionsTab",
+        "actions",
+        "templates",
+        "newRecord",
+        "editor",
+        "general"
+      ],
+      "es": {
+        "title": "Automatizaciones: acciones",
+        "description": "Efectos reutilizables, configuración del editor y plantillas.",
+        "steps": [
+          "Abre la pestaña Acciones",
+          "Lee la tabla de acciones",
+          "Empieza con una plantilla",
+          "Crea una acción reutilizable",
+          "Configura la acción",
+          "Identifica la acción"
+        ]
+      },
+      "en": {
+        "title": "Automations: actions",
+        "description": "Reusable effects, editor configuration and rule templates.",
+        "steps": [
+          "Open the Actions tab",
+          "Read the actions table",
+          "Start from a template",
+          "Create a reusable action",
+          "Configure the action",
+          "Identify the action"
+        ]
+      }
+    },
+    {
+      "id": "automationVariables",
+      "category": "automations",
+      "route": "/automations?view=variables",
+      "scenario": "cloud",
+      "stepIds": [
+        "variablesTab",
+        "values",
+        "review"
+      ],
+      "es": {
+        "title": "Automatizaciones: variables",
+        "description": "Valores compartidos, secretos de solo escritura y revisión local/Cloud.",
+        "steps": [
+          "Abre la pestaña Variables",
+          "Revisa valores compartidos",
+          "Revisa Cambios antes de sincronizar"
+        ]
+      },
+      "en": {
+        "title": "Automations: variables",
+        "description": "Shared values, write-only secrets and local versus Cloud review.",
+        "steps": [
+          "Open the Variables tab",
+          "Review shared values",
+          "Review Changes before syncing"
+        ]
+      }
+    },
+    {
+      "id": "changes",
+      "category": "automations",
+      "route": "/automations?view=variables",
+      "scenario": "cloud",
+      "stepIds": [
+        "library",
+        "review",
+        "profiles"
+      ],
+      "es": {
+        "title": "Cambios de biblioteca",
+        "description": "Revisa los cambios y conflictos pendientes antes de aplicarlos.",
+        "steps": [
+          "Elige los registros",
+          "Revisa Changes",
+          "Mantén la recuperación explícita"
+        ]
+      },
+      "en": {
+        "title": "Library changes",
+        "description": "Review pending changes and conflicts before applying them.",
+        "steps": [
+          "Choose the records",
+          "Review Changes",
+          "Keep recovery explicit"
+        ]
+      }
+    },
+    {
+      "id": "automationEventChat",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "eventsTab",
+        "events",
+        "newRecord",
+        "trigger",
+        "conditions",
+        "linkedActions"
+      ],
+      "es": {
+        "title": "Eventos de chat y comandos",
+        "description": "Mensajes, emotes y comandos con prefijo como disparadores.",
+        "steps": [
+          "Chat como disparador",
+          "Encuentra tus reglas de chat",
+          "Crea una regla nueva",
+          "Elige el tipo de chat",
+          "Filtra por contenido del mensaje",
+          "Vincula las acciones"
+        ]
+      },
+      "en": {
+        "title": "Chat events and commands",
+        "description": "Messages, emotes and prefixed commands as triggers.",
+        "steps": [
+          "Chat as a trigger",
+          "Find your chat rules",
+          "Create a new rule",
+          "Pick the chat type",
+          "Filter by message content",
+          "Link the actions"
+        ]
+      }
+    },
+    {
+      "id": "automationEventGift",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "eventsTab",
+        "events",
+        "newRecord",
+        "trigger",
+        "conditions",
+        "linkedActions",
+        "cooldown"
+      ],
+      "es": {
+        "title": "Eventos de regalo",
+        "description": "Agradecimientos y efectos por tipo, cantidad y valor del regalo.",
+        "steps": [
+          "Regalos como disparador",
+          "Encuentra tus reglas de regalo",
+          "Crea una regla nueva",
+          "Elige tiktok.gift o live.gift",
+          "Filtra por tipo y valor",
+          "Vincula las acciones",
+          "Cooldown por espectador"
+        ]
+      },
+      "en": {
+        "title": "Gift events",
+        "description": "Thank-yous and effects by gift type, count and value.",
+        "steps": [
+          "Gifts as a trigger",
+          "Find your gift rules",
+          "Create a new rule",
+          "Pick tiktok.gift or live.gift",
+          "Filter by type and value",
+          "Link the actions",
+          "Per-viewer cooldown"
+        ]
+      }
+    },
+    {
+      "id": "automationEventSocial",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "eventsTab",
+        "events",
+        "newRecord",
+        "trigger",
+        "conditions",
+        "linkedActions"
+      ],
+      "es": {
+        "title": "Eventos sociales",
+        "description": "Follows, likes y shares con umbrales para alto volumen.",
+        "steps": [
+          "Interacción social como disparador",
+          "Encuentra tus reglas sociales",
+          "Crea una regla nueva",
+          "Elige follow, like o share",
+          "Umbrales para alto volumen",
+          "Vincula las acciones"
+        ]
+      },
+      "en": {
+        "title": "Social events",
+        "description": "Follows, likes and shares with high-volume thresholds.",
+        "steps": [
+          "Social interaction as a trigger",
+          "Find your social rules",
+          "Create a new rule",
+          "Pick follow, like or share",
+          "Thresholds for high volume",
+          "Link the actions"
+        ]
+      }
+    },
+    {
+      "id": "automationEventRoom",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "eventsTab",
+        "events",
+        "newRecord",
+        "trigger",
+        "conditions",
+        "linkedActions"
+      ],
+      "es": {
+        "title": "Eventos de sala",
+        "description": "Entradas, estadísticas y ciclo de vida de la conexión.",
+        "steps": [
+          "La sala como disparador",
+          "Encuentra tus reglas de sala",
+          "Crea una regla nueva",
+          "Elige join, stats o conexión",
+          "Filtra entradas relevantes",
+          "Vincula las acciones"
+        ]
+      },
+      "en": {
+        "title": "Room events",
+        "description": "Joins, stats and the connection lifecycle.",
+        "steps": [
+          "The room as a trigger",
+          "Find your room rules",
+          "Create a new rule",
+          "Pick join, stats or connection",
+          "Filter relevant joins",
+          "Link the actions"
+        ]
+      }
+    },
+    {
+      "id": "automationActionMedia",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "actionsTab",
+        "actions",
+        "newRecord",
+        "general",
+        "settings",
+        "permissions"
+      ],
+      "es": {
+        "title": "Acciones de overlay y sonido",
+        "description": "Alertas visuales y efectos de audio reutilizables.",
+        "steps": [
+          "Acciones de overlay y sonido",
+          "Encuentra tus acciones de media",
+          "Crea una acción reutilizable",
+          "Identifica la acción",
+          "Configura el efecto",
+          "Revisa los permisos"
+        ]
+      },
+      "en": {
+        "title": "Overlay and sound actions",
+        "description": "Reusable visual alerts and audio effects.",
+        "steps": [
+          "Overlay and sound actions",
+          "Find your media actions",
+          "Create a reusable action",
+          "Identify the action",
+          "Configure the effect",
+          "Review permissions"
+        ]
+      }
+    },
+    {
+      "id": "automationActionTts",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "actionsTab",
+        "actions",
+        "newRecord",
+        "general",
+        "settings",
+        "permissions"
+      ],
+      "es": {
+        "title": "Acciones de voz (TTS)",
+        "description": "Lectura en voz alta de mensajes y anuncios.",
+        "steps": [
+          "Acciones de voz (TTS)",
+          "Encuentra tus acciones TTS",
+          "Crea una acción reutilizable",
+          "Identifica la acción",
+          "Configura voz y texto",
+          "Revisa los permisos"
+        ]
+      },
+      "en": {
+        "title": "Voice actions (TTS)",
+        "description": "Reading messages and announcements aloud.",
+        "steps": [
+          "Voice actions (TTS)",
+          "Find your TTS actions",
+          "Create a reusable action",
+          "Identify the action",
+          "Configure voice and text",
+          "Review permissions"
+        ]
+      }
+    },
+    {
+      "id": "automationActionHttp",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "actionsTab",
+        "actions",
+        "newRecord",
+        "general",
+        "settings",
+        "permissions"
+      ],
+      "es": {
+        "title": "Acciones webhook (HTTP)",
+        "description": "Llamadas a servicios externos con secretos seguros.",
+        "steps": [
+          "Acciones webhook (HTTP)",
+          "Encuentra tus webhooks",
+          "Crea una acción reutilizable",
+          "Identifica la acción",
+          "Configura la llamada",
+          "Revisa los permisos de red"
+        ]
+      },
+      "en": {
+        "title": "Webhook actions (HTTP)",
+        "description": "Calls to external services with safe secrets.",
+        "steps": [
+          "Webhook actions (HTTP)",
+          "Find your webhooks",
+          "Create a reusable action",
+          "Identify the action",
+          "Configure the call",
+          "Review network permissions"
+        ]
+      }
+    },
+    {
+      "id": "automationActionVars",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "actionsTab",
+        "actions",
+        "newRecord",
+        "general",
+        "settings",
+        "permissions"
+      ],
+      "es": {
+        "title": "Variables en acciones",
+        "description": "Interpolación de capturas y valores compartidos.",
+        "steps": [
+          "Variables dentro de acciones",
+          "Encuentra acciones con variables",
+          "Crea una acción reutilizable",
+          "Identifica la acción",
+          "Interpola valores en el texto",
+          "Secretos y permisos"
+        ]
+      },
+      "en": {
+        "title": "Variables in actions",
+        "description": "Interpolating captures and shared values.",
+        "steps": [
+          "Variables inside actions",
+          "Find actions using variables",
+          "Create a reusable action",
+          "Identify the action",
+          "Interpolate values in text",
+          "Secrets and permissions"
+        ]
+      }
+    },
+    {
+      "id": "automationFilters",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "eventsTab",
+        "verify",
+        "operators",
+        "quantifiers"
+      ],
+      "es": {
+        "title": "Filtros y condiciones",
+        "description": "Operadores, cuantificadores y verificación de omisiones.",
+        "steps": [
+          "Qué son los filtros",
+          "Verifica en el historial",
+          "Operadores de comparación",
+          "Combina las condiciones"
+        ]
+      },
+      "en": {
+        "title": "Filters and conditions",
+        "description": "Operators, quantifiers and skip verification.",
+        "steps": [
+          "What filters are",
+          "Verify in the history",
+          "Comparison operators",
+          "Combine conditions"
+        ]
+      }
+    },
+    {
+      "id": "automationCooldowns",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "eventsTab",
+        "verify",
+        "scope",
+        "runMode"
+      ],
+      "es": {
+        "title": "Cooldowns y modos",
+        "description": "Alcance global/por usuario y ejecución all o random.",
+        "steps": [
+          "Por qué importan los cooldowns",
+          "Verifica omisiones",
+          "Alcance global o por usuario",
+          "Modo de ejecución all o random"
+        ]
+      },
+      "en": {
+        "title": "Cooldowns and run modes",
+        "description": "Global/per-user scope and all or random execution.",
+        "steps": [
+          "Why cooldowns matter",
+          "Verify skips",
+          "Global or per-user scope",
+          "all or random run mode"
+        ]
+      }
+    },
+    {
+      "id": "automationTemplates",
+      "category": "automations",
+      "route": "/automations",
+      "scenario": "automation",
+      "stepIds": [
+        "gallery",
+        "events",
+        "review"
+      ],
+      "es": {
+        "title": "Plantillas de reglas",
+        "description": "Configuraciones listas para revisar, importar y ajustar.",
+        "steps": [
+          "Empieza con una plantilla",
+          "Revisa lo importado",
+          "Ajusta antes de activar"
+        ]
+      },
+      "en": {
+        "title": "Rule templates",
+        "description": "Configurations ready to review, import and adjust.",
+        "steps": [
+          "Start from a template",
+          "Review what was imported",
+          "Adjust before enabling"
+        ]
+      }
+    },
+    {
+      "id": "connection",
+      "category": "connection",
+      "route": "/connections",
+      "scenario": "connection",
+      "stepIds": [
+        "platforms",
+        "form",
+        "options",
+        "explorer",
+        "plugins"
+      ],
+      "es": {
+        "title": "Conectar un creador",
+        "description": "Comprueba el creador, las salas LIVE y las integraciones instaladas.",
+        "steps": [
+          "Elige una plataforma",
+          "Elige un creador",
+          "Conexión automática",
+          "Explora salas LIVE",
+          "Comprueba integraciones"
+        ]
+      },
+      "en": {
+        "title": "Connect a creator",
+        "description": "Check the creator, live rooms and installed integrations.",
+        "steps": [
+          "Choose a platform",
+          "Choose a creator",
+          "Automatic connection",
+          "Explore LIVE rooms",
+          "Check integrations"
+        ]
+      }
+    },
+    {
+      "id": "connectionRecovery",
+      "category": "connection",
+      "route": "/connections",
+      "scenario": "connection",
+      "stepIds": [
+        "platforms",
+        "form",
+        "explorer",
+        "plugins"
+      ],
+      "es": {
+        "title": "Recuperación de conexión",
+        "description": "Diagnostica salas offline, autenticación e integraciones.",
+        "steps": [
+          "Verifica la plataforma",
+          "Revisa creador y estado",
+          "Verifica la sala LIVE",
+          "Revisa integraciones tras reconectar"
+        ]
+      },
+      "en": {
+        "title": "Connection recovery",
+        "description": "Diagnose offline rooms, authentication and integration recovery.",
+        "steps": [
+          "Verify the platform",
+          "Recheck the creator and state",
+          "Verify the LIVE room",
+          "Check integrations after reconnecting"
+        ]
+      }
+    },
+    {
+      "id": "plugin",
+      "category": "plugins",
+      "route": "/plugins",
+      "scenario": "plugins",
+      "stepIds": [
+        "catalog",
+        "browse",
+        "search",
+        "more",
+        "rescan"
+      ],
+      "es": {
+        "title": "Plugins",
+        "description": "Explora, inspecciona e instala plugins de forma segura.",
+        "steps": [
+          "Instalados y Explorar",
+          "Explora el catálogo",
+          "Busca un paquete",
+          "Más opciones",
+          "Vuelve a detectar plugins"
+        ]
+      },
+      "en": {
+        "title": "Plugins",
+        "description": "Explore, inspect and install plugins safely.",
+        "steps": [
+          "Installed and Explore",
+          "Explore the catalog",
+          "Find a package",
+          "More options",
+          "Rescan plugins"
+        ]
+      }
+    },
+    {
+      "id": "pluginSetup",
+      "category": "plugins",
+      "route": "/plugins",
+      "scenario": "plugins",
+      "stepIds": [
+        "catalog",
+        "details",
+        "settings",
+        "connection"
+      ],
+      "es": {
+        "title": "Configurar un plugin",
+        "description": "Permisos, ajustes, conexión y acciones de prueba.",
+        "steps": [
+          "Abre el plugin instalado",
+          "Revisa el estado y los permisos",
+          "Configura ajustes",
+          "Conecta y prueba"
+        ]
+      },
+      "en": {
+        "title": "Configure a plugin",
+        "description": "Permissions, settings, connection and test actions.",
+        "steps": [
+          "Open the installed plugin",
+          "Review state and permissions",
+          "Configure settings",
+          "Connect and test"
+        ]
+      }
+    },
+    {
+      "id": "overlay",
+      "category": "overlays",
+      "route": "/overlays",
+      "scenario": "overlays",
+      "stepIds": [
+        "gateway",
+        "integrations",
+        "new",
+        "preview",
+        "design",
+        "save"
+      ],
+      "es": {
+        "title": "Overlays",
+        "description": "Previsualiza un overlay localmente antes de usarlo en directo.",
+        "steps": [
+          "Comprueba el gateway",
+          "Gestiona las integraciones",
+          "Crea un documento local",
+          "Previsualiza localmente",
+          "Edita el diseño",
+          "Guarda los cambios"
+        ]
+      },
+      "en": {
+        "title": "Overlays",
+        "description": "Preview an overlay locally before using it on air.",
+        "steps": [
+          "Check gateway status",
+          "Manage integrations",
+          "Create a local document",
+          "Preview locally",
+          "Edit the design",
+          "Save changes"
+        ]
+      }
+    },
+    {
+      "id": "overlayObs",
+      "category": "overlays",
+      "route": "/overlays",
+      "scenario": "overlays",
+      "stepIds": [
+        "gateway",
+        "integrations",
+        "widget",
+        "new",
+        "preview",
+        "design",
+        "save",
+        "url"
+      ],
+      "es": {
+        "title": "Overlay hacia OBS",
+        "description": "Gateway, vista previa, URL de origen y flujo de Browser Source.",
+        "steps": [
+          "Empieza por el gateway",
+          "Gestiona las integraciones",
+          "Elige el widget",
+          "Crea un documento local",
+          "Previsualiza localmente",
+          "Edita el diseño",
+          "Guarda los cambios",
+          "Copia la URL para OBS"
+        ]
+      },
+      "en": {
+        "title": "Overlay to OBS",
+        "description": "Gateway, preview, source URL and Browser Source flow.",
+        "steps": [
+          "Start with the gateway",
+          "Manage integrations",
+          "Choose the widget",
+          "Create a local document",
+          "Preview locally",
+          "Edit the design",
+          "Save changes",
+          "Copy the OBS URL"
+        ]
+      }
+    },
+    {
+      "id": "points",
+      "category": "points",
+      "route": "/points",
+      "scenario": "points",
+      "stepIds": [
+        "rules",
+        "values",
+        "save",
+        "leaderboard"
+      ],
+      "es": {
+        "title": "Puntos",
+        "description": "Revisa las reglas de puntos y la clasificación confirmada.",
+        "steps": [
+          "Revisa reglas de puntos",
+          "Configura las interacciones",
+          "Guarda tu configuración",
+          "Inspecciona puntos confirmados"
+        ]
+      },
+      "en": {
+        "title": "Points",
+        "description": "Review earning rules and the confirmed leaderboard.",
+        "steps": [
+          "Review earning rules",
+          "Configure interactions",
+          "Save your configuration",
+          "Inspect committed points"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "category": "analytics",
+      "route": "/analytics",
+      "scenario": "analytics",
+      "stepIds": [
+        "range",
+        "metrics",
+        "activity",
+        "facts",
+        "contributors",
+        "sessions"
+      ],
+      "es": {
+        "title": "Estadísticas",
+        "description": "Rangos de fechas, métricas, actividad y contribuyentes.",
+        "steps": [
+          "Elige el rango de fechas",
+          "Lee las métricas de un vistazo",
+          "Lee la actividad",
+          "Revisa los datos clave",
+          "Busca contribuyentes",
+          "Revisa cada emisión"
+        ]
+      },
+      "en": {
+        "title": "Analytics",
+        "description": "Date ranges, metrics, activity and top contributors.",
+        "steps": [
+          "Choose the date range",
+          "Read the metrics at a glance",
+          "Read the activity chart",
+          "Check the key facts",
+          "Search contributors",
+          "Review each broadcast"
+        ]
+      }
+    },
+    {
+      "id": "diagnostics",
+      "category": "diagnostics",
+      "route": "/debug",
+      "scenario": "diagnostics",
+      "stepIds": [
+        "log",
+        "filters",
+        "back"
+      ],
+      "es": {
+        "title": "Diagnóstico",
+        "description": "Inspecciona el registro de la sesión y exporta evidencia.",
+        "steps": [
+          "Inspecciona el historial acotado",
+          "Reduce el registro",
+          "Revisa evidencia y recupera"
+        ]
+      },
+      "en": {
+        "title": "Diagnostics",
+        "description": "Inspect the session log and export evidence.",
+        "steps": [
+          "Inspect bounded history",
+          "Narrow down the log",
+          "Review evidence and recover"
+        ]
+      }
+    },
+    {
+      "id": "feed",
+      "category": "feed",
+      "route": "/feed",
+      "scenario": "feed",
+      "stepIds": [
+        "view",
+        "filters",
+        "search",
+        "stage",
+        "controls"
+      ],
+      "es": {
+        "title": "Feed en vivo",
+        "description": "Chat, regalos y reacciones que llegan de la sala LIVE.",
+        "steps": [
+          "Elige la vista del feed",
+          "Filtra la actividad",
+          "Busca un mensaje",
+          "Lee el muro en vivo",
+          "Pausar, limpiar e inspeccionar"
+        ]
+      },
+      "en": {
+        "title": "Live feed",
+        "description": "Chat, gifts and reactions arriving from the live room.",
+        "steps": [
+          "Choose the feed view",
+          "Filter the activity",
+          "Search for a message",
+          "Read the live wall",
+          "Pause, clear and inspect"
+        ]
+      }
+    },
+    {
+      "id": "feedInspector",
+      "category": "feed",
+      "route": "/feed",
+      "scenario": "feed",
+      "stepIds": [
+        "controls",
+        "panel",
+        "viewers",
+        "details",
+        "profile"
+      ],
+      "es": {
+        "title": "Inspector del feed",
+        "description": "Inspecciona espectadores, evidencia de eventos y perfiles.",
+        "steps": [
+          "Abre el inspector",
+          "Entiende el panel",
+          "Compara espectadores activos",
+          "Inspecciona un evento",
+          "Abre el perfil"
+        ]
+      },
+      "en": {
+        "title": "Feed inspector",
+        "description": "Inspect viewers, event evidence and viewer profiles.",
+        "steps": [
+          "Open the inspector",
+          "Understand the panel",
+          "Compare active viewers",
+          "Inspect one event",
+          "Open a viewer profile"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "category": "settings",
+      "route": "/settings",
+      "scenario": "settings",
+      "stepIds": [
+        "sections",
+        "language",
+        "review",
+        "updater"
+      ],
+      "es": {
+        "title": "Configuración",
+        "description": "Idioma, modo de revisión y actualizaciones de la aplicación.",
+        "steps": [
+          "Elige una sección",
+          "Cambia el idioma",
+          "Resuelve cambios simultáneos",
+          "Busca actualizaciones"
+        ]
+      },
+      "en": {
+        "title": "Settings",
+        "description": "Language, review mode and application updates.",
+        "steps": [
+          "Choose a settings section",
+          "Change the language",
+          "Resolve concurrent changes",
+          "Check updates manually"
+        ]
+      }
+    }
+  ]
+}

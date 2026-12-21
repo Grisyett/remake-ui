@@ -181,6 +181,9 @@ for (const [id, example] of Object.entries(libraryExamples)) {
 const portableEntries: Record<string, [string, string, PreviewSize?]> = {
   TutorialGallery: ['Guías y tutoriales', 'navigation', 'full'],
   TutorialCard: ['Tarjeta de guía', 'navigation'],
+  TutorialSteps: ['Pasos de guía', 'navigation', 'wide'],
+  TutorialFrame: ['Pantalla de guía', 'navigation', 'full'],
+  TutorialPreview: ['Vista previa de guía', 'navigation', 'wide'],
   TutorialDetail: ['Detalle de guía', 'navigation', 'wide'],
   AdaptiveHeader: ['Cabecera adaptable', 'layout', 'wide'],
   SchemaRenderer: ['Interfaz por esquema', 'layout', 'wide'],

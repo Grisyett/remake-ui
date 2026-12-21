@@ -3,7 +3,7 @@ import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button, Slider } from '../src';
 import { Dialog } from '../src/advanced';
-import TutorialExample from './portable/TutorialGallery.vue';
+import GuidePlayground from './tutorials/GuidePlayground.vue';
 
 const { t } = useI18n();
 const lab = ref<HTMLElement>();
@@ -31,10 +31,10 @@ const dialog = ref(false);
       <Button @click="dialog = true">{{ t('tutorials.dialog') }}</Button>
     </div>
     <div class="tutorial-lab__stage" :style="{ width: width + 'px' }">
-      <TutorialExample />
+      <GuidePlayground />
     </div>
     <Dialog v-model:open="dialog" :title="t('tutorials.title')" :width="width">
-      <TutorialExample />
+      <GuidePlayground />
     </Dialog>
   </section>
 </template>

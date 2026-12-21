@@ -67,3 +67,6 @@ export { default as TutorialGallery } from './tutorials/TutorialGallery.vue';
 export { default as TutorialCard } from './tutorials/TutorialCard.vue';
 export { default as TutorialDetail } from './tutorials/TutorialDetail.vue';
 export type { TutorialCategory, TutorialEntry, TutorialLabels, TutorialSort } from './tutorials/types';
+export { default as TutorialSteps } from './tutorials/TutorialSteps.vue';
+export { default as TutorialPreview } from './tutorials/TutorialPreview.vue';
+export { default as TutorialFrame } from './tutorials/TutorialFrame.vue';

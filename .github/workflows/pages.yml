@@ -28,12 +28,12 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun run build:demo --base=/remake-ui/
-      - name: Verify interaction motion in Chromium
-        if: github.event_name == 'pull_request'
+      - name: Verify PR motion or pre-deployment tutorial compatibility in Chromium
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         run: |
           npm install --prefix "$RUNNER_TEMP/remake-motion" --no-save --no-audit --no-fund playwright@1.61.1
           "$RUNNER_TEMP/remake-motion/node_modules/.bin/playwright" install --with-deps chromium
-          cp tests/motion-browser.mjs "$RUNNER_TEMP/remake-motion/motion-browser.mjs"
+          cp tests/{motion,tutorial}-browser.mjs "$RUNNER_TEMP/remake-motion/"
           bun run dev --host 127.0.0.1 --port 4173 --strictPort >"$RUNNER_TEMP/remake-motion-vite.log" 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
@@ -41,7 +41,12 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          MOTION_MEDIA="$RUNNER_TEMP/remake-motion-media" node "$RUNNER_TEMP/remake-motion/motion-browser.mjs"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            MOTION_MEDIA="$RUNNER_TEMP/remake-motion-media" node "$RUNNER_TEMP/remake-motion/motion-browser.mjs"
+          else
+            # Use the default Vite proxy to test the deployed TikTools demo before publishing.
+            TUTORIAL_URL=http://127.0.0.1:4173/ ALL_TOURS=1 node "$RUNNER_TEMP/remake-motion/tutorial-browser.mjs"
+          fi
       - name: Upload real motion lab recording
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

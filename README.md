@@ -555,8 +555,8 @@ the destination.
 ### Tutorial gallery
 
 Open `#/tutorials` to resize the gallery or open it in a dialog. The catalog
-includes copyable Vue examples for `TutorialGallery`, `TutorialCard` and
-`TutorialDetail`. Import them from `@remakelive/ui`.
+includes copyable Vue examples for `TutorialGallery`, `TutorialCard`, `TutorialDetail`,
+`TutorialSteps`, `TutorialPreview` and `TutorialFrame`. Import them from `@remakelive/ui`.
 
 Pass `categories` (unique ID, label, optional Vue icon and color), `entries`
 (unique ID, category ID, title, description and steps), `labels` and `locale`.
@@ -569,8 +569,54 @@ trigger a flat list so every guide stays accessible.
 Handle `@launch` with the selected entry to run a tour in your app. Set
 `read-only` for reference material or provide an entry's `requirement` to
 explain why it cannot start. The `preview` and `actions` slots receive
-`{ entry }`. Custom actions own their availability checks. The demo keeps
-completion in memory. Applications can persist it through `entry.completed`.
+`{ entry, index, step }`. Use `v-model:step` for the zero-based selection.
+Custom actions own their availability checks. Applications provide completion
+through `entry.completed`.
+
+Use `TutorialPreview` for a component and `TutorialFrame` for a complete,
+trusted demo screen. The frame expects stable `stepIds` and a same-origin
+document for two-way synchronization. The child posts
+`{ type: 'remake-tutorial:step', step: id }` on each displayed step and
+`{ type: 'remake-tutorial:end' }` on close. It accepts
+`{ type: 'remake-tutorial:select', step: id }` only from its own parent and
+origin. The child owns navigation, capabilities and task completion.
+
+The lab uses TikTools' real demo workspace with fixture data. To refresh
+the snapshot, run `bun scripts/sync-tutorials.ts /path/to/TikTools-app`.
+For local browser tests, use three terminals and keep both servers running.
+
+1. In a clean TikTools checkout, build and serve the site.
+
+   ```sh
+   bun scripts/task.ts site build
+   TIKTOOLS_SITE_PORT=4188 bun scripts/task.ts site preview
+   ```
+
+2. In Remake UI, start the gallery with the local demo proxy.
+
+   ```sh
+   bun install --frozen-lockfile
+   TIKTOOLS_DEMO_ORIGIN=http://127.0.0.1:4188 bun run dev --host 127.0.0.1 --port 4187 --strictPort
+   ```
+
+3. In Remake UI, run the gallery checks and walk all embedded guides.
+   Install Playwright in a temporary directory to keep the project lockfile unchanged.
+
+   ```sh
+   runner=$(mktemp -d)
+   npm install --prefix "$runner" --no-save playwright@1.61.1
+   "$runner/node_modules/.bin/playwright" install chromium
+   cp tests/tutorial-browser.mjs "$runner/"
+   ALL_TOURS=1 node "$runner/tutorial-browser.mjs"
+   ```
+
+The test defaults to `http://127.0.0.1:4187/`. Set `TUTORIAL_URL` to use
+another gallery URL, including its trailing slash. Vite proxies only the demo path.
+
+Deploy the matching TikTools demo before publishing the Remake UI gallery.
+The Pages deployment checks step selection in both directions against the live
+demo. If the versions disagree, deploy the compatible TikTools build and rerun
+the Pages workflow on `main`.
 
 ### AdaptiveHeader
 

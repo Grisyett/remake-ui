@@ -4,3 +4,5 @@ dist-demo/
 .vite/
 *.tgz
 .DS_Store
+
+.env*.local
