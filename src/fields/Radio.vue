@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
 import { useSplitAttrs } from './use-split-attrs';
+import { useComponentMotion } from '../component-motion';
 
 defineOptions({ inheritAttrs: false });
 
@@ -10,12 +11,14 @@ defineProps<{
 
 const model = defineModel<T>();
 const { rootAttrs, controlAttrs } = useSplitAttrs();
+const componentMotion = useComponentMotion();
 </script>
 
 <template>
   <label
     v-bind="rootAttrs"
     class="base-radio"
+    :data-rm-motion="componentMotion"
     :class="{ 'base-radio--disabled': disabled }"
   >
     <input

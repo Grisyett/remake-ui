@@ -2,7 +2,6 @@
 import { useComponentMotion } from '../../../component-motion';
 const componentMotion = useComponentMotion();
 import { computed, ref, useId } from 'vue';
-import IconChevronDown from '../../../../packages/icons/icons/IconChevronDown.vue';
 import IconChevronRight from '../../../../packages/icons/icons/IconChevronRight.vue';
 
 const props = withDefaults(defineProps<{
@@ -43,12 +42,8 @@ const toggleId = `${id}-toggle`;
       :aria-controls="id"
       @click="expanded = !expanded"
     >
-      <IconChevronDown
-        v-if="expanded"
-        aria-hidden="true"
-      />
       <IconChevronRight
-        v-else
+        class="base-disclosure__chevron"
         aria-hidden="true"
       />
       <span class="base-disclosure__label"><slot name="summary">{{ title }}</slot></span>

@@ -34,6 +34,7 @@
   --color-text-subtle: #7d8190;
   --color-text-disabled: #646876;
   --color-text-on-accent: #ffffff;
+  --color-text-on-selection: var(--color-text-on-accent);
 
   /* Foreground-safe status/accent colours for text, icons and small badges on
      panel backgrounds. All measure >= 4.5:1 on --color-bg-panel-header (WCAG AA);
@@ -171,6 +172,7 @@
   --color-text-subtle: #737c8e;
   --color-text-disabled: #a2a9b6;
   --color-text-on-accent: #ffffff;
+  --color-text-on-selection: var(--color-text);
 
   --color-text-success: #1e6b38;
   --color-text-warning: #8a5a00;
@@ -225,5 +227,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rm-theme { --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; --motion-shift: 0px; }
+  .rm-theme {
+    /* OS preferences take precedence over inline appearance tokens. */
+    --duration-fast: 0ms !important;
+    --duration-normal: 0ms !important;
+    --duration-slow: 0ms !important;
+    --motion-shift: 0px;
+  }
 }

@@ -15,6 +15,10 @@
   pointer-events: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .base-tooltip { animation: rm-alpha-in var(--duration-fast) var(--ease-out); }
+}
+
 .base-tooltip[hidden] {
   display: none;
 }

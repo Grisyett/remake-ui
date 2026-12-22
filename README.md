@@ -430,7 +430,7 @@ Chromium interaction smoke.
 
 Optional interaction motion is off by default. Opt in for an app with `app.provide(componentMotionKey, true)` or for a Vue subtree with `provideComponentMotion(enabledRef)`. Both are exported by `@remakelive/ui`; Teleport does not break the scope. Load the documented core and advanced stylesheets. The gallery's `#/motion` lab lets you toggle motion on real components. OS reduced motion overrides the setting.
 
-The motion policy covers dialogs/drawers/command palettes, popup menus and selectors, disclosures, tabs, floating panels, notifications and toasts. Keep icons, plain inputs, tables, static indicators, and helper/label content still. Semantic busy indicators keep their separate, reduced-motion-aware behavior. These transitions use CSS and Vue; there is no new motion runtime dependency.
+The motion policy covers dialogs/drawers/command palettes, popup menus and selectors, disclosures, tabs, floating panels, notifications and toasts. It also covers feedback on a control the user just operated: button presses, checkbox marks, radio dots, switch thumbs, the segmented selection and the chevrons that show an open state. Keep decorative icons, text inputs, tables, static indicators, and helper/label content still. Brief color feedback, tooltip fades, the switch thumb and determinate progress use the `--duration-*` tokens without opting in; those tokens are zero under reduced motion. Semantic busy indicators keep their separate, reduced-motion-aware behavior. These transitions use CSS and Vue; there is no new motion runtime dependency.
 
 ### Navigation feedback
 

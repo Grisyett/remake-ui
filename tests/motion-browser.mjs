@@ -201,6 +201,107 @@ try {
   await workspace.getByRole('button', { name: 'New event' }).waitFor();
   await fast.waitForFunction(() => !document.querySelector('[data-rm-shared], [data-rm-exit]'));
   assert.ok(await workspace.getByRole('button', { name: 'New event' }).evaluate(el => el === document.activeElement));
+  const lab = fast.locator('.controls-lab');
+  const running = (locator, property) => locator.evaluate(async (el, name) => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return el.getAnimations({ subtree: true }).some(a => a.transitionProperty === name);
+  }, property);
+  const settled = locator => locator.evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  const segmented = lab.getByRole('radiogroup', { name: 'Goal period' });
+  const pill = segmented.locator('.base-segmented__indicator');
+  const covers = async name => {
+    const [a, b] = [await pill.boundingBox(), await segmented.getByRole('radio', { name }).boundingBox()];
+    assert.ok(Math.abs(a.x - b.x) < 1.5 && Math.abs(a.width - b.width) < 1.5, `${name}: ${JSON.stringify([a, b])}`);
+  };
+  await lab.scrollIntoViewIfNeeded();
+  await covers('Day');
+  await segmented.getByRole('radio', { name: 'This month' }).click();
+  assert.ok(await running(segmented, 'transform'));
+  await settled(segmented);
+  await covers('This month');
+  // Mount with the library's public styles and appearance tokens, not just the lab defaults.
+  await fast.evaluate(async () => {
+    const { mountMotionReviewFixture } = await import('/tests/motion-review-fixture.mjs');
+    window.unmountMotionReviewFixture = mountMotionReviewFixture();
+  });
+  const fixture = fast.locator('#motion-review-fixture');
+  const fixtureSegmented = fixture.getByRole('radiogroup');
+  const fixturePill = fixtureSegmented.locator('.base-segmented__indicator');
+  const fixtureSelection = fixture.getByRole('radio', { name: 'Selected option' });
+  await fixturePill.waitFor();
+  assert.equal(await fixtureSelection.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+  const geometry = () => fixtureSegmented.evaluate(el => ({
+    width: el.offsetWidth,
+    selectedLeft: el.querySelector('[aria-checked="true"]').offsetLeft,
+    indicatorLeft: Number(el.querySelector('.base-segmented__indicator').style.transform.match(/[\d.]+/)[0]),
+  }));
+  const beforeIcon = await geometry();
+  await fixture.getByRole('button', { name: 'Add preceding icon' }).click();
+  const afterIcon = await geometry();
+  assert.equal(afterIcon.width, beforeIcon.width);
+  assert.ok(afterIcon.selectedLeft > beforeIcon.selectedLeft);
+  assert.equal(afterIcon.indicatorLeft, afterIcon.selectedLeft);
+  await fixture.getByRole('button', { name: 'Grow preceding icon' }).click();
+  await fixtureSegmented.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  const afterResize = await geometry();
+  assert.equal(afterResize.width, beforeIcon.width);
+  assert.ok(afterResize.selectedLeft > afterIcon.selectedLeft);
+  assert.equal(afterResize.indicatorLeft, afterResize.selectedLeft);
+
+  assert.notEqual(await fixture.locator('.rm-disclosure__toggle > svg').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+  assert.equal(await fixture.locator('.rm-control__caret').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+  const tooltip = fast.locator('body > #app-tooltip');
+  for (const [button, text, duration, easing] of [
+    ['Tooltip A', 'Alpha', '0.125s', 'linear'],
+    ['Tooltip B', 'Beta', '0.23s', 'ease-in'],
+  ]) {
+    await fixture.getByRole('button', { name: button }).focus();
+    await tooltip.waitFor({ state: 'visible' });
+    assert.equal(await tooltip.textContent(), text);
+    assert.deepEqual(await tooltip.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.animationName, style.animationDuration, style.animationTimingFunction];
+    }), ['rm-alpha-in', duration, easing]);
+  }
+  await fast.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await tooltip.evaluate(el => getComputedStyle(el).animationName), 'none');
+  assert.ok(await fixtureSelection.evaluate(el => getComputedStyle(el).transitionDuration.split(', ').every(d => d === '0s')));
+  assert.equal(await fixture.getByRole('progressbar').evaluate(el => getComputedStyle(el, '::-webkit-progress-value').transitionDuration), '0s');
+  await fast.evaluate(() => window.unmountMotionReviewFixture());
+  await fast.emulateMedia({ reducedMotion: 'no-preference' });
+  const checkbox = lab.locator('.base-checkbox');
+  await checkbox.click();
+  await checkbox.locator('.base-checkbox__mark').waitFor({ state: 'detached' });
+  await checkbox.click();
+  assert.ok(await running(checkbox, 'stroke-dashoffset'));
+  const radio = lab.locator('.base-radio').last();
+  await radio.click();
+  assert.ok(await running(radio, '--rm-radio-dot'));
+  const question = lab.getByRole('button', { name: 'When do alerts play?' });
+  const answer = lab.locator('.rm-disclosure__body').first();
+  await question.click();
+  assert.ok(await running(answer, 'height'));
+  await settled(answer);
+  assert.equal(await answer.evaluate(el => getComputedStyle(el).overflow), 'visible');
+  assert.ok((await answer.boundingBox()).height > 10);
+  await question.click();
+  assert.ok(await answer.evaluate(el => el.inert));
+  await answer.waitFor({ state: 'hidden' });
+  await fast.getByRole('button', { name: 'Show confirmation' }).click();
+  await fast.waitForTimeout(250);
+  await fast.getByRole('button', { name: 'Show confirmation' }).click();
+  const notices = fast.locator('.rm-toasts > *');
+  await settled(fast.locator('.rm-toasts'));
+  const [upper, lower] = [await notices.first().boundingBox(), await notices.last().boundingBox()];
+  await notices.last().getByRole('button').click();
+  const leaving = await fast.locator('.rm-toast-motion-leave-active').boundingBox();
+  assert.ok(!leaving || Math.abs(leaving.y - lower.y) < 12);
+  await notices.nth(1).waitFor({ state: 'detached' });
+  await settled(fast.locator('.rm-toasts'));
+  assert.ok(Math.abs((await notices.first().boundingBox()).y - lower.y) < 1.5 && upper.y < lower.y);
+  await notices.first().waitFor({ state: 'detached' });
   const dialog = fast.getByRole('dialog', { name: 'Edit gift alert' });
   await openDialog(fast).click();
   await dialog.waitFor();
@@ -316,6 +417,10 @@ try {
   await openDialog(fast).click();
   assert.deepEqual(await state(dialog), [null, 'none', 'all']);
   await fast.keyboard.press('Escape');
+  assert.equal(await pill.count(), 0);
+  await checkbox.click();
+  await checkbox.click();
+  assert.equal(await running(checkbox, 'stroke-dashoffset'), false);
   await fast.locator('.rail__nav button').first().click();
   await flow.waitFor({state: 'detached'});
   await fast.goBack();

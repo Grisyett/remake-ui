@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import type { NodeItem } from './types';
+import { useComponentMotion } from '../component-motion';
+const componentMotion = useComponentMotion();
 const props = defineProps<{ items: NodeItem[] }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const expanded = ref(new Set<string>());
@@ -46,7 +48,7 @@ function key(event: KeyboardEvent, index: number) {
 }
 </script>
 <template>
-  <ul ref="root" class="rm-tree" role="tree" aria-label="Árbol">
-    <li v-for="(row, index) in visible" :key="row.item.id" role="treeitem" :aria-level="row.level" :aria-expanded="row.item.children?.length ? expanded.has(row.item.id) : undefined" :aria-selected="selected === row.item.id" :aria-disabled="row.item.disabled || undefined" :tabindex="focused ? (focused === row.item.id ? 0 : -1) : (index === 0 ? 0 : -1)" :style="{ paddingInlineStart: `${(row.level - 1) * 18 + 8}px` }" @focus="focused = row.item.id" @click="click(row.item)" @keydown="key($event, index)"><span aria-hidden="true">{{ row.item.children?.length ? (expanded.has(row.item.id) ? '▾' : '▸') : '•' }}</span> {{ row.item.label }}</li>
+  <ul ref="root" class="rm-tree" :data-rm-motion="componentMotion" role="tree" aria-label="Árbol">
+    <li v-for="(row, index) in visible" :key="row.item.id" role="treeitem" :aria-level="row.level" :aria-expanded="row.item.children?.length ? expanded.has(row.item.id) : undefined" :aria-selected="selected === row.item.id" :aria-disabled="row.item.disabled || undefined" :tabindex="focused ? (focused === row.item.id ? 0 : -1) : (index === 0 ? 0 : -1)" :style="{ paddingInlineStart: `${(row.level - 1) * 18 + 8}px` }" @focus="focused = row.item.id" @click="click(row.item)" @keydown="key($event, index)"><svg class="rm-tree__mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-if="row.item.children?.length" d="M6.25 4.5 9.75 8l-3.5 3.5" /><circle v-else cx="8" cy="8" r="1" fill="currentColor" /></svg>{{ row.item.label }}</li>
   </ul>
 </template>

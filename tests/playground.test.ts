@@ -27,6 +27,21 @@ describe('theme import and export', () => {
     expect(appearanceTokens(settings, 'light')['--control-height-sm']).toBe('43px');
     expect(appearanceTokens(settings, 'light')['--radius-md']).toBe('24px');
   });
+  test('keeps custom selections legible and accepts previous appearance exports', () => {
+    for (const [accent, foreground] of [['#000000', '#ffffff'], ['#ffffff', '#000000']] as const) {
+      const settings = parseAppearance({ accent });
+      for (const theme of ['light', 'dark'] as const) {
+        const tokens = appearanceTokens(settings, theme);
+        expect(tokens['--color-bg-selected']).toBe(accent);
+        expect(tokens['--color-text-on-selection']).toBe(foreground);
+        const css = exportAppearanceCss(settings, theme);
+        expect(importAppearanceCss(css)).toEqual(settings);
+        const selection = `--color-text-on-selection: ${foreground};`;
+        expect(importAppearanceCss(css.replace('\n' + selection, ''))).toEqual(settings);
+        expect(() => importAppearanceCss(css.replace(selection, `--color-text-on-selection: ${accent};`))).toThrow();
+      }
+    }
+  });
   test('chooses a readable foreground and accent against the configured panel', () => {
     for (const [panel, foreground] of [['#ffffff', '#000000'], ['#000000', '#ffffff'], ['#777777', '#000000']] as const) {
       const tokens = appearanceTokens(parseAppearance({ surfaces: { panel }, accent: '#777777' }), 'dark');

@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { useSplitAttrs } from './use-split-attrs';
+import { useComponentMotion } from '../component-motion';
 
 defineOptions({ inheritAttrs: false });
 defineProps<{ disabled?: boolean }>();
 const model = defineModel<boolean>({ default: false });
 const { rootAttrs, controlAttrs } = useSplitAttrs();
+const componentMotion = useComponentMotion();
 </script>
 
 <template>
   <label
     v-bind="rootAttrs"
     class="base-switch"
+    :data-rm-motion="componentMotion"
     :class="{ 'base-switch--disabled': disabled }"
   >
     <input

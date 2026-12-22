@@ -27,7 +27,7 @@
 .menu-list__item--active {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-selection, var(--color-text-on-accent));
 }
 
 .menu-list__item[aria-disabled='true'] {

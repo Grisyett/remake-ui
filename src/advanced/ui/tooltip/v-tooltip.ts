@@ -46,6 +46,13 @@ function show(target: HTMLElement): void {
   // A modal dialog sits in the top layer, above anything appended to the body.
   const host = target.closest('dialog[open]') ?? document.body;
   if (tooltip.parentElement !== host) host.append(tooltip);
+  // A shared tooltip can move between differently themed triggers.
+  const style = getComputedStyle(target);
+  for (const token of ['--duration-fast', '--ease-out']) {
+    const value = style.getPropertyValue(token).trim();
+    if (value) tooltip.style.setProperty(token, value);
+    else tooltip.style.removeProperty(token);
+  }
   tooltip.textContent = state.text;
   tooltip.hidden = false;
   const position = computeAnchoredPosition(

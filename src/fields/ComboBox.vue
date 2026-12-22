@@ -146,6 +146,7 @@ defineExpose({ focus: () => trigger.value?.focus() });
   <span
     v-bind="rootAttrs"
     class="base-combo-box"
+    :data-rm-motion="componentMotion"
   >
     <button
       ref="trigger"

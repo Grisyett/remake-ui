@@ -1,5 +1,6 @@
 /* src/web/shared/ui/segmented/BaseSegmented.vue. */
 .base-segmented {
+  position: relative;
   display: inline-flex;
   max-width: 100%;
   height: var(--control-height-md);
@@ -33,6 +34,7 @@
   cursor: pointer;
   outline: none;
   transform: none;
+  transition: background-color var(--duration-fast), color var(--duration-fast);
 }
 
 .base-segmented--sm .base-segmented__option {
@@ -61,7 +63,7 @@
 
 .base-segmented__option[aria-checked='true'] {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-selection, var(--color-text-on-accent));
 }
 
 .base-segmented__option:focus-visible {
