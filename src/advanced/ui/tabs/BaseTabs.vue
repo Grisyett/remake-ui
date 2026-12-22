@@ -37,6 +37,7 @@ const { rect: indicator, ready: indicatorAnimated } = useSelectionIndicator(
   listElement,
   () => tabElements.value[selectedIndex.value],
   [() => selectedIndex.value, () => props.tabs.map(tab => tab.label)],
+  () => tabElements.value.slice(0, props.tabs.length),
 );
 const motion = useNavigationMotion(computed(() => props.hostPanelMotion ? null : panelElement.value), () => model.value, (to, from) => {
   const index = props.tabs.findIndex(tab => tab.value === to);

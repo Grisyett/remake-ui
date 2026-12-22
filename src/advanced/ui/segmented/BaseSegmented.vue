@@ -32,7 +32,7 @@ const { rect, ready } = useSelectionIndicator(root, () => elements.value[selecte
     () => props.options.map(option => option.label),
     () => props.options.map(option => option.icon),
     () => visual.size,
-  ]);
+  ], () => elements.value.slice(0, props.options.length));
 const indicator = computed(() => componentMotion.value ? rect.value : null);
 </script>
 

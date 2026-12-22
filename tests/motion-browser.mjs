@@ -241,6 +241,15 @@ try {
   assert.equal(afterIcon.width, beforeIcon.width);
   assert.ok(afterIcon.selectedLeft > beforeIcon.selectedLeft);
   assert.equal(afterIcon.indicatorLeft, afterIcon.selectedLeft);
+  await fixture.getByRole('button', { name: 'Grow preceding icon' }).click();
+  await fixtureSegmented.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  const afterResize = await geometry();
+  assert.equal(afterResize.width, beforeIcon.width);
+  assert.ok(afterResize.selectedLeft > afterIcon.selectedLeft);
+  assert.equal(afterResize.indicatorLeft, afterResize.selectedLeft);
+
   assert.notEqual(await fixture.locator('.rm-disclosure__toggle > svg').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   assert.equal(await fixture.locator('.rm-control__caret').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   const tooltip = fast.locator('body > #app-tooltip');

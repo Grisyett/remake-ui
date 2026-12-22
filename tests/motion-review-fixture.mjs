@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h, reactive, withDirectives } from 'vue';
+import { createApp, defineComponent, h, reactive, ref, withDirectives } from 'vue';
 import { appearanceTokens, defaultAppearance } from '../packages/themes/index.ts';
 import { Disclosure, Dropdown, Progress, provideComponentMotion } from '../src/index.ts';
 import { Segmented } from '../src/advanced/index.ts';
@@ -13,7 +13,8 @@ export function mountMotionReviewFixture() {
     { value: 'first', label: 'First option' },
     { value: 'selected', label: 'Selected option' },
   ]);
-  const Icon = () => h('svg', { width: 24, height: 14 });
+  const iconWidth = ref(24);
+  const Icon = () => h('svg', { width: iconWidth.value, height: 14 });
   const Off = defineComponent({
     setup() {
       provideComponentMotion(false);
@@ -29,6 +30,7 @@ export function mountMotionReviewFixture() {
           h(Segmented, { options, modelValue: 'selected' }),
         ]),
         h('button', { onClick: () => { options[0].icon = Icon; } }, 'Add preceding icon'),
+        h('button', { onClick: () => { iconWidth.value = 52; } }, 'Grow preceding icon'),
         h(Disclosure, { title: 'Motion parent', initiallyOpen: true }, { default: () => h(Off) }),
         h(Progress, { label: 'Fixture progress', value: 40 }),
         withDirectives(h('button', { style: { '--duration-fast': '125ms', '--ease-out': 'linear' } }, 'Tooltip A'), [[vTooltip, 'Alpha']]),
