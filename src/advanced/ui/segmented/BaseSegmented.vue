@@ -27,7 +27,12 @@ const { elements, focusIndex, select, onKeydown, setElement } = useRovingSelecti
 const componentMotion = useComponentMotion();
 const root = ref<HTMLElement | null>(null);
 const { rect, ready } = useSelectionIndicator(root, () => elements.value[selectedIndex.value],
-  [() => selectedIndex.value, () => props.options.map(option => option.label), () => visual.size]);
+  [
+    () => selectedIndex.value,
+    () => props.options.map(option => option.label),
+    () => props.options.map(option => option.icon),
+    () => visual.size,
+  ]);
 const indicator = computed(() => componentMotion.value ? rect.value : null);
 </script>
 

@@ -142,9 +142,12 @@
     transition: transform var(--duration-slow) var(--ease-out), width var(--duration-slow) var(--ease-out);
   }
 
-  :is(.rm-disclosure > .rm-disclosure__toggle > svg, .base-disclosure > .base-disclosure__toggle > .base-disclosure__chevron,
-    .settings-disclosure > .settings-disclosure__toggle > svg, .rm-tree .rm-tree__mark,
-    .rm-menu-root > .rm-control > .rm-control__caret, .base-combo-box .base-combo-box__arrow > svg):is([data-rm-motion="on"] *) {
+  .rm-disclosure[data-rm-motion="on"] > .rm-disclosure__toggle > svg,
+  .base-disclosure[data-rm-motion="on"] > .base-disclosure__toggle > .base-disclosure__chevron,
+  .settings-disclosure[data-rm-motion="on"] > .settings-disclosure__toggle > svg,
+  .rm-tree[data-rm-motion="on"] > [role="treeitem"] > .rm-tree__mark,
+  .rm-menu-root[data-rm-motion="on"] > .rm-control > .rm-control__caret,
+  .base-combo-box[data-rm-motion="on"] > .base-combo-box__trigger > .base-combo-box__arrow > svg {
     transition: transform var(--duration-normal) var(--ease-out);
   }
   .settings-disclosure[data-rm-motion="on"] > .settings-disclosure__content { animation: rm-alpha-in 145ms var(--rm-enter); }

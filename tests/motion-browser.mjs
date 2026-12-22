@@ -219,6 +219,49 @@ try {
   assert.ok(await running(segmented, 'transform'));
   await settled(segmented);
   await covers('This month');
+  // Mount with the library's public styles and appearance tokens, not just the lab defaults.
+  await fast.evaluate(async () => {
+    const { mountMotionReviewFixture } = await import('/tests/motion-review-fixture.mjs');
+    window.unmountMotionReviewFixture = mountMotionReviewFixture();
+  });
+  const fixture = fast.locator('#motion-review-fixture');
+  const fixtureSegmented = fixture.getByRole('radiogroup');
+  const fixturePill = fixtureSegmented.locator('.base-segmented__indicator');
+  const fixtureSelection = fixture.getByRole('radio', { name: 'Selected option' });
+  await fixturePill.waitFor();
+  assert.equal(await fixtureSelection.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+  const geometry = () => fixtureSegmented.evaluate(el => ({
+    width: el.offsetWidth,
+    selectedLeft: el.querySelector('[aria-checked="true"]').offsetLeft,
+    indicatorLeft: Number(el.querySelector('.base-segmented__indicator').style.transform.match(/[\d.]+/)[0]),
+  }));
+  const beforeIcon = await geometry();
+  await fixture.getByRole('button', { name: 'Add preceding icon' }).click();
+  const afterIcon = await geometry();
+  assert.equal(afterIcon.width, beforeIcon.width);
+  assert.ok(afterIcon.selectedLeft > beforeIcon.selectedLeft);
+  assert.equal(afterIcon.indicatorLeft, afterIcon.selectedLeft);
+  assert.notEqual(await fixture.locator('.rm-disclosure__toggle > svg').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+  assert.equal(await fixture.locator('.rm-control__caret').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+  const tooltip = fast.locator('body > #app-tooltip');
+  for (const [button, text, duration, easing] of [
+    ['Tooltip A', 'Alpha', '0.125s', 'linear'],
+    ['Tooltip B', 'Beta', '0.23s', 'ease-in'],
+  ]) {
+    await fixture.getByRole('button', { name: button }).focus();
+    await tooltip.waitFor({ state: 'visible' });
+    assert.equal(await tooltip.textContent(), text);
+    assert.deepEqual(await tooltip.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.animationName, style.animationDuration, style.animationTimingFunction];
+    }), ['rm-alpha-in', duration, easing]);
+  }
+  await fast.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await tooltip.evaluate(el => getComputedStyle(el).animationName), 'none');
+  assert.ok(await fixtureSelection.evaluate(el => getComputedStyle(el).transitionDuration.split(', ').every(d => d === '0s')));
+  assert.equal(await fixture.getByRole('progressbar').evaluate(el => getComputedStyle(el, '::-webkit-progress-value').transitionDuration), '0s');
+  await fast.evaluate(() => window.unmountMotionReviewFixture());
+  await fast.emulateMedia({ reducedMotion: 'no-preference' });
   const checkbox = lab.locator('.base-checkbox');
   await checkbox.click();
   await checkbox.locator('.base-checkbox__mark').waitFor({ state: 'detached' });

@@ -227,5 +227,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rm-theme { --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; --motion-shift: 0px; }
+  .rm-theme {
+    /* OS preferences take precedence over inline appearance tokens. */
+    --duration-fast: 0ms !important;
+    --duration-normal: 0ms !important;
+    --duration-slow: 0ms !important;
+    --motion-shift: 0px;
+  }
 }

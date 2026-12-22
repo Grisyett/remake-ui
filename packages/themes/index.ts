@@ -117,6 +117,7 @@ export function appearanceTokens(settings: Appearance, theme: 'dark' | 'light' =
     '--color-accent-active': active,
     '--color-text-accent': readable,
     '--color-text-on-accent': onAccent,
+    '--color-text-on-selection': onAccent,
     '--color-border-focus': readable,
     '--color-border-selected': accent,
     '--font-family': font,
@@ -155,6 +156,11 @@ export function importAppearanceCss(css: string): Appearance {
   const data = JSON.parse(match[1]) as { theme?: unknown; settings?: unknown };
   if (data.theme !== 'dark' && data.theme !== 'light') throw new Error('Tema inválido');
   const settings = parseAppearance(data.settings);
-  if (css.trim() !== exportAppearanceCss(settings, data.theme)) throw new Error('CSS de apariencia modificado');
+  const canonical = exportAppearanceCss(settings, data.theme);
+  const selection = appearanceTokens(settings, data.theme)['--color-text-on-selection'];
+  // Accept the exact format exported before this token was introduced.
+  const previous = canonical.replace('\n--color-text-on-selection: ' + selection + ';', '');
+  const input = css.trim();
+  if (input !== canonical && input !== previous) throw new Error('CSS de apariencia modificado');
   return settings;
 }

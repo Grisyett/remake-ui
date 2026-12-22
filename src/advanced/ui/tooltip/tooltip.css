@@ -13,7 +13,10 @@
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
   pointer-events: none;
-  animation: rm-alpha-in var(--duration-fast) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .base-tooltip { animation: rm-alpha-in var(--duration-fast) var(--ease-out); }
 }
 
 .base-tooltip[hidden] {
