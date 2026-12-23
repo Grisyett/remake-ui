@@ -14,12 +14,26 @@ const copied = ref('');
 const transfer = ref('');
 const presetName = ref('');
 const presets = ref<{ name: string; settings: Appearance }[]>([]);
-const swatches = ['#6d8cf0', '#7c3aed', '#eab308', '#10b981', '#e45565'];
+const swatches = ['#6d8cf0', '#7c3aed', '#eab308', '#10b981', '#e45565', '#0ea5e9', '#c2410c'];
 const surfaceLabels = computed(() => ({ app: t('appearance.surfaceApp'), panel: t('appearance.surfacePanel'), card: t('appearance.surfaceCard'), control: t('appearance.surfaceControl') }));
 const builtins = computed(() => [
   { name: t('appearance.presetDefault'), settings: defaultAppearance() },
   { name: t('appearance.presetLight'), settings: { ...defaultAppearance(), mode: 'light' as const, accent: '#5b52d6' } },
   { name: t('appearance.presetCompact'), settings: { ...defaultAppearance(), density: 'compact' as const } },
+  { name: t('appearance.presetEmerald'), settings: {
+    ...defaultAppearance(), accent: '#10b981', radius: 10,
+    surfaces: { app: '#0f1c17', panel: '#16261f', card: '#1d3329', control: '#243d31' },
+    borderColor: '#3c6b58', borderOpacity: 80, shadow: 'soft' as const,
+  } },
+  { name: t('appearance.presetWarmLight'), settings: {
+    ...defaultAppearance(), mode: 'light' as const, accent: '#c2410c', radius: 12,
+    surfaces: { app: '#f7f1e8', panel: '#fffaf3', card: '#ffffff', control: '#fff5e8' },
+    borderColor: '#d9c7b2', borderOpacity: 90, shadow: 'soft' as const,
+  } },
+  { name: t('appearance.presetHighContrast'), settings: {
+    ...defaultAppearance(), accent: '#facc15', radius: 2,
+    borderWidth: 2, borderColor: '#ffffff', borderOpacity: 70, shadow: 'none' as const, weight: 500 as const,
+  } },
 ]);
 watch(settings, () => { copied.value = ''; }, { deep: true, flush: 'sync' });
 watch(() => props.theme, () => { copied.value = ''; }, { flush: 'sync' });
